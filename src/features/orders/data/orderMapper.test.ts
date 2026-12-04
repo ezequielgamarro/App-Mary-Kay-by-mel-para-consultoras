@@ -8,6 +8,7 @@ describe('toOrder', () => {
       pedido_el: '2026-11-05',
       estado: 'pendiente',
       notas: null,
+      puntos: 120,
       created_at: '',
       order_items: [
         { cantidad: 4, costo_centavos: 100000, precio_centavos: 600000 },
@@ -19,14 +20,24 @@ describe('toOrder', () => {
       costoCentavos: 500000,
       ventaCentavos: 3000000,
       pedidoEl: '2026-11-05',
+      puntos: 120,
     });
   });
 });
 
 describe('toRegisterOrderArgs', () => {
   it('usa los nombres de la función de la base', () => {
-    expect(toRegisterOrderArgs({ notas: 'x', items: [{ productId: 'p', cantidad: 3 }] })).toEqual({
+    expect(
+      toRegisterOrderArgs({
+        notas: 'x',
+        puntos: 80,
+        pedidoEl: '2026-10-20',
+        items: [{ productId: 'p', cantidad: 3 }],
+      }),
+    ).toEqual({
       p_notas: 'x',
+      p_puntos: 80,
+      p_pedido_el: '2026-10-20',
       p_items: [{ product_id: 'p', cantidad: 3 }],
     });
   });

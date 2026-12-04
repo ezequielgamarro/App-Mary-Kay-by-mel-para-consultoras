@@ -3,11 +3,12 @@ import { useCallback, useRef } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatDateAr } from '@/core/date/dates';
+import { formatDateAr, todayIso } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
 import {
   AppNotice,
   AppButton,
+  AppCard,
   AppListItem,
   AppText,
   AppTopBar,
@@ -16,7 +17,7 @@ import {
 } from '@/design-system';
 
 import { useOrderList } from '../application/useOrders';
-import { orderSummaryText } from '../domain/orderRecord';
+import { formatPoints, monthPoints, orderSummaryText, totalPoints } from '../domain/orderRecord';
 
 /** Historial de pedidos guardados, del más reciente al más antiguo. */
 export function OrderHistoryScreen() {
@@ -74,6 +75,19 @@ export function OrderHistoryScreen() {
           data={state.data}
           keyExtractor={(order) => order.id}
           contentContainerStyle={styles.content}
+          ListHeaderComponent={
+            <AppCard tone="tonal" style={styles.summary}>
+              <AppText variant="label" color="onSurfaceVariant">
+                Puntos de este mes
+              </AppText>
+              <AppText variant="numeric">
+                {formatPoints(monthPoints(state.data, todayIso()))}
+              </AppText>
+              <AppText variant="body" color="onSurfaceVariant">
+                En total: {formatPoints(totalPoints(state.data))}
+              </AppText>
+            </AppCard>
+          }
           renderItem={({ item }) => (
             <AppListItem
               title={`Pedido del ${formatDateAr(item.pedidoEl)}`}
@@ -100,4 +114,5 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   centerText: { textAlign: 'center' },
+  summary: { gap: spacing.xs, marginBottom: spacing.sm },
 });

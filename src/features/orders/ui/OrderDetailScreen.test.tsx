@@ -25,6 +25,7 @@ const pendiente: OrderRecordDetail = {
   pedidoEl: '2026-11-05',
   estado: 'pendiente',
   notas: 'ciclo 11',
+  puntos: 120,
   unidades: 4,
   costoCentavos: 400000,
   ventaCentavos: 2400000,
@@ -45,6 +46,7 @@ function setup(order: OrderRecordDetail | null) {
   const refresh = jest.fn();
   const actions = {
     save: jest.fn(),
+    savePoints: jest.fn().mockResolvedValue({ ok: true }),
     receive: jest.fn().mockResolvedValue({ ok: true }),
     cancel: jest.fn().mockResolvedValue({ ok: true }),
   };
@@ -64,7 +66,9 @@ describe('OrderDetailScreen', () => {
     setup(pendiente);
     await render(<OrderDetailScreen id="o1" />);
     expect(screen.getByText('Pedido del 05/11/2026')).toBeTruthy();
-    expect(screen.getByText(/Pendiente · 4 unidades/)).toBeTruthy();
+    expect(screen.getByText(/Pendiente · 4 unidades · 120 puntos/)).toBeTruthy();
+    expect(screen.getByLabelText('Puntos de este pedido').props.value).toBe('120');
+    expect(screen.getByLabelText('Fecha del pedido').props.value).toBe('05/11/2026');
     expect(screen.getByText('Crema')).toBeTruthy();
     expect(screen.getByText('ciclo 11')).toBeTruthy();
   });
@@ -101,6 +105,31 @@ describe('OrderDetailScreen', () => {
     await fireEvent.press(screen.getByText('Marcar como recibido'));
     expect(await screen.findByText('Ese pedido no existe o ya no está pendiente.')).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('guarda los puntos y la fecha corregidos', async () => {
+    const { actions, refresh } = setup(pendiente);
+    await render(<OrderDetailScreen id="o1" />);
+    await fireEvent.changeText(screen.getByLabelText('Puntos de este pedido'), '150');
+    await fireEvent.changeText(screen.getByLabelText('Fecha del pedido'), '04/11/2026');
+    await fireEvent.press(screen.getByText('Guardar puntos y fecha'));
+    await waitFor(() => expect(actions.savePoints).toHaveBeenCalledWith('o1', '150', '04/11/2026'));
+    expect(await screen.findByText('Puntos y fecha guardados.')).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('muestra el error de los puntos en su campo', async () => {
+    const { actions } = setup(pendiente);
+    actions.savePoints.mockResolvedValue({
+      ok: false,
+      field: 'puntos',
+      message: 'Ingresá los puntos como un número entero, por ejemplo 120.',
+    });
+    await render(<OrderDetailScreen id="o1" />);
+    await fireEvent.press(screen.getByText('Guardar puntos y fecha'));
+    expect(
+      await screen.findByText('Ingresá los puntos como un número entero, por ejemplo 120.'),
+    ).toBeTruthy();
   });
 
   it('un pedido recibido ya no ofrece recibir ni cancelar', async () => {

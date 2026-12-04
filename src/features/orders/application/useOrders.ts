@@ -3,8 +3,16 @@ import { useCallback } from 'react';
 import { useLoad } from '@/core/data/useLoad';
 
 import { supabaseOrderRepository } from '../data/supabaseOrderRepository';
+import { todayIso } from '@/core/date/dates';
+
 import type { SuggestionLine } from '../domain/order';
-import { buildOrderInput, type OrderRecord, type OrderRecordDetail } from '../domain/orderRecord';
+import {
+  buildOrderInput,
+  buildPointsInput,
+  type OrderForm,
+  type OrderRecord,
+  type OrderRecordDetail,
+} from '../domain/orderRecord';
 import type { OrderRepository, RepoResult } from '../domain/orderRepository';
 
 export function useOrderList(repository: OrderRepository = supabaseOrderRepository) {
@@ -26,7 +34,10 @@ export function useOrderDetail(
   return useLoad<OrderRecordDetail | null>(load, id ? `order:${id}` : undefined);
 }
 
-export type SaveOrderResult = { ok: true; orderId: string } | { ok: false; message: string };
+export type SaveOrderResult =
+  { ok: true; orderId: string } | { ok: false; message: string; field?: keyof OrderForm };
+export type SavePointsResult =
+  { ok: true } | { ok: false; message: string; field?: 'puntos' | 'fecha' };
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
 /** Casos de uso de escritura: validan con las reglas del dominio y delegan en el repositorio. */
@@ -35,12 +46,22 @@ export function useOrderActions(repository: OrderRepository = supabaseOrderRepos
     async (
       lines: SuggestionLine[],
       quantities: Record<string, string>,
-      notas: string,
+      form: OrderForm,
     ): Promise<SaveOrderResult> => {
-      const built = buildOrderInput(lines, quantities, notas);
+      const built = buildOrderInput(lines, quantities, form, todayIso());
       if (!built.ok) return built;
       const result = await repository.register(built.input);
       return result.ok ? { ok: true, orderId: result.data } : result;
+    },
+    [repository],
+  );
+
+  const savePoints = useCallback(
+    async (id: string, puntos: string, fecha: string): Promise<SavePointsResult> => {
+      const built = buildPointsInput(puntos, fecha, todayIso());
+      if (!built.ok) return built;
+      const result = await repository.setPoints(id, built.input);
+      return result.ok ? { ok: true } : result;
     },
     [repository],
   );
@@ -61,5 +82,5 @@ export function useOrderActions(repository: OrderRepository = supabaseOrderRepos
     [repository],
   );
 
-  return { save, receive, cancel };
+  return { save, savePoints, receive, cancel };
 }

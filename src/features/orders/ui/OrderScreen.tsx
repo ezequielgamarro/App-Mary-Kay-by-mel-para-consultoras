@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatDateAr, todayIso } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
 import {
   AppButton,
@@ -53,7 +54,9 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
   // Solo se guarda lo que la usuaria cambió; el resto toma la cantidad sugerida.
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [notas, setNotas] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [puntos, setPuntos] = useState('');
+  const [fecha, setFecha] = useState(() => formatDateAr(todayIso()));
+  const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const totals = simulateOrder(lines, quantities);
 
@@ -61,12 +64,12 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const result = await save(lines, quantities, notas);
+    const result = await save(lines, quantities, { notas, puntos, fecha });
     if (result.ok) {
       router.replace(`/pedidos/${result.orderId}`);
       return;
     }
-    setError(result.message);
+    setError({ field: result.field, message: result.message });
     setBusy(false);
   }
 
@@ -142,9 +145,29 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
         editable={!busy}
       />
 
-      {error ? (
+      <AppTextField
+        label="Puntos del pedido (opcional)"
+        value={puntos}
+        onChangeText={setPuntos}
+        keyboardType="number-pad"
+        placeholder="Los que te muestra la página de tu empresa"
+        editable={!busy}
+        error={error?.field === 'puntos' ? error.message : null}
+      />
+      <AppTextField
+        label="Fecha del pedido"
+        value={fecha}
+        onChangeText={setFecha}
+        placeholder="DD/MM/AAAA"
+        keyboardType="numbers-and-punctuation"
+        maxLength={10}
+        editable={!busy}
+        error={error?.field === 'fecha' ? error.message : null}
+      />
+
+      {error && !error.field ? (
         <AppText variant="body" color="error" accessibilityLiveRegion="polite">
-          {error}
+          {error.message}
         </AppText>
       ) : null}
 

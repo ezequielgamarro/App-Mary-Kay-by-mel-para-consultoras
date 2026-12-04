@@ -6,18 +6,18 @@ App móvil (Android primero) para consultoras de venta directa de cosmética en 
 
 ## Qué hace hoy
 
-| Módulo    | Qué resuelve                                                                                                          |
-| --------- | --------------------------------------------------------------------------------------------------------------------- |
-| Inicio    | Vendido del mes, ganancia, gastos y ganancia neta, avance de la meta, por cobrar, valor del stock y clientas deudoras |
-| Ventas    | Venta con varios productos, pagos parciales, vencimiento, cobros posteriores y anulación (devuelve el stock)          |
-| Clientas  | Ficha, cumpleaños y cuenta corriente                                                                                  |
-| Productos | Stock, costo, precio, stock mínimo y foto de referencia                                                               |
-| Pedidos   | Sugerencia de reposición según stock y ventas, simulación de costo y ganancia, historial y recepción que suma stock   |
-| Gastos    | Gastos por tipo y total del mes                                                                                       |
-| Metas     | Meta mensual de ventas y de ganancia                                                                                  |
-| Agenda    | Cobros por vencer, cumpleaños y tareas propias                                                                        |
-| Notas     | Notas libres con buscador                                                                                             |
-| Equipo    | Código de invitación; la directora ve solo los totales que cada integrante acepta compartir                           |
+| Módulo    | Qué resuelve                                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Inicio    | Vendido del mes, ganancia, gastos y ganancia neta, avance de la meta, por cobrar, valor del stock y clientas deudoras                   |
+| Ventas    | Venta con varios productos, pagos parciales, vencimiento, cobros posteriores y anulación (devuelve el stock)                            |
+| Clientas  | Ficha, cumpleaños y cuenta corriente                                                                                                    |
+| Productos | Stock, costo, precio, stock mínimo y foto de referencia                                                                                 |
+| Pedidos   | Sugerencia de reposición según stock y ventas, simulación de costo y ganancia, historial con puntos y fecha, y recepción que suma stock |
+| Gastos    | Gastos por tipo y total del mes                                                                                                         |
+| Metas     | Meta mensual de ventas y de ganancia                                                                                                    |
+| Agenda    | Cobros por vencer, cumpleaños y tareas propias                                                                                          |
+| Notas     | Notas libres con buscador                                                                                                               |
+| Equipo    | Código de invitación; la directora ve solo los totales que cada integrante acepta compartir                                             |
 
 Sin conexión se ven los últimos datos cargados en el teléfono, con un aviso. Las altas y cambios necesitan conexión.
 

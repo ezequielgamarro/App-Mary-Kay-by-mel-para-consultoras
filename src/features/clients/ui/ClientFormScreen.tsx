@@ -104,7 +104,8 @@ function FormBody({ client }: { client: Client | null }) {
     setBusy(true);
     const result = await remove(client.id);
     if (result.ok) {
-      router.back();
+      // La ficha de la clienta ya no existe: se vuelve a la lista, no a la ficha.
+      router.replace('/clientas');
       return;
     }
     setError({ message: result.message });

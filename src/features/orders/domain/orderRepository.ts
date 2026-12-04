@@ -1,6 +1,6 @@
 import type { RepoResult } from '@/core/data/repoResult';
 
-import type { OrderInput, OrderRecord, OrderRecordDetail } from './orderRecord';
+import type { OrderInput, OrderRecord, OrderRecordDetail, PointsInput } from './orderRecord';
 
 export type { RepoResult };
 
@@ -12,6 +12,8 @@ export interface OrderRepository {
   register(input: OrderInput): Promise<RepoResult<string>>;
   /** Marca el pedido como recibido y suma las unidades al stock. */
   receive(id: string): Promise<RepoResult<null>>;
+  /** Corrige los puntos y la fecha de un pedido propio, en cualquier estado. */
+  setPoints(id: string, input: PointsInput): Promise<RepoResult<null>>;
   /** Cancela un pedido pendiente (no toca el stock). */
   cancel(id: string): Promise<RepoResult<null>>;
 }

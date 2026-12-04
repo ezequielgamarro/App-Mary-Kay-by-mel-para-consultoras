@@ -21,12 +21,13 @@ export type OrderRow = {
   pedido_el: string;
   estado: OrderStatus;
   notas: string | null;
+  puntos: number | null;
   created_at: string;
   order_items: Pick<OrderItemRow, 'cantidad' | 'costo_centavos' | 'precio_centavos'>[];
 };
 
 export const ORDER_COLUMNS =
-  'id, pedido_el, estado, notas, created_at, order_items(cantidad, costo_centavos, precio_centavos)';
+  'id, pedido_el, estado, notas, puntos, created_at, order_items(cantidad, costo_centavos, precio_centavos)';
 export const ORDER_ITEM_COLUMNS =
   'id, product_id, nombre_producto, cantidad, costo_centavos, precio_centavos';
 
@@ -36,6 +37,7 @@ export function toOrder(row: OrderRow): OrderRecord {
     pedidoEl: row.pedido_el,
     estado: row.estado,
     notas: row.notas,
+    puntos: row.puntos,
     unidades: row.order_items.reduce((sum, item) => sum + item.cantidad, 0),
     costoCentavos: row.order_items.reduce((sum, i) => sum + i.cantidad * i.costo_centavos, 0),
     ventaCentavos: row.order_items.reduce((sum, i) => sum + i.cantidad * i.precio_centavos, 0),
@@ -62,6 +64,8 @@ export function toOrderDetail(row: OrderRow, items: OrderItemRow[]): OrderRecord
 export function toRegisterOrderArgs(input: OrderInput) {
   return {
     p_notas: input.notas,
+    p_puntos: input.puntos,
+    p_pedido_el: input.pedidoEl,
     p_items: input.items.map((item) => ({ product_id: item.productId, cantidad: item.cantidad })),
   };
 }

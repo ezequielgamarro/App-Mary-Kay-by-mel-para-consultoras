@@ -61,6 +61,16 @@ export const supabaseOrderRepository: OrderRepository = {
     return { ok: true, data: null };
   },
 
+  async setPoints(id, input) {
+    const { error } = await supabase.rpc('set_order_points', {
+      p_order_id: id,
+      p_puntos: input.puntos,
+      p_pedido_el: input.pedidoEl,
+    });
+    if (error) return fail(error);
+    return { ok: true, data: null };
+  },
+
   async cancel(id) {
     const { error } = await supabase.rpc('cancel_order', { p_order_id: id });
     if (error) return fail(error);

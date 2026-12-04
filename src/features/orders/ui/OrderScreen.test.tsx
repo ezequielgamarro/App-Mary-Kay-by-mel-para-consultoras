@@ -37,7 +37,12 @@ function setup(lines: SuggestionLine[]) {
     retry: jest.fn(),
     refresh: jest.fn(),
   });
-  mockedActions.mockReturnValue({ save, receive: jest.fn(), cancel: jest.fn() });
+  mockedActions.mockReturnValue({
+    save,
+    savePoints: jest.fn(),
+    receive: jest.fn(),
+    cancel: jest.fn(),
+  });
   return save;
 }
 
@@ -70,9 +75,19 @@ describe('OrderScreen', () => {
     await render(<OrderScreen />);
     await fireEvent.changeText(screen.getByLabelText('Cantidad de Crema'), '2');
     await fireEvent.changeText(screen.getByLabelText('Notas (opcional)'), 'ciclo 11');
+    await fireEvent.changeText(screen.getByLabelText('Puntos del pedido (opcional)'), '120');
+    await fireEvent.changeText(screen.getByLabelText('Fecha del pedido'), '05/11/2026');
     await fireEvent.press(screen.getByText('Guardar pedido'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/pedidos/o9'));
-    expect(save).toHaveBeenCalledWith([crema], { a: '2' }, 'ciclo 11');
+    expect(save).toHaveBeenCalledWith(
+      [crema],
+      { a: '2' },
+      {
+        notas: 'ciclo 11',
+        puntos: '120',
+        fecha: '05/11/2026',
+      },
+    );
   });
 
   it('muestra el error al guardar y no navega', async () => {

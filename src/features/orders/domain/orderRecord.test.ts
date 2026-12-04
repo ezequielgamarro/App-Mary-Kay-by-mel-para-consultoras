@@ -1,8 +1,14 @@
 import type { SuggestionLine } from './order';
 import {
   buildOrderInput,
+  buildPointsInput,
+  formatPoints,
+  monthPoints,
   orderSummaryText,
   recordMessage,
+  totalPoints,
+  type OrderForm,
+  type OrderRecord,
   type OrderRecordDetail,
 } from './orderRecord';
 
@@ -20,14 +26,31 @@ function line(productId: string, nombre: string, sugerido: number): SuggestionLi
   };
 }
 
+const TODAY = '2026-11-10';
+const form = (change: Partial<OrderForm> = {}): OrderForm => ({
+  notas: '',
+  puntos: '',
+  fecha: '10/11/2026',
+  ...change,
+});
+
 describe('buildOrderInput', () => {
   const lines = [line('a', 'Crema', 4), line('b', 'Labial', 2)];
 
-  it('toma lo sugerido si no se tocó la cantidad y recorta las notas', () => {
-    expect(buildOrderInput(lines, {}, '  ciclo 11  ')).toEqual({
+  it('toma lo sugerido, recorta las notas y valida puntos y fecha', () => {
+    expect(
+      buildOrderInput(
+        lines,
+        {},
+        form({ notas: '  ciclo 11  ', puntos: '1.250', fecha: '05/11/2026' }),
+        TODAY,
+      ),
+    ).toEqual({
       ok: true,
       input: {
         notas: 'ciclo 11',
+        puntos: 1250,
+        pedidoEl: '2026-11-05',
         items: [
           { productId: 'a', cantidad: 4 },
           { productId: 'b', cantidad: 2 },
@@ -36,23 +59,101 @@ describe('buildOrderInput', () => {
     });
   });
 
-  it('descarta los renglones en 0 y deja las notas vacías en null', () => {
-    const built = buildOrderInput(lines, { a: '0', b: '5' }, '   ');
-    expect(built).toEqual({
+  it('descarta los renglones en 0 y deja notas y puntos vacíos en null', () => {
+    expect(buildOrderInput(lines, { a: '0', b: '5' }, form({ notas: '   ' }), TODAY)).toEqual({
       ok: true,
-      input: { notas: null, items: [{ productId: 'b', cantidad: 5 }] },
+      input: {
+        notas: null,
+        puntos: null,
+        pedidoEl: '2026-11-10',
+        items: [{ productId: 'b', cantidad: 5 }],
+      },
     });
   });
 
   it('rechaza un pedido sin productos', () => {
-    expect(buildOrderInput(lines, { a: '0', b: '' }, '')).toEqual({
+    expect(buildOrderInput(lines, { a: '0', b: '' }, form(), TODAY)).toEqual({
       ok: false,
       message: 'Elegí al menos un producto para pedir.',
     });
   });
 
-  it('rechaza notas demasiado largas', () => {
-    expect(buildOrderInput(lines, {}, 'x'.repeat(2001))).toMatchObject({ ok: false });
+  it('rechaza notas largas, puntos inválidos y fechas malas o futuras', () => {
+    expect(buildOrderInput(lines, {}, form({ notas: 'x'.repeat(2001) }), TODAY)).toMatchObject({
+      ok: false,
+      field: 'notas',
+    });
+    expect(buildOrderInput(lines, {}, form({ puntos: 'abc' }), TODAY)).toMatchObject({
+      ok: false,
+      field: 'puntos',
+    });
+    expect(buildOrderInput(lines, {}, form({ fecha: '31/02/2026' }), TODAY)).toMatchObject({
+      ok: false,
+      field: 'fecha',
+    });
+    expect(buildOrderInput(lines, {}, form({ fecha: '11/11/2026' }), TODAY)).toMatchObject({
+      ok: false,
+      field: 'fecha',
+    });
+  });
+});
+
+describe('buildPointsInput', () => {
+  it('acepta puntos con separador de miles o vacíos (sin cargar)', () => {
+    expect(buildPointsInput('2.500', '01/11/2026', TODAY)).toEqual({
+      ok: true,
+      input: { puntos: 2500, pedidoEl: '2026-11-01' },
+    });
+    expect(buildPointsInput('  ', '01/11/2026', TODAY)).toMatchObject({
+      ok: true,
+      input: { puntos: null },
+    });
+  });
+
+  it.each(['-5', '1,5', '10000001', '12a'])('rechaza los puntos %s', (text) => {
+    expect(buildPointsInput(text, '01/11/2026', TODAY)).toMatchObject({
+      ok: false,
+      field: 'puntos',
+    });
+  });
+});
+
+describe('puntos acumulados', () => {
+  const order = (
+    pedidoEl: string,
+    puntos: number | null,
+    estado: OrderRecord['estado'],
+  ): OrderRecord => ({
+    id: pedidoEl + estado,
+    pedidoEl,
+    estado,
+    notas: null,
+    puntos,
+    unidades: 1,
+    costoCentavos: 0,
+    ventaCentavos: 0,
+    createdAt: '',
+  });
+  const orders = [
+    order('2026-11-03', 100, 'recibido'),
+    order('2026-11-08', 50, 'pendiente'),
+    order('2026-11-09', 999, 'cancelado'),
+    order('2026-10-20', 200, 'recibido'),
+    order('2026-10-21', null, 'recibido'),
+  ];
+
+  it('suma todos menos los cancelados y los que no tienen puntos', () => {
+    expect(totalPoints(orders)).toBe(350);
+  });
+
+  it('suma solo los del mes de hoy', () => {
+    expect(monthPoints(orders, TODAY)).toBe(150);
+    expect(monthPoints(orders, '2026-10-15')).toBe(200);
+  });
+
+  it('formatea con singular y plural', () => {
+    expect(formatPoints(1)).toBe('1 punto');
+    expect(formatPoints(1250)).toBe('1.250 puntos');
   });
 });
 
@@ -62,6 +163,7 @@ describe('textos del historial', () => {
     pedidoEl: '2026-11-05',
     estado: 'pendiente',
     notas: null,
+    puntos: 120,
     unidades: 6,
     costoCentavos: 600000,
     ventaCentavos: 3600000,
@@ -79,13 +181,15 @@ describe('textos del historial', () => {
   };
 
   it('resume el estado y las unidades', () => {
-    expect(orderSummaryText(order)).toBe('Pendiente · 6 unidades');
-    expect(orderSummaryText({ ...order, unidades: 1, estado: 'cancelado' })).toBe(
+    expect(orderSummaryText(order)).toBe('Pendiente · 6 unidades · 120 puntos');
+    expect(orderSummaryText({ ...order, unidades: 1, estado: 'cancelado', puntos: null })).toBe(
       'Cancelado · 1 unidad',
     );
   });
 
   it('arma el mensaje para compartir', () => {
-    expect(recordMessage(order)).toBe('Pedido\n• 6 × Crema\nTotal: 6 unidades · costo $ 6.000');
+    expect(recordMessage(order)).toBe(
+      'Pedido del 05/11/2026\n• 6 × Crema\nTotal: 6 unidades · costo $ 6.000',
+    );
   });
 });

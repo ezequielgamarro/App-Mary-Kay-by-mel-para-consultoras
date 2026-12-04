@@ -11,6 +11,7 @@ import {
   AppCard,
   AppListItem,
   AppText,
+  AppTextField,
   AppTopBar,
   spacing,
   useTheme,
@@ -59,8 +60,12 @@ export function OrderDetailScreen({ id }: { id: string | undefined }) {
 }
 
 function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged: () => void }) {
-  const { receive, cancel } = useOrderActions();
+  const { receive, cancel, savePoints } = useOrderActions();
   const [error, setError] = useState<string | null>(null);
+  const [puntos, setPuntos] = useState(order.puntos === null ? '' : String(order.puntos));
+  const [fecha, setFecha] = useState(formatDateAr(order.pedidoEl));
+  const [pointsError, setPointsError] = useState<{ field?: string; message: string } | null>(null);
+  const [pointsSaved, setPointsSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function run(action: () => Promise<{ ok: true } | { ok: false; message: string }>) {
@@ -70,6 +75,21 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
     const result = await action();
     if (result.ok) onChanged();
     else setError(result.message);
+    setBusy(false);
+  }
+
+  async function onSavePoints() {
+    if (busy) return;
+    setBusy(true);
+    setPointsError(null);
+    setPointsSaved(false);
+    const result = await savePoints(order.id, puntos, fecha);
+    if (result.ok) {
+      setPointsSaved(true);
+      onChanged();
+    } else {
+      setPointsError({ field: result.field, message: result.message });
+    }
     setBusy(false);
   }
 
@@ -111,6 +131,44 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
         </AppText>
       ) : null}
 
+      <AppText variant="title">Puntos</AppText>
+      <AppTextField
+        label="Puntos de este pedido"
+        value={puntos}
+        onChangeText={setPuntos}
+        keyboardType="number-pad"
+        placeholder="Los que te muestra la página de tu empresa"
+        editable={!busy}
+        error={pointsError?.field === 'puntos' ? pointsError.message : null}
+      />
+      <AppTextField
+        label="Fecha del pedido"
+        value={fecha}
+        onChangeText={setFecha}
+        placeholder="DD/MM/AAAA"
+        keyboardType="numbers-and-punctuation"
+        maxLength={10}
+        editable={!busy}
+        error={pointsError?.field === 'fecha' ? pointsError.message : null}
+      />
+      {pointsError && !pointsError.field ? (
+        <AppText variant="body" color="error" accessibilityLiveRegion="polite">
+          {pointsError.message}
+        </AppText>
+      ) : null}
+      {pointsSaved ? (
+        <AppText variant="label" color="onSurfaceVariant" accessibilityLiveRegion="polite">
+          Puntos y fecha guardados.
+        </AppText>
+      ) : null}
+      <AppButton
+        label="Guardar puntos y fecha"
+        variant="tonal"
+        onPress={onSavePoints}
+        disabled={busy}
+      />
+
+      <AppText variant="title">Productos</AppText>
       {order.items.map((item) => (
         <AppListItem
           key={item.id}

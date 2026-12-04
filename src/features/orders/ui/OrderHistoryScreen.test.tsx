@@ -19,6 +19,7 @@ const pedido: OrderRecord = {
   pedidoEl: '2026-11-05',
   estado: 'recibido',
   notas: null,
+  puntos: 120,
   unidades: 1,
   costoCentavos: 100000,
   ventaCentavos: 600000,
@@ -40,7 +41,9 @@ describe('OrderHistoryScreen', () => {
     setup([pedido]);
     await render(<OrderHistoryScreen />);
     expect(screen.getByText('Pedido del 05/11/2026')).toBeTruthy();
-    expect(screen.getByText('Recibido · 1 unidad')).toBeTruthy();
+    expect(screen.getByText('Recibido · 1 unidad · 120 puntos')).toBeTruthy();
+    expect(screen.getByText('Puntos de este mes')).toBeTruthy();
+    expect(screen.getByText('En total: 120 puntos')).toBeTruthy();
     expect(screen.getByText('$ 1.000')).toBeTruthy();
     await fireEvent.press(screen.getByText('Pedido del 05/11/2026'));
     expect(mockPush).toHaveBeenCalledWith('/pedidos/o1');
