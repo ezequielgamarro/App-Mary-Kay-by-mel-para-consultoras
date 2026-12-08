@@ -13,8 +13,10 @@ import {
   spacing,
 } from '@/design-system';
 
+import { useGoogleSignIn } from '../application/useGoogleSignIn';
 import { AuthAlert } from './AuthAlert';
 import { AuthLayout } from './AuthLayout';
+import { GoogleButton } from './GoogleButton';
 
 const MIN_PASSWORD = MIN_PASSWORD_LENGTH;
 
@@ -35,13 +37,15 @@ export function SignUpScreen() {
   const [error, setError] = useState<FormError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const google = useGoogleSignIn();
   const longEnough = password.length >= MIN_PASSWORD;
 
   async function onSubmit() {
-    if (busy) return;
+    if (busy || google.pending) return;
     setBusy(true);
     setError(null);
     setNotice(null);
+    google.clearError();
     const result = await signUp({ nombre, email, password });
     if (!result.ok) {
       setError({ message: result.message, field: result.field });
@@ -61,7 +65,7 @@ export function SignUpScreen() {
             ¿Ya te registraste?
           </AppText>
           <Link href="/login" asChild>
-            <AppButton label="Ya tengo cuenta" variant="text" disabled={busy} />
+            <AppButton label="Ya tengo cuenta" variant="text" disabled={busy || google.pending} />
           </Link>
         </View>
       }
@@ -72,7 +76,10 @@ export function SignUpScreen() {
         placeholder="Cómo querés que te llamemos"
         error={error?.field === 'nombre' ? error.message : null}
         value={nombre}
-        onChangeText={setNombre}
+        onChangeText={(text) => {
+          setNombre(text);
+          google.clearError();
+        }}
         autoComplete="name"
         textContentType="name"
         maxLength={120}
@@ -83,7 +90,10 @@ export function SignUpScreen() {
         placeholder="nombre@correo.com"
         error={error?.field === 'email' ? error.message : null}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          setEmail(text);
+          google.clearError();
+        }}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -94,7 +104,10 @@ export function SignUpScreen() {
           label="Contraseña"
           helper={`Mínimo ${MIN_PASSWORD} caracteres.`}
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(text) => {
+            setPassword(text);
+            google.clearError();
+          }}
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="go"
@@ -113,6 +126,7 @@ export function SignUpScreen() {
       {error && error.field === undefined ? (
         <AuthAlert tone="error" message={error.message} />
       ) : null}
+      {google.error ? <AuthAlert tone="error" message={google.error} /> : null}
       {notice ? <AuthAlert tone="success" message={notice} /> : null}
       {notice ? (
         // Alta hecha: el paso siguiente es confirmar el correo e ingresar, no volver a crearla.
@@ -120,7 +134,15 @@ export function SignUpScreen() {
           <AppButton label="Ir a ingresar" />
         </Link>
       ) : (
-        <AppButton label={busy ? 'Creando…' : 'Crear cuenta'} onPress={onSubmit} loading={busy} />
+        <AppButton
+          label={busy ? 'Creando…' : 'Crear cuenta'}
+          onPress={onSubmit}
+          loading={busy}
+          disabled={google.pending}
+        />
+      )}
+      {notice ? null : (
+        <GoogleButton pending={google.pending} disabled={busy} onPress={google.start} />
       )}
     </AuthLayout>
   );
