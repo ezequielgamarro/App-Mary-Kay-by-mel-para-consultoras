@@ -30,6 +30,7 @@ function fakeRepo(overrides: Partial<SaleRepository> = {}): SaleRepository {
     register: jest.fn().mockResolvedValue({ ok: true, data: 's9' }),
     addPayment: jest.fn().mockResolvedValue({ ok: true, data: null }),
     removePayment: jest.fn().mockResolvedValue({ ok: true, data: null }),
+    listWithBalance: jest.fn().mockResolvedValue({ ok: true, data: [] }),
     profitSince: jest.fn().mockResolvedValue({ ok: true, data: 0 }),
     soldUnitsSince: jest.fn().mockResolvedValue({ ok: true, data: {} }),
     cancel: jest.fn().mockResolvedValue({ ok: true, data: null }),

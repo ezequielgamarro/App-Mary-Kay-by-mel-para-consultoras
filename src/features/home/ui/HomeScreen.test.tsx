@@ -90,6 +90,32 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/clientas/c1');
   });
 
+  function debtors(names: string[]) {
+    return names.map((nombre, i) => ({ ...summary.deudoras[0], clientId: `c${i}`, nombre }));
+  }
+
+  it('con 3 clientas con saldo no ofrece «Ver todas»', async () => {
+    mockState({
+      status: 'ready',
+      data: { ...summary, deudoras: debtors(['Ana', 'Bea', 'Cora']) },
+    });
+    await render(<HomeScreen />);
+    expect(screen.getByText('Cora')).toBeTruthy();
+    expect(screen.queryByText('Ver todas las que te deben')).toBeNull();
+  });
+
+  it('con 4 muestra solo 3 filas y «Ver todas las que te deben» abre Por cobrar', async () => {
+    mockState({
+      status: 'ready',
+      data: { ...summary, deudoras: debtors(['Ana', 'Bea', 'Cora', 'Dani']) },
+    });
+    await render(<HomeScreen />);
+    expect(screen.getByText('Cora')).toBeTruthy();
+    expect(screen.queryByText('Dani')).toBeNull();
+    await fireEvent.press(screen.getByText('Ver todas las que te deben'));
+    expect(mockPush).toHaveBeenCalledWith('/cobros');
+  });
+
   it('ofrece definir la meta cuando todavía no hay una', async () => {
     mockState({ status: 'ready', data: { ...summary, meta: null } });
     await render(<HomeScreen />);
@@ -101,6 +127,7 @@ describe('HomeScreen', () => {
     mockState({ status: 'ready', data: { ...summary, deudoras: [] } });
     await render(<HomeScreen />);
     expect(screen.getByText('Nadie te debe nada por ahora.')).toBeTruthy();
+    expect(screen.queryByText('Ver todas las que te deben')).toBeNull();
   });
 
   it('muestra el error y permite reintentar', async () => {

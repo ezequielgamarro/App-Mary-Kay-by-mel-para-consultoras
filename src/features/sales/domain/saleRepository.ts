@@ -7,6 +7,8 @@ export type { RepoResult };
 /** Contrato de acceso a datos de ventas: la UI y los hooks solo conocen esta interfaz. */
 export interface SaleRepository {
   list(): Promise<RepoResult<Sale[]>>;
+  /** Todas las ventas activas con saldo pendiente (sin tope de 1000 filas), de la más vieja a la más nueva. */
+  listWithBalance(): Promise<RepoResult<Sale[]>>;
   get(id: string): Promise<RepoResult<SaleDetail | null>>;
   /** Registra venta, productos y pago inicial en una sola operación (todo o nada). */
   register(input: SaleInput): Promise<RepoResult<string>>;
