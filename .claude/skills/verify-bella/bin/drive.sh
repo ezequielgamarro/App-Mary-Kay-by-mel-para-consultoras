@@ -9,7 +9,8 @@
 #   has-text <texto>            Sale 0 si el texto está en pantalla ahora, 1 si no.
 #   tap <texto>                 Toca el elemento cuyo text o content-desc coincide (exacto, luego contiene).
 #   type <texto>                Escribe en el campo con foco (espacios soportados, sin tildes: limitación de adb).
-#   key <BACK|ENTER|HOME|TAB>   Envía una tecla.
+#   key <BACK|ENTER|HOME|TAB>   Envía una tecla (BACK con el teclado de la PC sale de la pantalla).
+#   hide-kb                     Cierra el teclado en pantalla sin salir (tecla Esc).
 #   finger [id]                 Simula la huella cargada en el AVD (def. 1).
 #   dump <archivo.xml>          Guarda el árbol de accesibilidad actual.
 #   shot <archivo.png>          Guarda una captura de pantalla.
@@ -113,6 +114,9 @@ case "$cmd" in
     ;;
   key)
     ADB shell input keyevent "KEYCODE_${1:?falta la tecla}"
+    ;;
+  hide-kb)
+    ADB shell input keyevent KEYCODE_ESCAPE
     ;;
   finger)
     ADB emu finger touch "${1:-1}"

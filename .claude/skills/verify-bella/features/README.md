@@ -18,7 +18,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Wait for a screen with `wait-text "<on-screen label>"` instead of fixed sleeps. Use `has-text` for assertions (exit 0 = present, 1 = absent).
 - `tap` matches `text` or `content-desc` exactly, then by containment. Fields are found by their label; tap the field first, then `type`.
 - `type` goes through adb `input text`: spaces work, accented characters (á é í ó ú ñ ¿ ¡) and emoji cannot be typed. Use ASCII fixture values.
-- Close the keyboard with `key BACK` before tapping buttons it covers.
+- Close the keyboard with `hide-kb` before tapping buttons it covers.
 - Labels are Spanish and quoted verbatim, accents included.
 - Finish with `cleanup`, which only shuts down an emulator that `launch` started.
 
@@ -46,3 +46,10 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Productos](./productos.md) covers the product list, creation, CSV import and the stock PDF.
 - [Ajustes](./ajustes.md) covers the daily notice, its hour and the biometric lock.
 - [Inicio](./inicio.md) covers the home screen totals that come from the `home_summary` RPC.
+- [Ventas](./ventas.md) covers the sales list, registering a sale, collections and cancelling a sale.
+- [Pedidos](./pedidos.md) covers the order history, quick order with points and discount chips, order detail and the `reponer` restock list.
+- [Gastos y notas](./gastos-y-notas.md) covers the expense list and form and the notes list, search and editor.
+- [Agenda](./agenda.md) covers due collections, birthdays and tasks grouped by day.
+- [Equipo y metas](./equipo-y-metas.md) covers the monthly goal and the team (invitation code, director, members).
+- [Programas](./programas.md) covers Círculo Rosa, Consultora Estrella, Corte de Ventas and the program notices on home.
+- [Manual y Bella](./manual.md) covers the Manual topics and the local chat with Bella.
