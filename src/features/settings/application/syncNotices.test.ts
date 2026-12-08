@@ -10,6 +10,9 @@ jest.mock('@/features/clients/data/supabaseClientRepository', () => ({
 jest.mock('@/features/products/data/supabaseProductRepository', () => ({
   supabaseProductRepository: {},
 }));
+jest.mock('@/features/orders/data/supabaseOrderRepository', () => ({
+  supabaseOrderRepository: {},
+}));
 jest.mock('../data/expoNoticeScheduler', () => ({ expoNoticeScheduler: {} }));
 
 const prefs: Preferences = { avisosActivos: true, horaAviso: 9, bloqueoBiometrico: false };

@@ -12,6 +12,9 @@ jest.mock('expo-router', () => ({
 // Los íconos cargan una fuente que no existe en Jest.
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('../application/useHomeSummary', () => ({ useHomeSummary: jest.fn() }));
+jest.mock('@/features/programs/application/usePrograms', () => ({
+  usePrograms: () => ({ state: { status: 'loading' }, retry: jest.fn(), refresh: jest.fn() }),
+}));
 
 const mockedUseHomeSummary = jest.mocked(useHomeSummary);
 

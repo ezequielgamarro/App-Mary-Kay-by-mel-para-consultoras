@@ -16,6 +16,8 @@ const gastos: AppSection = { label: 'Gastos', icon: 'payments', href: '/gastos' 
 const notas: AppSection = { label: 'Notas', icon: 'sticky-note-2', href: '/notas' };
 const meta: AppSection = { label: 'Meta del mes', icon: 'flag', href: '/metas' };
 const equipo: AppSection = { label: 'Equipo', icon: 'groups', href: '/equipo' };
+const programas: AppSection = { label: 'Mis programas', icon: 'emoji-events', href: '/programas' };
+const manual: AppSection = { label: 'Manual y dudas', icon: 'menu-book', href: '/manual' };
 
 /** Accesos rápidos del inicio (grilla de 4 por fila). */
 export const shortcuts: AppSection[] = [
@@ -38,6 +40,8 @@ export const moreSections: AppSection[] = [
   gastos,
   notas,
   meta,
+  programas,
+  manual,
   equipo,
   { label: 'Ajustes', icon: 'settings', href: '/ajustes' },
 ];

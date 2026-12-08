@@ -23,6 +23,9 @@ import {
   useTheme,
 } from '@/design-system';
 
+import { usePrograms } from '@/features/programs/application/usePrograms';
+import { ProgramsSection } from '@/features/programs/ui/ProgramsSection';
+
 import { useHomeSummary } from '../application/useHomeSummary';
 import type { HomeSummary } from '../domain/homeSummary';
 import { shortcuts } from './sections';
@@ -38,11 +41,12 @@ function stockAlert(summary: HomeSummary): string | null {
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-/** Inicio: cifras del mes, accesos rápidos a cada sección, lo que falta cobrar y quién debe. */
+/** Inicio: cifras del mes, accesos rápidos, avance en los programas, lo que falta cobrar y quién debe. */
 export function HomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useHomeSummary();
+  const { state: programs, refresh: refreshPrograms } = usePrograms();
   const [scrolled, setScrolled] = useState(false);
 
   // Al volver de registrar una venta o un cobro, las cifras se actualizan sin parpadeo.
@@ -54,7 +58,8 @@ export function HomeScreen() {
         return;
       }
       refresh();
-    }, [refresh]),
+      refreshPrograms();
+    }, [refresh, refreshPrograms]),
   );
 
   return (
@@ -157,6 +162,9 @@ export function HomeScreen() {
             />
           ))}
         </View>
+
+        {/* Si los programas no cargan, el inicio sigue igual: no es lo principal de la pantalla. */}
+        {programs.status === 'ready' ? <ProgramsSection data={programs.data} /> : null}
 
         {state.status === 'ready' ? (
           <>

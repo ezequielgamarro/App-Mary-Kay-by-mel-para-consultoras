@@ -1,6 +1,7 @@
 import type { RepoResult } from '@/core/data/repoResult';
 import { todayIso } from '@/core/date/dates';
 import { supabaseClientRepository } from '@/features/clients/data/supabaseClientRepository';
+import { supabaseOrderRepository } from '@/features/orders/data/supabaseOrderRepository';
 import { supabaseProductRepository } from '@/features/products/data/supabaseProductRepository';
 import { supabaseSaleRepository } from '@/features/sales/data/supabaseSaleRepository';
 
@@ -16,20 +17,30 @@ export type NoticeSyncDeps = {
 };
 
 /**
- * Datos reales de la usuaria para armar el resumen (ventas, clientas y productos).
+ * Datos reales de la usuaria para armar el resumen (ventas, clientas, productos y pedidos).
  * Límite conocido: usa `list()` de cada repositorio, que trae como máximo 1000 filas; con más
  * datos el resumen se calcula solo sobre esas primeras filas.
  */
 export async function loadSummaryData(): Promise<RepoResult<SummaryData>> {
-  const [sales, clients, products] = await Promise.all([
+  const [sales, clients, products, orders] = await Promise.all([
     supabaseSaleRepository.list(),
     supabaseClientRepository.list(),
     supabaseProductRepository.list(),
+    supabaseOrderRepository.list(),
   ]);
   if (!sales.ok) return sales;
   if (!clients.ok) return clients;
   if (!products.ok) return products;
-  return { ok: true, data: { sales: sales.data, clients: clients.data, products: products.data } };
+  return {
+    ok: true,
+    data: {
+      sales: sales.data,
+      clients: clients.data,
+      products: products.data,
+      // Si los pedidos no cargan, el resumen sale igual, sin los recordatorios de programas.
+      orders: orders.ok ? orders.data : [],
+    },
+  };
 }
 
 export const DEFAULT_NOTICE_DEPS: NoticeSyncDeps = {

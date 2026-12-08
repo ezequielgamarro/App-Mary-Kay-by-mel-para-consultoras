@@ -182,3 +182,36 @@ describe('planNotices', () => {
     expect(planNotices(far, TODAY, 9, 0)).toEqual([]);
   });
 });
+
+describe('buildDailySummary: programas', () => {
+  const vacio: SummaryData = { sales: [], clients: [], products: [] };
+  const conRacha = (pedidoEl: string) => ({
+    pedidoEl,
+    estado: 'recibido' as const,
+    puntos: 300,
+    descuentoPct: 35 as const,
+  });
+
+  it('a pocos días de fin de mes recuerda la racha del Círculo Rosa', () => {
+    const data = { ...vacio, orders: [conRacha('2026-10-05')] };
+    expect(buildDailySummary(data, '2026-11-27')?.body).toBe(
+      'Quedan 3 días para tu pedido con descuento del Círculo Rosa',
+    );
+    expect(buildDailySummary(data, '2026-11-30')?.body).toBe(
+      'Hoy es el último día para tu pedido con descuento del Círculo Rosa',
+    );
+    expect(buildDailySummary(data, '2026-11-20')).toBeNull();
+  });
+
+  it('si este mes ya pidió con descuento, no molesta', () => {
+    const data = { ...vacio, orders: [conRacha('2026-10-05'), conRacha('2026-11-02')] };
+    expect(buildDailySummary(data, '2026-11-28')).toBeNull();
+  });
+
+  it('en la última semana del trimestre dice cuánto falta para el próximo nivel', () => {
+    const data = { ...vacio, orders: [{ ...conRacha('2026-12-02'), puntos: 3000 }] };
+    expect(buildDailySummary(data, '2026-12-26')?.body).toBe(
+      'Te faltan 600 puntos para Zafiro antes del cierre del trimestre',
+    );
+  });
+});
