@@ -102,6 +102,20 @@ describe('buildAgenda', () => {
     expect(items[2].titulo).toBe('Cumpleaños de Lucía');
   });
 
+  it('ofrece WhatsApp en el cumpleaños solo si es hoy', () => {
+    const [later] = buildAgenda({ tasks: [], sales: [], clients: [client()] }, TODAY);
+    expect(later.whatsapp).toBeNull();
+    const [today] = buildAgenda(
+      {
+        tasks: [],
+        sales: [],
+        clients: [client({ cumpleanos: '2000-11-10', telefono: '11 1234 5678' })],
+      },
+      TODAY,
+    );
+    expect(today.whatsapp).toMatchObject({ telefono: '11 1234 5678' });
+  });
+
   it('deja afuera lo hecho, anulado, pagado, sin vencimiento o fuera de la ventana', () => {
     const lejos = '2026-12-01';
     expect(AGENDA_WINDOW_DAYS).toBe(14);

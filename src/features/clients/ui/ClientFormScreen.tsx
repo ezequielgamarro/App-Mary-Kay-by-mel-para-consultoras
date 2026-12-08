@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirmDestructive } from '@/core/ui/confirm';
 import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useClient, useClientActions } from '../application/useClients';
 import { birthdayToDayMonth, whatsappUrl, type Client, type ClientForm } from '../domain/client';
@@ -21,13 +22,14 @@ type Props = { clientId?: string };
 
 /** Alta (sin `clientId`) o edición de una clienta. */
 export function ClientFormScreen({ clientId }: Props) {
+  const goBack = useGoBack('/clientas');
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry } = useClient(clientId);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title={clientId ? 'Editar clienta' : 'Nueva clienta'} />
+      <AppTopBar title={clientId ? 'Editar clienta' : 'Nueva clienta'} onBack={goBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.center}>

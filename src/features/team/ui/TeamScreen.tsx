@@ -1,9 +1,20 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { monthLabel } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
+import { formatPoints } from '@/core/number/formatPoints';
 import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppButton,
@@ -12,14 +23,18 @@ import {
   AppText,
   AppTextField,
   AppTopBar,
+  minTouchTarget,
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useMyTeam, useTeamActions, useTeamMembers } from '../application/useTeam';
 import {
   inviteMessage,
   memberProgressPct,
+  teamHasData,
+  teamPointsTotal,
   teamSalesTotal,
   type MyTeam,
   type TeamMember,
@@ -27,13 +42,14 @@ import {
 
 /** Equipo: mi código para invitar, mi directora (con el permiso de compartir) y mis integrantes. */
 export function TeamScreen() {
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useMyTeam();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Equipo" />
+      <AppTopBar title="Equipo" onBack={goBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.center}>
@@ -74,8 +90,8 @@ function InviteSection({ team }: { team: MyTeam }) {
         {team.codigo}
       </AppText>
       <AppText variant="label" color="onSurfaceVariant">
-        Pasáselo a quien quieras sumar a tu equipo. Solo podrás ver sus ventas del mes y su meta, y
-        únicamente si ella acepta compartirlas.
+        Pasáselo a quien quieras sumar a tu equipo. Solo podrás ver sus ventas del mes, la cantidad,
+        su meta y los puntos de sus pedidos, y únicamente si ella acepta compartirlos.
       </AppText>
       <AppButton
         label="Compartir código"
@@ -128,13 +144,13 @@ function DirectorSection({ team, onChanged }: { team: MyTeam; onChanged: () => v
           </AppText>
           <View style={styles.switchRow}>
             <AppText variant="body" style={styles.switchLabel}>
-              Compartir con mi directora mis ventas del mes y mi meta
+              Compartir con mi directora mis ventas del mes, mi meta y los puntos de mis pedidos
             </AppText>
             <Switch
               value={team.comparte}
               disabled={busy}
               onValueChange={(value) => void run(() => setSharing(value))}
-              accessibilityLabel="Compartir mis ventas del mes y mi meta con mi directora"
+              accessibilityLabel="Compartir mis ventas del mes, mi meta y mis puntos con mi directora"
             />
           </View>
           <AppText variant="label" color="onSurfaceVariant">
@@ -151,8 +167,8 @@ function DirectorSection({ team, onChanged }: { team: MyTeam; onChanged: () => v
         <>
           <AppText variant="body" color="onSurfaceVariant">
             Si tu directora te pasó un código, ingresalo para sumarte a su equipo. Al unirte aceptás
-            compartir con ella tus ventas del mes y tu meta; podés dejar de compartir o salir cuando
-            quieras.
+            compartir con ella tus ventas del mes, tu meta y los puntos de tus pedidos; podés dejar
+            de compartir o salir cuando quieras.
           </AppText>
           <AppTextField
             label="Código de tu directora"
@@ -180,9 +196,51 @@ function DirectorSection({ team, onChanged }: { team: MyTeam; onChanged: () => v
   );
 }
 
+type MonthSelectorProps = {
+  label: string;
+  canGoNext: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+};
+
+/** «‹ Diciembre 2026 ›»: el botón de siguiente se apaga en el mes actual. */
+function MonthSelector({ label, canGoNext, onPrev, onNext }: MonthSelectorProps) {
+  const { colors } = useTheme();
+  const tonal = { backgroundColor: colors.primaryContainer };
+  return (
+    <View style={styles.monthRow}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ver mes anterior"
+        onPress={onPrev}
+        style={[styles.monthButton, tonal]}
+      >
+        <MaterialIcons name="chevron-left" size={28} color={colors.onPrimaryContainer} />
+      </Pressable>
+      <AppText variant="title" style={styles.monthLabel} accessibilityLiveRegion="polite">
+        {label}
+      </AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ver mes siguiente"
+        accessibilityState={{ disabled: !canGoNext }}
+        disabled={!canGoNext}
+        onPress={onNext}
+        style={[styles.monthButton, tonal, !canGoNext && styles.monthButtonOff]}
+      >
+        <MaterialIcons name="chevron-right" size={28} color={colors.onPrimaryContainer} />
+      </Pressable>
+    </View>
+  );
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function MembersSection({ onChanged }: { onChanged: () => void }) {
   const { colors } = useTheme();
-  const { state, retry, refresh } = useTeamMembers(true);
+  const { state, retry, refresh, mes, canGoNext, prevMonth, nextMonth } = useTeamMembers(true);
   const { removeMember } = useTeamActions();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -210,6 +268,15 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
   return (
     <View style={styles.block}>
       <AppText variant="title">Mi equipo</AppText>
+      <MonthSelector
+        label={capitalize(monthLabel(mes))}
+        canGoNext={canGoNext}
+        onPrev={prevMonth}
+        onNext={nextMonth}
+      />
+      <AppText variant="label" color="onSurfaceVariant">
+        Puntos y ventas de cada integrante en este mes.
+      </AppText>
 
       {state.status === 'loading' ? (
         <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando equipo" />
@@ -225,14 +292,28 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
 
       {state.status === 'ready' ? (
         <>
-          <AppCard tone="primary" style={styles.block}>
-            <AppText variant="label" color="onPrimary">
-              Vendido este mes por quienes comparten
+          {teamHasData(state.data) ? (
+            <AppCard tone="primary" style={styles.block}>
+              <AppText variant="label" color="onPrimaryContainer">
+                Puntos del equipo (solo quienes comparten)
+              </AppText>
+              <AppText
+                variant="numeric"
+                color="onPrimaryContainer"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {formatPoints(teamPointsTotal(state.data))}
+              </AppText>
+              <AppText variant="bodyStrong" color="onPrimaryContainer">
+                Ventas: {formatArs(teamSalesTotal(state.data))}
+              </AppText>
+            </AppCard>
+          ) : (
+            <AppText variant="body" color="onSurfaceVariant">
+              Nadie compartió números de este mes.
             </AppText>
-            <AppText variant="numeric" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>
-              {formatArs(teamSalesTotal(state.data))}
-            </AppText>
-          </AppCard>
+          )}
 
           {state.data.map((member) => {
             const pct = memberProgressPct(member);
@@ -241,8 +322,13 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
                 <AppText variant="bodyStrong">{member.nombre}</AppText>
                 {member.comparte && member.ventasMesCentavos !== null ? (
                   <>
-                    <AppText variant="body">
-                      {formatArs(member.ventasMesCentavos)} ·{' '}
+                    <AppText variant="bodyStrong">
+                      {member.puntosMes
+                        ? `Puntos del mes: ${member.puntosMes.toLocaleString('es-AR')}`
+                        : '0 puntos este mes'}
+                    </AppText>
+                    <AppText variant="body" color="onSurfaceVariant">
+                      Ventas: {formatArs(member.ventasMesCentavos)} ·{' '}
                       {member.cantidadVentas === 1
                         ? '1 venta'
                         : `${member.cantidadVentas ?? 0} ventas`}
@@ -262,7 +348,9 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
                   </>
                 ) : (
                   <AppText variant="label" color="onSurfaceVariant">
-                    No comparte sus números.
+                    {member.comparte
+                      ? 'Sin datos de este mes (empezó a compartir después).'
+                      : 'No comparte sus números.'}
                   </AppText>
                 )}
                 <AppButton
@@ -290,6 +378,21 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xl },
   block: { gap: spacing.sm },
+  monthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  monthButton: {
+    width: minTouchTarget,
+    height: minTouchTarget,
+    borderRadius: minTouchTarget / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monthLabel: { minWidth: 160, textAlign: 'center' },
+  monthButtonOff: { opacity: 0.38 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   switchLabel: { flex: 1 },
   center: {

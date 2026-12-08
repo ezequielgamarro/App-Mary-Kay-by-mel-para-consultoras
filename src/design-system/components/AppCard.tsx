@@ -4,14 +4,14 @@ import { useTheme } from '../theme';
 import { radius, spacing } from '../tokens/spacing';
 
 type AppCardProps = ViewProps & {
-  /** `primary` destaca la cifra principal; `tonal` es la tarjeta común; `surface` es neutra. */
+  /** `primary` destaca la cifra principal (rosa claro); `tonal` es la tarjeta común; `surface` es neutra. */
   tone?: 'primary' | 'tonal' | 'surface';
 };
 
 export function AppCard({ tone = 'tonal', style, ...rest }: AppCardProps) {
   const { colors } = useTheme();
   const background = {
-    primary: colors.primary,
+    primary: colors.primaryContainer,
     tonal: colors.surfaceVariant,
     surface: colors.surface,
   }[tone];

@@ -9,7 +9,6 @@ import {
   AppNotice,
   AppButton,
   AppCard,
-  AppFab,
   AppListItem,
   AppText,
   AppTopBar,
@@ -41,7 +40,7 @@ export function SaleListScreen() {
   const goToNew = () => router.push('/ventas/nueva');
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppTopBar title="Ventas" />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
@@ -105,17 +104,13 @@ export function SaleListScreen() {
           }}
         />
       ) : null}
-
-      {state.status === 'ready' && state.data.length > 0 ? (
-        <AppFab label="Registrar venta" icon="add" onPress={goToNew} />
-      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.xs, paddingBottom: 120 },
+  content: { padding: spacing.md, gap: spacing.xs, paddingBottom: spacing.lg },
   summary: { gap: spacing.xs, marginBottom: spacing.sm },
   center: {
     flex: 1,

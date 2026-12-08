@@ -46,6 +46,7 @@ function setup(order: OrderRecordDetail | null) {
   const refresh = jest.fn();
   const actions = {
     save: jest.fn(),
+    saveQuick: jest.fn(),
     savePoints: jest.fn().mockResolvedValue({ ok: true }),
     receive: jest.fn().mockResolvedValue({ ok: true }),
     cancel: jest.fn().mockResolvedValue({ ok: true }),
@@ -144,5 +145,18 @@ describe('OrderDetailScreen', () => {
     setup(null);
     await render(<OrderDetailScreen id="nada" />);
     expect(screen.getByText('No encontramos este pedido')).toBeTruthy();
+  });
+
+  it('si el pedido no tiene productos, oculta costo, productos, recibir y compartir', async () => {
+    setup({ ...pendiente, items: [], unidades: 0, costoCentavos: 0, ventaCentavos: 0 });
+    await render(<OrderDetailScreen id="o1" />);
+    expect(screen.queryByText('Productos')).toBeNull();
+    expect(screen.queryByText('Marcar como recibido')).toBeNull();
+    expect(screen.queryByText('Compartir pedido')).toBeNull();
+    expect(screen.queryByText(/al venderlo recaudás/)).toBeNull();
+    expect(screen.getByText('Pedido del 05/11/2026')).toBeTruthy();
+    expect(screen.getByText('ciclo 11')).toBeTruthy();
+    expect(screen.getByLabelText('Puntos de este pedido')).toBeTruthy();
+    expect(screen.getByText('Cancelar pedido')).toBeTruthy();
   });
 });

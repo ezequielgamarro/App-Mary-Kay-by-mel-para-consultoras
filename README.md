@@ -11,13 +11,15 @@ App móvil (Android primero) para consultoras de venta directa de cosmética en 
 | Inicio    | Vendido del mes, ganancia, gastos y ganancia neta, avance de la meta, por cobrar, valor del stock y clientas deudoras                   |
 | Ventas    | Venta con varios productos, pagos parciales, vencimiento, cobros posteriores y anulación (devuelve el stock)                            |
 | Clientas  | Ficha, cumpleaños y cuenta corriente                                                                                                    |
-| Productos | Stock, costo, precio, stock mínimo y foto de referencia                                                                                 |
+| Productos | Stock, costo, precio, stock mínimo y foto de referencia; importación CSV (Excel) y stock en PDF                                         |
 | Pedidos   | Sugerencia de reposición según stock y ventas, simulación de costo y ganancia, historial con puntos y fecha, y recepción que suma stock |
 | Gastos    | Gastos por tipo y total del mes                                                                                                         |
 | Metas     | Meta mensual de ventas y de ganancia                                                                                                    |
 | Agenda    | Cobros por vencer, cumpleaños y tareas propias                                                                                          |
 | Notas     | Notas libres con buscador                                                                                                               |
 | Equipo    | Código de invitación; la directora ve solo los totales que cada integrante acepta compartir                                             |
+
+Además: mensajes de WhatsApp prellenados (cobro pendiente y cumpleaños) desde la ficha de la clienta y la agenda, cuenta corriente de la clienta en PDF para compartir, **Ajustes** con aviso diario local (cobros por vencer, cumpleaños y stock bajo, a la hora elegida) y bloqueo con huella o rostro. Los totales del inicio se calculan en la base (`home_summary`), sin el tope de 1.000 filas.
 
 Sin conexión se ven los últimos datos cargados en el teléfono, con un aviso. Las altas y cambios necesitan conexión.
 
@@ -71,5 +73,5 @@ Las reglas de dependencias y las convenciones (dinero en centavos, es-AR, errore
 
 - Verificar la disponibilidad legal del nombre y definir el mínimo de integrantes de una directora.
 - Probar en más dispositivos Android y generar un build de prueba con EAS.
-- Notificaciones, integración con WhatsApp y acceso biométrico (fase 7 del plan).
-- Totales del inicio calculados en la base (la API devuelve como máximo 1.000 filas por consulta).
+- Probar en un teléfono real los avisos y el bloqueo biométrico: los plugins nuevos de `app.json` necesitan un build nativo (EAS o `expo prebuild`).
+- Cola de escritura sin conexión (hoy las altas y cambios necesitan señal).

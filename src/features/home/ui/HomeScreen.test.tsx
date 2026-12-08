@@ -11,7 +11,6 @@ jest.mock('expo-router', () => ({
 }));
 // Los íconos cargan una fuente que no existe en Jest.
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
-jest.mock('@/core/auth/actions', () => ({ signOut: jest.fn() }));
 jest.mock('../application/useHomeSummary', () => ({ useHomeSummary: jest.fn() }));
 
 const mockedUseHomeSummary = jest.mocked(useHomeSummary);
@@ -109,10 +108,18 @@ describe('HomeScreen', () => {
     expect(retry).toHaveBeenCalled();
   });
 
-  it('el botón flotante abre el registro de venta', async () => {
+  it('los accesos rápidos se ven aunque los datos sigan cargando y abren su sección', async () => {
     mockState({ status: 'loading' });
     await render(<HomeScreen />);
-    await fireEvent.press(screen.getByText('Registrar venta'));
-    expect(mockPush).toHaveBeenCalledWith('/ventas/nueva');
+    await fireEvent.press(screen.getByLabelText('Productos'));
+    expect(mockPush).toHaveBeenCalledWith('/productos');
+    await fireEvent.press(screen.getByLabelText('Nueva clienta'));
+    expect(mockPush).toHaveBeenCalledWith('/clientas/nueva');
+  });
+
+  it('ya no ofrece cerrar sesión desde el inicio (está en «Más», con confirmación)', async () => {
+    mockState({ status: 'ready', data: summary });
+    await render(<HomeScreen />);
+    expect(screen.queryByText('Cerrar sesión')).toBeNull();
   });
 });

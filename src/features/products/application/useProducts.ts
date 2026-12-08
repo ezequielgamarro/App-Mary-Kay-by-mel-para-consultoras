@@ -7,6 +7,7 @@ import {
   productFormSchema,
   type ImageChange,
   type Product,
+  type ProductFields,
   type ProductForm,
 } from '../domain/product';
 import type { ProductRepository, RepoResult } from '../domain/productRepository';
@@ -119,4 +120,13 @@ export function useProductActions(repository: ProductRepository = supabaseProduc
   );
 
   return { save, remove };
+}
+
+/** Alta en lote de productos ya validados (importación desde CSV), sin fotos. */
+export function useProductImport(repository: ProductRepository = supabaseProductRepository) {
+  return useCallback(
+    (fields: ProductFields[]) =>
+      repository.createMany(fields.map((item) => ({ ...item, imagenPath: null }))),
+    [repository],
+  );
 }

@@ -8,6 +8,7 @@ import { todayIso } from '@/core/date/dates';
 import type { SuggestionLine } from '../domain/order';
 import {
   buildOrderInput,
+  buildPointsOrderInput,
   buildPointsInput,
   type OrderForm,
   type OrderRecord,
@@ -36,6 +37,9 @@ export function useOrderDetail(
 
 export type SaveOrderResult =
   { ok: true; orderId: string } | { ok: false; message: string; field?: keyof OrderForm };
+export type SaveQuickOrderResult =
+  | { ok: true; orderId: string }
+  | { ok: false; message: string; field?: 'puntos' | 'fecha' | 'notas' };
 export type SavePointsResult =
   { ok: true } | { ok: false; message: string; field?: 'puntos' | 'fecha' };
 export type ActionResult = { ok: true } | { ok: false; message: string };
@@ -51,6 +55,16 @@ export function useOrderActions(repository: OrderRepository = supabaseOrderRepos
       const built = buildOrderInput(lines, quantities, form, todayIso());
       if (!built.ok) return built;
       const result = await repository.register(built.input);
+      return result.ok ? { ok: true, orderId: result.data } : result;
+    },
+    [repository],
+  );
+
+  const saveQuick = useCallback(
+    async (form: OrderForm): Promise<SaveQuickOrderResult> => {
+      const built = buildPointsOrderInput(form, todayIso());
+      if (!built.ok) return built;
+      const result = await repository.registerPointsOrder(built.input);
       return result.ok ? { ok: true, orderId: result.data } : result;
     },
     [repository],
@@ -82,5 +96,5 @@ export function useOrderActions(repository: OrderRepository = supabaseOrderRepos
     [repository],
   );
 
-  return { save, savePoints, receive, cancel };
+  return { save, saveQuick, savePoints, receive, cancel };
 }

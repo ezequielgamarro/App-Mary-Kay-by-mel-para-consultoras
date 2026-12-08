@@ -23,6 +23,7 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useProduct, useProductActions, useProductImageUrls } from '../application/useProducts';
 import {
@@ -38,13 +39,14 @@ type Props = { productId?: string };
 
 /** Alta (sin `productId`) o edición de un producto. */
 export function ProductFormScreen({ productId }: Props) {
+  const goBack = useGoBack('/productos');
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry } = useProduct(productId);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title={productId ? 'Editar producto' : 'Nuevo producto'} />
+      <AppTopBar title={productId ? 'Editar producto' : 'Nuevo producto'} onBack={goBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.center}>

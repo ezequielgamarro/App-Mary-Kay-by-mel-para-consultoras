@@ -9,6 +9,7 @@ import {
   toOrder,
   toOrderDetail,
   toRegisterOrderArgs,
+  toRegisterPointsOrderArgs,
   type OrderItemRow,
   type OrderRow,
 } from './orderMapper';
@@ -51,6 +52,15 @@ export const supabaseOrderRepository: OrderRepository = {
 
   async register(input) {
     const { data, error } = await supabase.rpc('register_order', toRegisterOrderArgs(input));
+    if (error) return fail(error);
+    return { ok: true, data: String(data) };
+  },
+
+  async registerPointsOrder(input) {
+    const { data, error } = await supabase.rpc(
+      'register_points_order',
+      toRegisterPointsOrderArgs(input),
+    );
     if (error) return fail(error);
     return { ok: true, data: String(data) };
   },

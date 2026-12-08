@@ -3,8 +3,8 @@ import { useCallback, useRef } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatDateAr, todayIso } from '@/core/date/dates';
-import { formatArs } from '@/core/money/formatArs';
+import { formatDateShort, monthName, todayIso } from '@/core/date/dates';
+import { formatPoints } from '@/core/number/formatPoints';
 import {
   AppNotice,
   AppButton,
@@ -15,12 +15,14 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useOrderList } from '../application/useOrders';
-import { formatPoints, monthPoints, orderSummaryText, totalPoints } from '../domain/orderRecord';
+import { monthPoints, orderRowText, totalPoints } from '../domain/orderRecord';
 
-/** Historial de pedidos guardados, del más reciente al más antiguo. */
+/** Pedidos cargados, del más reciente al más antiguo, con los puntos del mes arriba. */
 export function OrderHistoryScreen() {
+  const goBack = useGoBack('/');
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useOrderList();
@@ -37,9 +39,13 @@ export function OrderHistoryScreen() {
     }, [refresh]),
   );
 
+  const newOrderButton = (
+    <AppButton label="Cargar pedido" onPress={() => router.push('/pedidos/nuevo')} />
+  );
+
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Historial de pedidos" />
+      <AppTopBar title="Pedidos" onBack={goBack} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
       ) : null}
@@ -61,12 +67,11 @@ export function OrderHistoryScreen() {
 
       {state.status === 'ready' && state.data.length === 0 ? (
         <View style={styles.center}>
-          <AppText variant="title">Todavía no guardaste pedidos</AppText>
           <AppText variant="body" color="onSurfaceVariant" style={styles.centerText}>
-            Armá un pedido y tocá «Guardar pedido»: cuando te llegue, lo marcás como recibido y el
-            stock se actualiza solo.
+            Todavía no cargaste pedidos. Cuando hagas uno en la página de la empresa, anotá acá los
+            puntos.
           </AppText>
-          <AppButton label="Armar pedido" onPress={() => router.back()} />
+          {newOrderButton}
         </View>
       ) : null}
 
@@ -76,24 +81,27 @@ export function OrderHistoryScreen() {
           keyExtractor={(order) => order.id}
           contentContainerStyle={styles.content}
           ListHeaderComponent={
-            <AppCard tone="tonal" style={styles.summary}>
-              <AppText variant="label" color="onSurfaceVariant">
-                Puntos de este mes
-              </AppText>
-              <AppText variant="numeric">
-                {formatPoints(monthPoints(state.data, todayIso()))}
-              </AppText>
-              <AppText variant="body" color="onSurfaceVariant">
-                En total: {formatPoints(totalPoints(state.data))}
-              </AppText>
-            </AppCard>
+            <View style={styles.header}>
+              <AppCard tone="tonal" style={styles.summary}>
+                <AppText variant="label" color="onSurfaceVariant">
+                  Puntos de {monthName(todayIso())}
+                </AppText>
+                <AppText variant="numeric">
+                  {formatPoints(monthPoints(state.data, todayIso()))}
+                </AppText>
+                <AppText variant="body" color="onSurfaceVariant">
+                  En total: {formatPoints(totalPoints(state.data))}
+                </AppText>
+              </AppCard>
+              {newOrderButton}
+            </View>
           }
           renderItem={({ item }) => (
             <AppListItem
-              title={`Pedido del ${formatDateAr(item.pedidoEl)}`}
-              supporting={orderSummaryText(item)}
+              title={`Pedido del ${formatDateShort(item.pedidoEl)}`}
+              supporting={orderRowText(item)}
               supportingColor={item.estado === 'cancelado' ? 'error' : 'onSurfaceVariant'}
-              trailing={formatArs(item.costoCentavos)}
+              trailing={item.puntos === null ? 'Sin puntos' : formatPoints(item.puntos)}
               onPress={() => router.push(`/pedidos/${item.id}`)}
             />
           )}
@@ -114,5 +122,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   centerText: { textAlign: 'center' },
-  summary: { gap: spacing.xs, marginBottom: spacing.sm },
+  header: { gap: spacing.md, marginBottom: spacing.sm },
+  summary: { gap: spacing.xs },
 });

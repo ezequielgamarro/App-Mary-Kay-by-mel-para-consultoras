@@ -49,6 +49,13 @@ export const supabaseProductRepository: ProductRepository = {
     return { ok: true, data: toProduct(data) };
   },
 
+  async createMany(inputs) {
+    if (inputs.length === 0) return { ok: true, data: 0 };
+    const { error } = await supabase.from('products').insert(inputs.map(toWritableRow));
+    if (error) return fail(error);
+    return { ok: true, data: inputs.length };
+  },
+
   async update(id, input) {
     const { data, error } = await supabase
       .from('products')

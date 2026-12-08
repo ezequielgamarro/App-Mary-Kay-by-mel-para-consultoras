@@ -4,6 +4,7 @@ import type {
   OrderRecordDetail,
   OrderRecordItem,
   OrderStatus,
+  PointsOrderInput,
 } from '../domain/orderRecord';
 
 export type OrderItemRow = {
@@ -68,4 +69,8 @@ export function toRegisterOrderArgs(input: OrderInput) {
     p_pedido_el: input.pedidoEl,
     p_items: input.items.map((item) => ({ product_id: item.productId, cantidad: item.cantidad })),
   };
+}
+
+export function toRegisterPointsOrderArgs(input: PointsOrderInput) {
+  return { p_puntos: input.puntos, p_pedido_el: input.pedidoEl, p_notas: input.notas };
 }

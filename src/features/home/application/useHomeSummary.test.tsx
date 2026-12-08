@@ -1,53 +1,33 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 
-import type { ExpenseRepository } from '@/features/expenses/domain/expenseRepository';
 import type { GoalRepository } from '@/features/goals/domain/goalRepository';
-import type { ProductRepository } from '@/features/products/domain/productRepository';
-import type { Sale } from '@/features/sales/domain/sale';
-import type { SaleRepository } from '@/features/sales/domain/saleRepository';
 
+import type { HomeTotals } from '../domain/homeSummary';
+import type { HomeSummaryRepository } from '../domain/homeSummaryRepository';
 import { useHomeSummary } from './useHomeSummary';
 
 // Evita cargar el cliente real de Supabase (exige variables de entorno) en los tests.
-jest.mock('@/features/sales/data/supabaseSaleRepository', () => ({ supabaseSaleRepository: {} }));
-jest.mock('@/features/expenses/data/supabaseExpenseRepository', () => ({
-  supabaseExpenseRepository: {},
-}));
+jest.mock('../data/supabaseHomeSummaryRepository', () => ({ supabaseHomeSummaryRepository: {} }));
 jest.mock('@/features/goals/data/supabaseGoalRepository', () => ({ supabaseGoalRepository: {} }));
-jest.mock('@/features/products/data/supabaseProductRepository', () => ({
-  supabaseProductRepository: {},
-}));
 
-const venta: Sale = {
-  id: 's1',
-  clientId: 'c1',
-  clientName: 'Marta',
-  vendidaEl: '2026-11-05',
-  venceEl: null,
-  notas: null,
-  estado: 'activa',
-  totalCentavos: 500000,
-  pagadoCentavos: 0,
-  saldoCentavos: 500000,
-  createdAt: '',
+const totals: HomeTotals = {
+  vendidoMesCentavos: 500000,
+  ventasMes: 1,
+  gananciaMesCentavos: 120000,
+  gastosMesCentavos: 20000,
+  porCobrarCentavos: 500000,
+  valorStockCentavos: 0,
+  productosSinStock: 0,
+  productosStockBajo: 0,
+  deudoras: [{ clientId: 'c1', nombre: 'Marta', saldoCentavos: 500000, venceEl: null }],
 };
 
-function repos(
-  sales: Partial<SaleRepository> = {},
-  products: Partial<ProductRepository> = {},
-  goals: Partial<GoalRepository> = {},
-  expenses: Partial<ExpenseRepository> = {},
-) {
+function repos(summary: Partial<HomeSummaryRepository> = {}, goals: Partial<GoalRepository> = {}) {
   return {
-    sales: {
-      list: jest.fn().mockResolvedValue({ ok: true, data: [venta] }),
-      profitSince: jest.fn().mockResolvedValue({ ok: true, data: 120000 }),
-      ...sales,
-    } as unknown as SaleRepository,
-    products: {
-      list: jest.fn().mockResolvedValue({ ok: true, data: [] }),
-      ...products,
-    } as unknown as ProductRepository,
+    summary: {
+      totals: jest.fn().mockResolvedValue({ ok: true, data: totals }),
+      ...summary,
+    } as HomeSummaryRepository,
     goals: {
       get: jest.fn().mockResolvedValue({
         ok: true,
@@ -55,71 +35,43 @@ function repos(
       }),
       ...goals,
     } as unknown as GoalRepository,
-    expenses: {
-      list: jest.fn().mockResolvedValue({
-        ok: true,
-        data: [
-          { id: 'e', fecha: '2026-11-03', concepto: 'x', categoria: 'otros', montoCentavos: 20000 },
-          { id: 'f', fecha: '2026-10-30', concepto: 'y', categoria: 'otros', montoCentavos: 99999 },
-        ],
-      }),
-      ...expenses,
-    } as unknown as ExpenseRepository,
   };
 }
 
 const today = () => '2026-11-10';
 
 describe('useHomeSummary', () => {
-  it('calcula las cifras con ventas y productos', async () => {
+  it('pide los totales del día y la meta del mes', async () => {
     const r = repos();
     const { result } = await renderHook(() => useHomeSummary(r, today));
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    expect(r.summary.totals).toHaveBeenCalledWith('2026-11-10');
+    expect(r.goals.get).toHaveBeenCalledWith('2026-11-01');
     expect(result.current.state).toMatchObject({
       status: 'ready',
       data: {
         vendidoMesCentavos: 500000,
         porCobrarCentavos: 500000,
-        gananciaMesCentavos: 120000,
-        gastosMesCentavos: 20000,
         gananciaNetaCentavos: 100000,
         meta: { ventasPct: 50 },
+        deudoras: [{ nombre: 'Marta', nota: 'Con saldo' }],
       },
     });
   });
 
-  it('muestra el error si fallan las ventas', async () => {
-    const r = repos({ list: jest.fn().mockResolvedValue({ ok: false, message: 'sin señal' }) });
+  it('muestra el error si fallan los totales', async () => {
+    const r = repos({ totals: jest.fn().mockResolvedValue({ ok: false, message: 'sin señal' }) });
     const { result } = await renderHook(() => useHomeSummary(r, today));
     await waitFor(() =>
       expect(result.current.state).toEqual({ status: 'error', message: 'sin señal' }),
     );
   });
 
-  it('muestra el error si falla la meta o la ganancia', async () => {
-    const r1 = repos(
-      {},
-      {},
-      { get: jest.fn().mockResolvedValue({ ok: false, message: 'meta caída' }) },
-    );
-    const a = await renderHook(() => useHomeSummary(r1, today));
-    await waitFor(() =>
-      expect(a.result.current.state).toEqual({ status: 'error', message: 'meta caída' }),
-    );
-    const r2 = repos({
-      profitSince: jest.fn().mockResolvedValue({ ok: false, message: 'sin ganancia' }),
-    });
-    const b = await renderHook(() => useHomeSummary(r2, today));
-    await waitFor(() =>
-      expect(b.result.current.state).toEqual({ status: 'error', message: 'sin ganancia' }),
-    );
-  });
-
-  it('muestra el error si fallan los productos', async () => {
-    const r = repos({}, { list: jest.fn().mockResolvedValue({ ok: false, message: 'caído' }) });
+  it('muestra el error si falla la meta', async () => {
+    const r = repos({}, { get: jest.fn().mockResolvedValue({ ok: false, message: 'meta caída' }) });
     const { result } = await renderHook(() => useHomeSummary(r, today));
     await waitFor(() =>
-      expect(result.current.state).toEqual({ status: 'error', message: 'caído' }),
+      expect(result.current.state).toEqual({ status: 'error', message: 'meta caída' }),
     );
   });
 });

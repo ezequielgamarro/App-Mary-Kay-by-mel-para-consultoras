@@ -15,6 +15,7 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useSaleActions } from '../application/useSales';
 import {
@@ -33,6 +34,7 @@ const DUE_SHORTCUTS = [7, 15, 30];
 
 /** Registrar una venta: productos, clienta opcional, pago inicial y vencimiento del saldo. */
 export function SaleFormScreen() {
+  const goBack = useGoBack('/ventas');
   const { colors } = useTheme();
   const router = useRouter();
   const { register } = useSaleActions();
@@ -67,7 +69,7 @@ export function SaleFormScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Registrar venta" />
+      <AppTopBar title="Registrar venta" onBack={goBack} />
       <KeyboardAvoidingView
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -111,10 +113,15 @@ export function SaleFormScreen() {
           ) : null}
 
           <AppCard tone="primary" style={styles.summary}>
-            <AppText variant="label" color="onPrimary">
+            <AppText variant="label" color="onPrimaryContainer">
               Total de la venta
             </AppText>
-            <AppText variant="numeric" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>
+            <AppText
+              variant="numeric"
+              color="onPrimaryContainer"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {formatArs(total)}
             </AppText>
           </AppCard>

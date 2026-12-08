@@ -1,30 +1,20 @@
 /**
- * Paleta de «Bella Gestión»: roles de color de Material 3 con un rosa propio.
- * El rosa principal es provisorio y se cambia aquí, en un solo lugar.
+ * Paleta de «Bella Gestión»: blanco con rosa. Fondo y superficies blancas, rosa claro para
+ * tarjetas y accesos, y el rosa fuerte solo en lo que se toca (botones, pestaña activa).
+ * Rojo y verde quedan únicamente para errores y confirmaciones. Se cambia aquí, en un solo lugar.
  */
 export const palette = {
-  pink600: '#D6006E',
-  pink100: '#FFD9EA',
-  pink50: '#FBE9F1',
-  pink25: '#FFF8FA',
   white: '#FFFFFF',
-  ink900: '#231A1E',
-  ink700: '#5B4651',
-  ink400: '#85707A',
-  rose200: '#E6D3DB',
-  plum950: '#1D1317',
-  plum900: '#251A1F',
-  plum800: '#3A2A32',
-  pinkDark300: '#FFB0D2',
-  pinkDark900: '#5E0036',
-  pinkDark700: '#8A0050',
-  inkDark100: '#F1DFE5',
-  inkDark300: '#D6C0C9',
-  inkDark500: '#9E8891',
+  pink600: '#C2185B',
+  pink100: '#FFE3EE',
+  pink50: '#FFF0F5',
+  pink200: '#F6D3E1',
+  rose900: '#5C0F33',
+  ink900: '#2B1B23',
+  ink700: '#6B4F5C',
+  ink400: '#9C7D8A',
   red700: '#B3261E',
   green700: '#1B6B3A',
-  redDark300: '#FFB4AB',
-  greenDark300: '#7DD99A',
 } as const;
 
 export type ThemeColors = {
@@ -44,33 +34,17 @@ export type ThemeColors = {
 };
 
 export const lightColors: ThemeColors = {
-  background: palette.pink25,
+  background: palette.white,
   surface: palette.white,
   surfaceVariant: palette.pink50,
   outline: palette.ink400,
-  outlineVariant: palette.rose200,
+  outlineVariant: palette.pink200,
   onSurface: palette.ink900,
   onSurfaceVariant: palette.ink700,
   primary: palette.pink600,
   onPrimary: palette.white,
   primaryContainer: palette.pink100,
-  onPrimaryContainer: '#3A0A24',
+  onPrimaryContainer: palette.rose900,
   error: palette.red700,
   success: palette.green700,
-};
-
-export const darkColors: ThemeColors = {
-  background: palette.plum950,
-  surface: palette.plum900,
-  surfaceVariant: palette.plum800,
-  outline: palette.inkDark500,
-  outlineVariant: '#4A3A42',
-  onSurface: palette.inkDark100,
-  onSurfaceVariant: palette.inkDark300,
-  primary: palette.pinkDark300,
-  onPrimary: palette.pinkDark900,
-  primaryContainer: palette.pinkDark700,
-  onPrimaryContainer: palette.pink100,
-  error: palette.redDark300,
-  success: palette.greenDark300,
 };

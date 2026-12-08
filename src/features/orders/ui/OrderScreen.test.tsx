@@ -39,6 +39,7 @@ function setup(lines: SuggestionLine[]) {
   });
   mockedActions.mockReturnValue({
     save,
+    saveQuick: jest.fn(),
     savePoints: jest.fn(),
     receive: jest.fn(),
     cancel: jest.fn(),
@@ -56,18 +57,17 @@ describe('OrderScreen', () => {
     setup([crema]);
     await render(<OrderScreen />);
     expect(screen.getByText('Crema')).toBeTruthy();
-    expect(screen.getByText('Sin stock')).toBeTruthy();
+    expect(screen.getAllByText('Sin stock').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Cantidad de Crema').props.value).toBe('4');
-    expect(screen.getByText('$ 4.000')).toBeTruthy(); // costo: 4 × 1.000
-    expect(screen.getByText(/ganancia estimada \$ 20.000/)).toBeTruthy(); // 24.000 − 4.000
+    // costo: 4 × 1.000; ganancia: 24.000 − 4.000
+    expect(screen.getByText(/Costo \$ 4.000 · ganancia estimada \$ 20.000/)).toBeTruthy();
   });
 
   it('recalcula la simulación al cambiar la cantidad', async () => {
     setup([crema]);
     await render(<OrderScreen />);
     await fireEvent.changeText(screen.getByLabelText('Cantidad de Crema'), '2');
-    expect(screen.getByText('$ 2.000')).toBeTruthy();
-    expect(screen.getByText('2 unidades', { exact: false })).toBeTruthy();
+    expect(screen.getByText(/Costo \$ 2.000/)).toBeTruthy();
   });
 
   it('guarda el pedido con las cantidades y las notas, y abre su detalle', async () => {
@@ -75,18 +75,14 @@ describe('OrderScreen', () => {
     await render(<OrderScreen />);
     await fireEvent.changeText(screen.getByLabelText('Cantidad de Crema'), '2');
     await fireEvent.changeText(screen.getByLabelText('Notas (opcional)'), 'ciclo 11');
-    await fireEvent.changeText(screen.getByLabelText('Puntos del pedido (opcional)'), '120');
-    await fireEvent.changeText(screen.getByLabelText('Fecha del pedido'), '05/11/2026');
-    await fireEvent.press(screen.getByText('Guardar pedido'));
+    expect(screen.queryByLabelText('Puntos del pedido (opcional)')).toBeNull();
+    expect(screen.queryByLabelText('Fecha del pedido')).toBeNull();
+    await fireEvent.press(screen.getByText('Guardar como pedido'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/pedidos/o9'));
     expect(save).toHaveBeenCalledWith(
       [crema],
       { a: '2' },
-      {
-        notas: 'ciclo 11',
-        puntos: '120',
-        fecha: '05/11/2026',
-      },
+      { notas: 'ciclo 11', puntos: '', fecha: expect.stringMatching(/^\d{2}\/\d{2}\/\d{4}$/) },
     );
   });
 
@@ -94,7 +90,7 @@ describe('OrderScreen', () => {
     const save = setup([crema]);
     save.mockResolvedValue({ ok: false, message: 'Elegí al menos un producto para pedir.' });
     await render(<OrderScreen />);
-    await fireEvent.press(screen.getByText('Guardar pedido'));
+    await fireEvent.press(screen.getByText('Guardar como pedido'));
     expect(await screen.findByText('Elegí al menos un producto para pedir.')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -105,22 +101,20 @@ describe('OrderScreen', () => {
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
     await render(<OrderScreen />);
-    await fireEvent.press(screen.getByText('Compartir sin guardar'));
+    await fireEvent.press(screen.getByText('Compartir lista'));
     expect(share).toHaveBeenCalledWith({ message: expect.stringContaining('• 4 × Crema') });
     share.mockRestore();
   });
 
-  it('abre el historial', async () => {
+  it('explica qué es la pantalla', async () => {
     setup([crema]);
     await render(<OrderScreen />);
-    await fireEvent.press(screen.getByText('Ver historial de pedidos'));
-    expect(mockPush).toHaveBeenCalledWith('/pedidos/historial');
+    expect(screen.getByText(/Estos productos se agotaron o se están agotando/)).toBeTruthy();
   });
 
-  it('avisa cuando no hace falta pedir nada, pero deja ver el historial', async () => {
+  it('avisa cuando hay stock de todo', async () => {
     setup([]);
     await render(<OrderScreen />);
-    expect(screen.getByText('No hace falta pedir nada')).toBeTruthy();
-    expect(screen.getByText('Ver historial de pedidos')).toBeTruthy();
+    expect(screen.getByText('No hay nada agotado por ahora.')).toBeTruthy();
   });
 });

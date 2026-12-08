@@ -45,3 +45,77 @@ export function daysBetween(from: string, to: string): number {
   const ms = Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3]);
   return Math.round(ms / 86_400_000);
 }
+
+const MONTH_NAMES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+const MONTH_ABBR = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+function parseMonth(iso: string): { year: number; month: number } {
+  return { year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) };
+}
+
+function buildMonthStart(year: number, month: number): string {
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`;
+}
+
+/** Primer día del mes de una fecha AAAA-MM-DD. */
+export function monthStart(iso: string): string {
+  const { year, month } = parseMonth(iso);
+  return buildMonthStart(year, month);
+}
+
+/** Primer día del mes que queda `n` meses después (o antes, si `n` es negativo). */
+export function addMonths(iso: string, n: number): string {
+  const { year, month } = parseMonth(iso);
+  const index = year * 12 + (month - 1) + n;
+  return buildMonthStart(Math.floor(index / 12), (index % 12) + 1);
+}
+
+/** Verdadero si `iso` cae en el mes de `today` o en uno posterior. */
+export function isCurrentOrFutureMonth(iso: string, today: string): boolean {
+  return monthStart(iso) >= monthStart(today);
+}
+
+/** «diciembre 2026». */
+export function monthLabel(iso: string): string {
+  const { year, month } = parseMonth(iso);
+  return `${MONTH_NAMES[month - 1]} ${year}`;
+}
+
+/** Solo el nombre del mes: «diciembre». */
+export function monthName(iso: string): string {
+  return MONTH_NAMES[parseMonth(iso).month - 1] ?? '';
+}
+
+/** «6 dic 2026» (vacío si no es una fecha válida). */
+export function formatDateShort(iso: string | null): string {
+  const match = iso ? ISO_DATE.exec(iso) : null;
+  if (!match) return '';
+  return `${Number(match[3])} ${MONTH_ABBR[Number(match[2]) - 1]} ${match[1]}`;
+}

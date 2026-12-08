@@ -5,12 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDateAr, todayIso } from '@/core/date/dates';
 import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useExpenseActions } from '../application/useExpenses';
 import { EXPENSE_CATEGORIES, type ExpenseForm } from '../domain/expense';
 
 /** Nuevo gasto: en qué, cuánto, cuándo y de qué tipo. */
 export function ExpenseFormScreen() {
+  const goBack = useGoBack('/gastos');
   const { colors } = useTheme();
   const router = useRouter();
   const { create } = useExpenseActions();
@@ -40,7 +42,7 @@ export function ExpenseFormScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Nuevo gasto" />
+      <AppTopBar title="Nuevo gasto" onBack={goBack} />
       <KeyboardAvoidingView
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

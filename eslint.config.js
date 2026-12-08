@@ -5,7 +5,11 @@ const prettierConfig = require('eslint-config-prettier/flat');
 module.exports = defineConfig([
   expoConfig,
   prettierConfig,
-  { ignores: ['dist/*', '.expo/*', 'node_modules/*'] },
+  { ignores: ['dist/*', '.expo/*', 'node_modules/*', 'android/*', 'ios/*'] },
+  {
+    files: ['jest.setup.js'],
+    languageOptions: { globals: { jest: 'readonly', beforeEach: 'readonly' } },
+  },
   {
     // Las dependencias van hacia adentro: features -> design-system -> core.
     rules: {
@@ -49,6 +53,68 @@ module.exports = defineConfig([
               message: 'Solo la capa data habla con Supabase: pasá por un repositorio.',
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // Regla D de SOLID: solo la capa data (y core) conoce el cliente de Supabase.
+    files: [
+      'src/app/**',
+      'src/design-system/**',
+      'src/features/*/ui/**',
+      'src/features/*/application/**',
+      'src/features/*/domain/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@supabase/*'],
+              message: 'El cliente de Supabase va solo en la capa data: usá un repositorio.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // domain es lógica pura: sin React, React Native ni módulos de Expo (se prueba sin mocks).
+    files: ['src/features/*/domain/**'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'react', message: 'domain es lógica pura: sin React.' },
+            { name: 'react-native', message: 'domain es lógica pura: sin React Native.' },
+          ],
+          patterns: [
+            { group: ['@supabase/*'], message: 'domain no conoce Supabase.' },
+            { group: ['expo-*', 'expo'], message: 'domain es lógica pura: sin módulos de Expo.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Pantallas y componentes sin useEffect: los efectos (carga, suscripciones) viven en hooks
+    // de application. Excepción: un `eslint-disable-next-line` con el motivo al lado.
+    files: ['src/app/**', 'src/design-system/**', 'src/features/*/ui/**'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportSpecifier[imported.name='useEffect']",
+          message: 'Sin useEffect en la UI: mové el efecto a un hook de application.',
+        },
+        {
+          selector: "MemberExpression[object.name='React'][property.name='useEffect']",
+          message: 'Sin useEffect en la UI: mové el efecto a un hook de application.',
         },
       ],
     },

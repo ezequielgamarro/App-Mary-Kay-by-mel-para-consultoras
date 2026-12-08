@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { sharePdf } from '@/core/share/sharePdf';
 import { formatArs } from '@/core/money/formatArs';
 import {
   AppNotice,
@@ -16,8 +17,10 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useProductImageUrls, useProductList } from '../application/useProducts';
+import { buildStockPdf } from '../domain/buildStockPdf';
 import {
   filterProducts,
   stockStatus,
@@ -33,6 +36,7 @@ const STATUS_TEXT: Record<StockStatus, (product: Product) => string> = {
 };
 
 export function ProductListScreen() {
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useProductList();
@@ -53,11 +57,28 @@ export function ProductListScreen() {
     }, [refresh]),
   );
 
+  const [exportError, setExportError] = useState<string | null>(null);
   const goToNew = () => router.push('/productos/nuevo');
+  const goToImport = () => router.push('/productos/importar');
+  const [exporting, setExporting] = useState(false);
+  const exportPdf = async () => {
+    if (state.status !== 'ready' || exporting) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      const result = await sharePdf(buildStockPdf(state.data), 'Stock de productos');
+      if (!result.ok) setExportError(result.message);
+    } catch (error) {
+      console.warn('[products] no se pudo preparar el PDF de stock', error);
+      setExportError('No pudimos generar el PDF. Probá de nuevo.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Productos" />
+      <AppTopBar title="Productos" onBack={goBack} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
       ) : null}
@@ -84,6 +105,7 @@ export function ProductListScreen() {
             Agregá tu primer producto con su costo, precio y stock para ver tu ganancia.
           </AppText>
           <AppButton label="Agregar producto" onPress={goToNew} />
+          <AppButton label="Importar desde Excel" variant="tonal" onPress={goToImport} />
         </View>
       ) : null}
 
@@ -101,6 +123,16 @@ export function ProductListScreen() {
                 </AppText>
                 <AppText variant="numeric">{formatArs(valorStockCentavos(state.data))}</AppText>
               </AppCard>
+              <View style={styles.actions}>
+                <AppButton label="Importar desde Excel" variant="tonal" onPress={goToImport} />
+                <AppButton
+                  label={exporting ? 'Preparando…' : 'Compartir stock en PDF'}
+                  variant="tonal"
+                  onPress={exportPdf}
+                  disabled={exporting}
+                />
+              </View>
+              {exportError ? <AppNotice message={exportError} /> : null}
               <AppTextField
                 label="Buscar"
                 value={query}
@@ -143,6 +175,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.xs, paddingBottom: 120 },
   header: { gap: spacing.md, marginBottom: spacing.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   summary: { gap: spacing.xs },
   center: {
     flex: 1,

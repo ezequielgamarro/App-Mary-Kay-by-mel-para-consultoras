@@ -24,9 +24,22 @@ export const signUpSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
-/** Devuelve el primer mensaje de error de validación, o null si los datos son válidos. */
+/** Campo del formulario al que corresponde un error de validación. */
+export type AuthField = 'nombre' | 'email' | 'password';
+
+const AUTH_FIELDS: readonly AuthField[] = ['nombre', 'email', 'password'];
+
+/** Primer error de validación con el campo al que pertenece (si es uno de los del formulario). */
+export function firstIssue(error: z.ZodError): { message: string; field?: AuthField } {
+  const issue = error.issues[0];
+  const key = issue?.path[0];
+  const field = AUTH_FIELDS.find((f) => f === key);
+  return { message: issue?.message ?? 'Revisá los datos ingresados.', ...(field ? { field } : {}) };
+}
+
+/** Devuelve el primer mensaje de error de validación. */
 export function firstError(error: z.ZodError): string {
-  return error.issues[0]?.message ?? 'Revisá los datos ingresados.';
+  return firstIssue(error).message;
 }
 
 /** Traduce los errores de Supabase Auth a mensajes en español sin filtrar detalles internos. */

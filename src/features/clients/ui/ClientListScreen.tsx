@@ -39,7 +39,7 @@ export function ClientListScreen() {
   const goToNew = () => router.push('/clientas/nueva');
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppTopBar title="Clientas" />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
@@ -102,7 +102,7 @@ export function ClientListScreen() {
       ) : null}
 
       {state.status === 'ready' && state.data.length > 0 ? (
-        <AppFab label="Nueva clienta" icon="person-add" onPress={goToNew} />
+        <AppFab label="Nueva clienta" icon="person-add" aboveTabBar onPress={goToNew} />
       ) : null}
     </SafeAreaView>
   );

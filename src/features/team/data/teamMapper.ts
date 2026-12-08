@@ -16,6 +16,8 @@ export type TeamMemberRow = {
   ventas_mes_centavos: number | null;
   cantidad_ventas: number | null;
   meta_ventas_centavos: number | null;
+  /** bigint: PostgREST puede devolverlo como número o como texto. */
+  puntos_mes: number | string | null;
 };
 
 export function toMyTeam(row: MyTeamRow): MyTeam {
@@ -35,5 +37,7 @@ export function toTeamMember(row: TeamMemberRow): TeamMember {
     ventasMesCentavos: row.ventas_mes_centavos,
     cantidadVentas: row.cantidad_ventas,
     metaVentasCentavos: row.meta_ventas_centavos,
+    puntosMes:
+      row.puntos_mes === null || row.puntos_mes === undefined ? null : Number(row.puntos_mes),
   };
 }

@@ -2,8 +2,9 @@ import type { SuggestionLine } from './order';
 import {
   buildOrderInput,
   buildPointsInput,
-  formatPoints,
+  buildPointsOrderInput,
   monthPoints,
+  orderRowText,
   orderSummaryText,
   recordMessage,
   totalPoints,
@@ -118,6 +119,46 @@ describe('buildPointsInput', () => {
   });
 });
 
+describe('buildPointsOrderInput', () => {
+  const form = { puntos: '1.200', fecha: '05/11/2026', notas: '  ciclo 11 ' };
+
+  it('arma el pedido de puntos con la nota recortada', () => {
+    expect(buildPointsOrderInput(form, '2026-11-10')).toEqual({
+      ok: true,
+      input: { puntos: 1200, pedidoEl: '2026-11-05', notas: 'ciclo 11' },
+    });
+    expect(buildPointsOrderInput({ ...form, notas: ' ' }, '2026-11-10')).toMatchObject({
+      ok: true,
+      input: { notas: null },
+    });
+  });
+
+  it('exige los puntos, una fecha válida y no futura', () => {
+    expect(buildPointsOrderInput({ ...form, puntos: '' }, '2026-11-10')).toMatchObject({
+      ok: false,
+      field: 'puntos',
+    });
+    expect(buildPointsOrderInput({ ...form, puntos: 'abc' }, '2026-11-10')).toMatchObject({
+      ok: false,
+      field: 'puntos',
+    });
+    expect(buildPointsOrderInput({ ...form, fecha: '06/11/2026' }, '2026-11-05')).toMatchObject({
+      ok: false,
+      field: 'fecha',
+    });
+    expect(buildPointsOrderInput({ ...form, fecha: 'x' }, '2026-11-10')).toMatchObject({
+      ok: false,
+      field: 'fecha',
+    });
+  });
+
+  it('rechaza notas largas', () => {
+    expect(buildPointsOrderInput({ ...form, notas: 'a'.repeat(2001) }, '2026-11-10')).toMatchObject(
+      { ok: false, field: 'notas' },
+    );
+  });
+});
+
 describe('puntos acumulados', () => {
   const order = (
     pedidoEl: string,
@@ -149,11 +190,6 @@ describe('puntos acumulados', () => {
   it('suma solo los del mes de hoy', () => {
     expect(monthPoints(orders, TODAY)).toBe(150);
     expect(monthPoints(orders, '2026-10-15')).toBe(200);
-  });
-
-  it('formatea con singular y plural', () => {
-    expect(formatPoints(1)).toBe('1 punto');
-    expect(formatPoints(1250)).toBe('1.250 puntos');
   });
 });
 
@@ -191,5 +227,23 @@ describe('textos del historial', () => {
     expect(recordMessage(order)).toBe(
       'Pedido del 05/11/2026\n• 6 × Crema\nTotal: 6 unidades · costo $ 6.000',
     );
+  });
+});
+
+describe('orderRowText', () => {
+  const base: OrderRecord = {
+    id: 'o1',
+    pedidoEl: '2026-11-05',
+    estado: 'recibido',
+    notas: null,
+    puntos: 120,
+    unidades: 2,
+    costoCentavos: 200000,
+    ventaCentavos: 0,
+    createdAt: '',
+  };
+  it('incluye unidades y costo solo si el pedido tiene productos', () => {
+    expect(orderRowText(base)).toBe('Recibido · 2 unidades · costo $ 2.000');
+    expect(orderRowText({ ...base, unidades: 0, costoCentavos: 0 })).toBe('Recibido');
   });
 });

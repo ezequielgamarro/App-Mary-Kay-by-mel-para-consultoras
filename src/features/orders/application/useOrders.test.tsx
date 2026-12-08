@@ -1,0 +1,51 @@
+import { renderHook } from '@testing-library/react-native';
+
+import type { OrderRepository } from '../domain/orderRepository';
+import { useOrderActions } from './useOrders';
+
+jest.mock('../data/supabaseOrderRepository', () => ({ supabaseOrderRepository: {} }));
+
+function fakeRepository(registerPointsOrder: OrderRepository['registerPointsOrder']) {
+  return { registerPointsOrder } as OrderRepository;
+}
+
+describe('useOrderActions.saveQuick', () => {
+  it('pide los puntos y no llama al repositorio si faltan', async () => {
+    const registerPointsOrder = jest.fn();
+    const { result } = await renderHook(() => useOrderActions(fakeRepository(registerPointsOrder)));
+    const saved = await result.current.saveQuick({ puntos: '', fecha: '01/01/2020', notas: '' });
+    expect(saved).toMatchObject({ ok: false, field: 'puntos' });
+    expect(registerPointsOrder).not.toHaveBeenCalled();
+  });
+
+  it('rechaza una fecha futura', async () => {
+    const registerPointsOrder = jest.fn();
+    const { result } = await renderHook(() => useOrderActions(fakeRepository(registerPointsOrder)));
+    const saved = await result.current.saveQuick({ puntos: '10', fecha: '01/01/2999', notas: '' });
+    expect(saved).toMatchObject({ ok: false, field: 'fecha' });
+    expect(registerPointsOrder).not.toHaveBeenCalled();
+  });
+
+  it('guarda con el repositorio y devuelve el id', async () => {
+    const registerPointsOrder = jest.fn().mockResolvedValue({ ok: true, data: 'o7' });
+    const { result } = await renderHook(() => useOrderActions(fakeRepository(registerPointsOrder)));
+    const saved = await result.current.saveQuick({
+      puntos: '150',
+      fecha: '05/11/2020',
+      notas: ' hola ',
+    });
+    expect(saved).toEqual({ ok: true, orderId: 'o7' });
+    expect(registerPointsOrder).toHaveBeenCalledWith({
+      puntos: 150,
+      pedidoEl: '2020-11-05',
+      notas: 'hola',
+    });
+  });
+
+  it('pasa el error del repositorio', async () => {
+    const registerPointsOrder = jest.fn().mockResolvedValue({ ok: false, message: 'Sin conexión' });
+    const { result } = await renderHook(() => useOrderActions(fakeRepository(registerPointsOrder)));
+    const saved = await result.current.saveQuick({ puntos: '5', fecha: '05/11/2020', notas: '' });
+    expect(saved).toEqual({ ok: false, message: 'Sin conexión' });
+  });
+});

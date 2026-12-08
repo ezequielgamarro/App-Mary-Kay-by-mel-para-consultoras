@@ -4,13 +4,14 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { signIn } from '@/core/auth/actions';
+import type { AuthField } from '@/core/auth/schemas';
 import { AppButton, AppText, AppTextField, spacing, useTheme } from '@/design-system';
 
 export default function Login() {
   const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; field?: AuthField } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit() {
@@ -19,7 +20,7 @@ export default function Login() {
     setError(null);
     const result = await signIn({ email, password });
     // Si salió bien, el guard de rutas cambia de pantalla solo.
-    if (!result.ok) setError(result.message);
+    if (!result.ok) setError({ message: result.message, field: result.field });
     setBusy(false);
   }
 
@@ -39,6 +40,7 @@ export default function Login() {
 
           <AppTextField
             label="Correo"
+            error={error?.field === 'email' ? error.message : null}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -55,7 +57,11 @@ export default function Login() {
             autoComplete="current-password"
             textContentType="password"
             onSubmitEditing={onSubmit}
-            error={error}
+            error={
+              error && (error.field === undefined || error.field === 'password')
+                ? error.message
+                : null
+            }
           />
 
           <AppButton label={busy ? 'Ingresando…' : 'Ingresar'} onPress={onSubmit} disabled={busy} />

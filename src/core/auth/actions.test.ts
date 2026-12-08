@@ -21,6 +21,18 @@ describe('signIn', () => {
     expect(r.ok).toBe(false);
     expect(mockSignIn).not.toHaveBeenCalled();
   });
+  it('indica el campo del error de validación', async () => {
+    expect(await signIn({ email: 'mal', password: 'x' })).toEqual({
+      ok: false,
+      message: 'Ingresá un correo válido.',
+      field: 'email',
+    });
+    expect(await signIn({ email: 'a@b.co', password: '' })).toEqual({
+      ok: false,
+      message: 'Ingresá tu contraseña.',
+      field: 'password',
+    });
+  });
   it('traduce credenciales incorrectas', async () => {
     mockSignIn.mockResolvedValue({ error: { code: 'invalid_credentials' } });
     const r = await signIn({ email: 'a@b.co', password: 'x' });
@@ -51,7 +63,7 @@ describe('signUp', () => {
   });
   it('rechaza contraseña corta sin llamar a Supabase', async () => {
     const r = await signUp({ ...input, password: '123' });
-    expect(r.ok).toBe(false);
+    expect(r).toMatchObject({ ok: false, field: 'password' });
     expect(mockSignUp).not.toHaveBeenCalled();
   });
 });

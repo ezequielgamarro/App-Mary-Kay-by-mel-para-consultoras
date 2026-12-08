@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { addDays, formatDateAr, todayIso } from '@/core/date/dates';
 import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useTaskActions } from '../application/useAgenda';
 import type { TaskForm } from '../domain/task';
@@ -17,6 +18,7 @@ const SHORTCUTS: { label: string; days: number }[] = [
 
 /** Nueva tarea de la agenda: qué hacer y para cuándo. */
 export function TaskFormScreen() {
+  const goBack = useGoBack('/agenda');
   const { colors } = useTheme();
   const router = useRouter();
   const { create } = useTaskActions();
@@ -44,7 +46,7 @@ export function TaskFormScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Nueva tarea" />
+      <AppTopBar title="Nueva tarea" onBack={goBack} />
       <KeyboardAvoidingView
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

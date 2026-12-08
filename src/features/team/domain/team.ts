@@ -17,6 +17,8 @@ export type TeamMember = {
   ventasMesCentavos: number | null;
   cantidadVentas: number | null;
   metaVentasCentavos: number | null;
+  /** Puntos de los pedidos del mes pedido. */
+  puntosMes: number | null;
 };
 
 const INVITE_CODE = /^[A-Z0-9]{10}$/;
@@ -30,6 +32,16 @@ export function normalizeInviteCode(text: string): string | null {
 /** Suma de lo vendido en el mes por quienes comparten. */
 export function teamSalesTotal(members: TeamMember[]): number {
   return members.reduce((sum, member) => sum + (member.ventasMesCentavos ?? 0), 0);
+}
+
+/** Suma de los puntos del mes de quienes comparten. */
+export function teamPointsTotal(members: TeamMember[]): number {
+  return members.reduce((sum, member) => sum + (member.puntosMes ?? 0), 0);
+}
+
+/** Verdadero si al menos una integrante tiene números de este mes. */
+export function teamHasData(members: TeamMember[]): boolean {
+  return members.some((member) => member.comparte && member.ventasMesCentavos !== null);
 }
 
 /** Avance de una integrante hacia su meta, o null si no comparte o no definió meta. */

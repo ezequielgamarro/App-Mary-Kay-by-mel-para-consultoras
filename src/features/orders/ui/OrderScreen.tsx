@@ -14,19 +14,21 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useOrderActions } from '../application/useOrders';
 import { useOrderSuggestion } from '../application/useOrderSuggestion';
 import { orderMessage, simulateOrder, type SuggestionLine } from '../domain/order';
 
-/** Pedido a la empresa: sugiere qué reponer, deja ajustar las cantidades y simula el costo y la ganancia. */
+/** Sin stock: sugiere qué reponer, deja ajustar las cantidades y simula el costo y la ganancia. */
 export function OrderScreen() {
+  const goBack = useGoBack('/');
   const { colors } = useTheme();
   const { state, retry } = useOrderSuggestion();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Pedido" />
+      <AppTopBar title="Sin stock" onBack={goBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.center}>
@@ -54,8 +56,6 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
   // Solo se guarda lo que la usuaria cambió; el resto toma la cantidad sugerida.
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [notas, setNotas] = useState('');
-  const [puntos, setPuntos] = useState('');
-  const [fecha, setFecha] = useState(() => formatDateAr(todayIso()));
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const totals = simulateOrder(lines, quantities);
@@ -64,7 +64,11 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const result = await save(lines, quantities, { notas, puntos, fecha });
+    const result = await save(lines, quantities, {
+      notas,
+      puntos: '',
+      fecha: formatDateAr(todayIso()),
+    });
     if (result.ok) {
       router.replace(`/pedidos/${result.orderId}`);
       return;
@@ -73,22 +77,12 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
     setBusy(false);
   }
 
-  const history = (
-    <AppButton
-      label="Ver historial de pedidos"
-      variant="text"
-      onPress={() => router.push('/pedidos/historial')}
-    />
-  );
-
   if (lines.length === 0) {
     return (
       <View style={styles.center}>
-        <AppText variant="title">No hace falta pedir nada</AppText>
-        <AppText variant="body" color="onSurfaceVariant">
-          Todos tus productos tienen stock suficiente para lo que vendés en un mes.
+        <AppText variant="title" style={styles.centerText}>
+          No hay nada agotado por ahora.
         </AppText>
-        {history}
       </View>
     );
   }
@@ -96,24 +90,13 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <AppText variant="body" color="onSurfaceVariant">
-        Armado con tu stock actual y lo que vendiste en los últimos 60 días, para cubrir un mes.
-        Cambiá las cantidades o poné 0 para sacar un producto.
+        Estos productos se agotaron o se están agotando. Te sugerimos cuánto comprar según lo que
+        vendés.
       </AppText>
-      {history}
-
-      <AppCard tone="primary" style={styles.summary}>
-        <AppText variant="label" color="onPrimary">
-          Costo del pedido
-        </AppText>
-        <AppText variant="numeric" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>
-          {formatArs(totals.costoCentavos)}
-        </AppText>
-        <AppText variant="body" color="onPrimary">
-          {totals.unidades === 1 ? '1 unidad' : `${totals.unidades} unidades`} · al venderlo
-          recaudás {formatArs(totals.ventaCentavos)} · ganancia estimada{' '}
-          {formatArs(totals.gananciaCentavos)}
-        </AppText>
-      </AppCard>
+      <AppText variant="bodyStrong">
+        Costo {formatArs(totals.costoCentavos)} · ganancia estimada{' '}
+        {formatArs(totals.gananciaCentavos)}
+      </AppText>
 
       {lines.map((line) => (
         <AppCard key={line.productId} style={styles.line}>
@@ -145,26 +128,6 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
         editable={!busy}
       />
 
-      <AppTextField
-        label="Puntos del pedido (opcional)"
-        value={puntos}
-        onChangeText={setPuntos}
-        keyboardType="number-pad"
-        placeholder="Los que te muestra la página de tu empresa"
-        editable={!busy}
-        error={error?.field === 'puntos' ? error.message : null}
-      />
-      <AppTextField
-        label="Fecha del pedido"
-        value={fecha}
-        onChangeText={setFecha}
-        placeholder="DD/MM/AAAA"
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
-        editable={!busy}
-        error={error?.field === 'fecha' ? error.message : null}
-      />
-
       {error && !error.field ? (
         <AppText variant="body" color="error" accessibilityLiveRegion="polite">
           {error.message}
@@ -172,15 +135,15 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
       ) : null}
 
       <AppButton
-        label={busy ? 'Guardando…' : 'Guardar pedido'}
-        disabled={busy || totals.unidades === 0}
-        onPress={onSave}
-      />
-      <AppButton
-        label="Compartir sin guardar"
-        variant="outlined"
+        label="Compartir lista"
         disabled={busy || totals.unidades === 0}
         onPress={() => void Share.share({ message: orderMessage(lines, quantities) })}
+      />
+      <AppButton
+        label={busy ? 'Guardando…' : 'Guardar como pedido'}
+        variant="tonal"
+        disabled={busy || totals.unidades === 0}
+        onPress={onSave}
       />
     </ScrollView>
   );
@@ -190,6 +153,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
   center: { alignItems: 'center', padding: spacing.lg, gap: spacing.md },
-  summary: { gap: spacing.sm },
+  centerText: { textAlign: 'center' },
   line: { gap: spacing.sm },
 });

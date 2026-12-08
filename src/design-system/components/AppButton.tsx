@@ -58,7 +58,7 @@ export function AppButton({ label, variant = 'filled', disabled, ...rest }: AppB
         { opacity: disabled ? 0.5 : pressed ? 0.9 : 1 },
       ]}
     >
-      <AppText variant="bodyStrong" color={current.text}>
+      <AppText variant="button" color={current.text}>
         {label}
       </AppText>
     </Pressable>

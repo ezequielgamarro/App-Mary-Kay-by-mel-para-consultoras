@@ -1,5 +1,7 @@
 import {
   inviteMessage,
+  teamHasData,
+  teamPointsTotal,
   memberProgressPct,
   normalizeInviteCode,
   teamSalesTotal,
@@ -14,6 +16,7 @@ function member(overrides: Partial<TeamMember> = {}): TeamMember {
     ventasMesCentavos: 500000,
     cantidadVentas: 2,
     metaVentasCentavos: 2000000,
+    puntosMes: 1200,
     ...overrides,
   };
 }
@@ -57,5 +60,27 @@ describe('memberProgressPct', () => {
 describe('inviteMessage', () => {
   it('incluye el código', () => {
     expect(inviteMessage('AB12CD34EF')).toContain('AB12CD34EF');
+  });
+});
+
+describe('teamPointsTotal', () => {
+  it('suma solo los puntos de quienes comparten', () => {
+    const members = [
+      member({ puntosMes: 1200 }),
+      member({ id: 'm2', puntosMes: 300 }),
+      member({ id: 'm3', comparte: false, puntosMes: null }),
+    ];
+    expect(teamPointsTotal(members)).toBe(1500);
+    expect(teamPointsTotal([])).toBe(0);
+  });
+});
+
+describe('teamHasData', () => {
+  it('es verdadero si alguna integrante tiene números del mes', () => {
+    expect(teamHasData([member({ ventasMesCentavos: 100 })])).toBe(true);
+    expect(teamHasData([member({ ventasMesCentavos: null }), member({ comparte: false })])).toBe(
+      false,
+    );
+    expect(teamHasData([])).toBe(false);
   });
 });

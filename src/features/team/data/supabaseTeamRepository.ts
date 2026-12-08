@@ -21,8 +21,8 @@ export const supabaseTeamRepository: TeamRepository = {
     return row ? { ok: true, data: toMyTeam(row) } : { ok: false, message: NOT_FOUND };
   },
 
-  async members() {
-    const { data, error } = await supabase.rpc('team_summary');
+  async members(mes) {
+    const { data, error } = await supabase.rpc('team_summary', mes ? { p_mes: mes } : {});
     if (error) return fail(error);
     return { ok: true, data: ((data as TeamMemberRow[] | null) ?? []).map(toTeamMember) };
   },

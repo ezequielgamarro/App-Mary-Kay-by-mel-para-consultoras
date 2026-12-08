@@ -1,18 +1,34 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { sharePdf } from '@/core/share/sharePdf';
+import { openWhatsapp } from '@/core/share/whatsapp';
 import type { Sale } from '@/features/sales/domain/sale';
 
 import { useClientAccount, type ClientAccount } from '../application/useClientAccount';
 import { ClientDetailScreen } from './ClientDetailScreen';
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({
+    push: mockPush,
+    back: mockBack,
+    replace: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  }),
   useFocusEffect: jest.fn(),
 }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('../application/useClientAccount', () => ({ useClientAccount: jest.fn() }));
 
+jest.mock('@/core/share/whatsapp', () => ({
+  ...jest.requireActual('@/core/share/whatsapp'),
+  openWhatsapp: jest.fn(),
+}));
+jest.mock('@/core/share/sharePdf', () => ({ sharePdf: jest.fn() }));
+
+const mockedWhatsapp = jest.mocked(openWhatsapp);
+const mockedPdf = jest.mocked(sharePdf);
 const mockedAccount = jest.mocked(useClientAccount);
 
 const sale = (id: string, saldo: number, estado: Sale['estado'] = 'activa'): Sale => ({
@@ -50,7 +66,12 @@ function setup(data: ClientAccount | null) {
   });
 }
 
-beforeEach(() => mockPush.mockClear());
+beforeEach(() => {
+  mockPush.mockClear();
+  mockBack.mockClear();
+  mockedWhatsapp.mockReset().mockResolvedValue({ ok: true });
+  mockedPdf.mockReset().mockResolvedValue({ ok: true });
+});
 
 describe('ClientDetailScreen', () => {
   it('muestra los datos de la clienta y lo que debe (las anuladas no suman)', async () => {
@@ -77,6 +98,13 @@ describe('ClientDetailScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/clientas/c1/editar');
   });
 
+  it('la flecha Volver regresa a la pantalla anterior', async () => {
+    setup(account);
+    await render(<ClientDetailScreen clientId="c1" />);
+    await fireEvent.press(screen.getByLabelText('Volver'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
   it('avisa si todavía no tiene ventas', async () => {
     setup({ ...account, sales: [] });
     await render(<ClientDetailScreen clientId="c1" />);
@@ -87,5 +115,52 @@ describe('ClientDetailScreen', () => {
     setup(null);
     await render(<ClientDetailScreen clientId="nada" />);
     expect(screen.getByText('No encontramos esta clienta')).toBeTruthy();
+  });
+
+  it('escribe por WhatsApp con el recordatorio de cobro si debe', async () => {
+    setup(account);
+    await render(<ClientDetailScreen clientId="c1" />);
+    await fireEvent.press(screen.getByText('Recordar cobro por WhatsApp'));
+    await waitFor(() => expect(mockedWhatsapp).toHaveBeenCalled());
+    const [phone, message] = mockedWhatsapp.mock.calls[0]!;
+    expect(phone).toBe('11 5555 1234');
+    expect(message).toContain('saldo pendiente de $ 6.000');
+  });
+
+  it('escribe un saludo si no debe nada', async () => {
+    setup({ ...account, sales: [sale('s2', 0)] });
+    await render(<ClientDetailScreen clientId="c1" />);
+    await fireEvent.press(screen.getByText('Escribir por WhatsApp'));
+    await waitFor(() => expect(mockedWhatsapp).toHaveBeenCalled());
+    expect(mockedWhatsapp.mock.calls[0]![1]).toBe('Hola Marta, ¿cómo estás?');
+  });
+
+  it('muestra el aviso si WhatsApp falla', async () => {
+    mockedWhatsapp.mockResolvedValue({ ok: false, message: 'Teléfono incompleto' });
+    setup(account);
+    await render(<ClientDetailScreen clientId="c1" />);
+    await fireEvent.press(screen.getByText('Recordar cobro por WhatsApp'));
+    expect(await screen.findByText('Teléfono incompleto')).toBeTruthy();
+  });
+
+  it('sin teléfono válido ofrece agregarlo en vez de WhatsApp', async () => {
+    setup({ ...account, client: { ...account.client, telefono: '1234' } });
+    await render(<ClientDetailScreen clientId="c1" />);
+    expect(screen.queryByText('Escribir por WhatsApp')).toBeNull();
+    expect(screen.queryByText('Recordar cobro por WhatsApp')).toBeNull();
+    await fireEvent.press(screen.getByText('Agregá su teléfono para escribirle'));
+    expect(mockPush).toHaveBeenCalledWith('/clientas/c1/editar');
+  });
+
+  it('comparte la cuenta en PDF y avisa si falla', async () => {
+    setup(account);
+    await render(<ClientDetailScreen clientId="c1" />);
+    await fireEvent.press(screen.getByText('Compartir cuenta (PDF)'));
+    await waitFor(() => expect(mockedPdf).toHaveBeenCalled());
+    expect(mockedPdf.mock.calls[0]![1]).toBe('Cuenta de Marta Giménez');
+
+    mockedPdf.mockResolvedValue({ ok: false, message: 'No pudimos generar el PDF.' });
+    await fireEvent.press(screen.getByText('Compartir cuenta (PDF)'));
+    expect(await screen.findByText('No pudimos generar el PDF.')).toBeTruthy();
   });
 });

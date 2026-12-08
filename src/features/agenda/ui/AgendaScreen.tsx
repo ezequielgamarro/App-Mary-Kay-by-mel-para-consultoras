@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDateAr } from '@/core/date/dates';
+import { openWhatsapp, toWhatsappNumber } from '@/core/share/whatsapp';
 import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppNotice,
@@ -16,6 +17,7 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useAgenda, useTaskActions } from '../application/useAgenda';
 import { groupAgenda, type AgendaItem, type AgendaKind } from '../domain/agenda';
@@ -28,11 +30,13 @@ const KIND_LABEL: Record<AgendaKind, string> = {
 
 /** Agenda: lo atrasado, lo de hoy y lo que viene en los próximos días. */
 export function AgendaScreen() {
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useAgenda();
   const { complete, remove } = useTaskActions();
-  const [error, setError] = useState<string | null>(null);
+  /** Error de la última acción, con el ítem donde ocurrió para mostrarlo junto a él. */
+  const [error, setError] = useState<{ key: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Al volver de crear una tarea, la agenda se actualiza sin parpadeo.
@@ -59,7 +63,14 @@ export function AgendaScreen() {
     const result = await complete(item.refId);
     setBusy(false);
     if (result.ok) refresh();
-    else setError(result.message);
+    else setError({ key: item.key, message: result.message });
+  }
+
+  async function onWhatsapp(item: AgendaItem) {
+    if (!item.whatsapp) return;
+    setError(null);
+    const result = await openWhatsapp(item.whatsapp.telefono, item.whatsapp.mensaje);
+    if (!result.ok) setError({ key: item.key, message: result.message });
   }
 
   async function onRemove(item: AgendaItem) {
@@ -75,12 +86,12 @@ export function AgendaScreen() {
     const result = await remove(item.refId);
     setBusy(false);
     if (result.ok) refresh();
-    else setError(result.message);
+    else setError({ key: item.key, message: result.message });
   }
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Agenda" />
+      <AppTopBar title="Agenda" onBack={goBack} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
       ) : null}
@@ -112,12 +123,6 @@ export function AgendaScreen() {
             </View>
           ) : null}
 
-          {error ? (
-            <AppText variant="body" color="error" accessibilityLiveRegion="polite">
-              {error}
-            </AppText>
-          ) : null}
-
           {groupAgenda(state.data.items, state.data.today).map((section) => (
             <View key={section.key} style={styles.section}>
               <AppText variant="title" color={section.key === 'atrasado' ? 'error' : 'onSurface'}>
@@ -142,6 +147,24 @@ export function AgendaScreen() {
                       </AppText>
                     ) : null}
                   </Pressable>
+                  {item.whatsapp ? (
+                    toWhatsappNumber(item.whatsapp.telefono) ? (
+                      <View style={styles.actions}>
+                        <AppButton
+                          label="WhatsApp"
+                          variant="text"
+                          accessibilityLabel={`WhatsApp: ${item.titulo}`}
+                          onPress={() => void onWhatsapp(item)}
+                        />
+                      </View>
+                    ) : (
+                      <AppText variant="label" color="onSurfaceVariant">
+                        {item.whatsapp.telefono?.trim()
+                          ? 'Teléfono incompleto'
+                          : 'Sin teléfono cargado'}
+                      </AppText>
+                    )
+                  ) : null}
                   {item.kind === 'tarea' ? (
                     <View style={styles.actions}>
                       <AppButton
@@ -157,6 +180,11 @@ export function AgendaScreen() {
                         disabled={busy}
                       />
                     </View>
+                  ) : null}
+                  {error?.key === item.key ? (
+                    <AppText variant="label" color="error" accessibilityLiveRegion="polite">
+                      {error.message}
+                    </AppText>
                   ) : null}
                 </AppCard>
               ))}

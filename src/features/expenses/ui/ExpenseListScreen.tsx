@@ -17,12 +17,14 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useExpenseActions, useExpenseList } from '../application/useExpenses';
 import { categoryLabel, monthExpensesTotal } from '../domain/expense';
 
 /** Gastos: total del mes y lista; tocar un gasto permite borrarlo. */
 export function ExpenseListScreen() {
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useExpenseList();
@@ -58,7 +60,7 @@ export function ExpenseListScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Gastos" />
+      <AppTopBar title="Gastos" onBack={goBack} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
       ) : null}

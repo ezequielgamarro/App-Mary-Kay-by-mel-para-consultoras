@@ -1,19 +1,22 @@
 import { supabase } from '../supabase/client';
 import {
   authErrorMessage,
-  firstError,
+  firstIssue,
+  type AuthField,
   loginSchema,
   signUpSchema,
   type LoginInput,
   type SignUpInput,
 } from './schemas';
 
+/** `field` indica qué campo del formulario está mal; sin él, el error es general (red, credenciales). */
 export type AuthResult =
-  { ok: true; needsEmailConfirmation?: boolean } | { ok: false; message: string };
+  | { ok: true; needsEmailConfirmation?: boolean }
+  | { ok: false; message: string; field?: AuthField };
 
 export async function signIn(input: LoginInput): Promise<AuthResult> {
   const parsed = loginSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: firstError(parsed.error) };
+  if (!parsed.success) return { ok: false, ...firstIssue(parsed.error) };
 
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   return error ? { ok: false, message: authErrorMessage(error.code) } : { ok: true };
@@ -21,7 +24,7 @@ export async function signIn(input: LoginInput): Promise<AuthResult> {
 
 export async function signUp(input: SignUpInput): Promise<AuthResult> {
   const parsed = signUpSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: firstError(parsed.error) };
+  if (!parsed.success) return { ok: false, ...firstIssue(parsed.error) };
 
   const { nombre, email, password } = parsed.data;
   const { data, error } = await supabase.auth.signUp({

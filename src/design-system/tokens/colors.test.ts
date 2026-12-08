@@ -1,4 +1,4 @@
-import { darkColors, lightColors, type ThemeColors } from './colors';
+import { lightColors, type ThemeColors } from './colors';
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -24,6 +24,10 @@ const textPairs: [keyof ThemeColors, keyof ThemeColors][] = [
   ['onPrimary', 'primary'],
   ['onPrimaryContainer', 'primaryContainer'],
   ['primary', 'background'],
+  ['onPrimaryContainer', 'surfaceVariant'],
+  ['primary', 'primaryContainer'],
+  ['primary', 'surfaceVariant'],
+  ['onSurface', 'primaryContainer'],
   ['error', 'background'],
   ['error', 'surfaceVariant'],
   ['success', 'background'],
@@ -31,10 +35,9 @@ const textPairs: [keyof ThemeColors, keyof ThemeColors][] = [
 
 const nonTextPairs: [keyof ThemeColors, keyof ThemeColors][] = [['outline', 'background']];
 
-describe.each([
-  ['claro', lightColors],
-  ['oscuro', darkColors],
-])('contraste AA del tema %s', (_name, colors) => {
+describe('contraste AA del tema blanco y rosa', () => {
+  const colors = lightColors;
+
   it.each(textPairs)('texto %s sobre %s', (foreground, background) => {
     expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(AA_TEXT);
   });

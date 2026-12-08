@@ -1,5 +1,6 @@
 import { formatDateAr, parseDateAr } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
+import { formatPoints } from '@/core/number/formatPoints';
 
 import { chosenQuantity, type SuggestionLine } from './order';
 
@@ -84,6 +85,41 @@ export function buildPointsInput(
   return { ok: true, input: { puntos, pedidoEl } };
 }
 
+/** Lo que se envía a la base para anotar un pedido solo con puntos (sin productos). */
+export type PointsOrderInput = { puntos: number; pedidoEl: string | null; notas: string | null };
+
+export type BuildPointsOrderResult =
+  | { ok: true; input: PointsOrderInput }
+  | { ok: false; field: 'puntos' | 'fecha' | 'notas'; message: string };
+
+/** Valida la carga rápida: los puntos son obligatorios; la fecha y la nota siguen las reglas de siempre. */
+export function buildPointsOrderInput(form: OrderForm, today: string): BuildPointsOrderResult {
+  if (form.puntos.trim() === '') {
+    return { ok: false, field: 'puntos', message: 'Ingresá los puntos del pedido.' };
+  }
+  const notas = form.notas.trim();
+  if (notas.length > MAX_ORDER_NOTES) {
+    return {
+      ok: false,
+      field: 'notas',
+      message: `La nota es muy larga (máximo ${MAX_ORDER_NOTES}).`,
+    };
+  }
+  const points = buildPointsInput(form.puntos, form.fecha, today);
+  if (!points.ok) return points;
+  if (points.input.puntos === null) {
+    return { ok: false, field: 'puntos', message: 'Ingresá los puntos del pedido.' };
+  }
+  return {
+    ok: true,
+    input: {
+      puntos: points.input.puntos,
+      pedidoEl: points.input.pedidoEl,
+      notas: notas === '' ? null : notas,
+    },
+  };
+}
+
 export type BuildOrderResult =
   { ok: true; input: OrderInput } | { ok: false; field?: keyof OrderForm; message: string };
 
@@ -133,15 +169,19 @@ export function monthPoints(orders: OrderRecord[], today: string): number {
   return totalPoints(orders.filter((order) => order.pedidoEl.slice(0, 7) === month));
 }
 
-export function formatPoints(points: number): string {
-  return `${points.toLocaleString('es-AR')} ${points === 1 ? 'punto' : 'puntos'}`;
-}
-
 /** Línea de resumen de un pedido guardado. */
 export function orderSummaryText(order: OrderRecord): string {
   const unidades = order.unidades === 1 ? '1 unidad' : `${order.unidades} unidades`;
   const base = `${STATUS_LABEL[order.estado]} · ${unidades}`;
   return order.puntos === null ? base : `${base} · ${formatPoints(order.puntos)}`;
+}
+
+/** Línea de una fila del historial: estado y, si tiene productos, unidades y costo. */
+export function orderRowText(order: OrderRecord): string {
+  const estado = STATUS_LABEL[order.estado];
+  if (order.unidades === 0) return estado;
+  const unidades = order.unidades === 1 ? '1 unidad' : `${order.unidades} unidades`;
+  return `${estado} · ${unidades} · costo ${formatArs(order.costoCentavos)}`;
 }
 
 /** Texto del pedido guardado, listo para mandar. */

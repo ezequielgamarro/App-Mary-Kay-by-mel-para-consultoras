@@ -15,12 +15,14 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useNoteList } from '../application/useNotes';
 import { filterNotes, notePreview } from '../domain/note';
 
 /** Lista de notas con buscador; la última que se tocó aparece primero. */
 export function NoteListScreen() {
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useNoteList();
@@ -43,7 +45,7 @@ export function NoteListScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Notas" />
+      <AppTopBar title="Notas" onBack={goBack} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
       ) : null}

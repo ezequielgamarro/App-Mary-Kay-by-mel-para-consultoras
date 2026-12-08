@@ -1,5 +1,5 @@
-import { OrderScreen } from '@/features/orders/ui/OrderScreen';
+import { OrderHistoryScreen } from '@/features/orders/ui/OrderHistoryScreen';
 
 export default function PedidosRoute() {
-  return <OrderScreen />;
+  return <OrderHistoryScreen />;
 }

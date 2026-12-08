@@ -1,12 +1,10 @@
-import { useColorScheme } from 'react-native';
+import { lightColors, type ThemeColors } from './tokens/colors';
 
-import { darkColors, lightColors, type ThemeColors } from './tokens/colors';
+export type Theme = { colors: ThemeColors };
 
-export type Theme = { scheme: 'light' | 'dark'; colors: ThemeColors };
+export const lightTheme: Theme = { colors: lightColors };
 
-export const lightTheme: Theme = { scheme: 'light', colors: lightColors };
-export const darkTheme: Theme = { scheme: 'dark', colors: darkColors };
-
+/** La app usa siempre el tema claro (blanco y rosa), aunque el teléfono esté en modo oscuro. */
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? darkTheme : lightTheme;
+  return lightTheme;
 }

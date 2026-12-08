@@ -16,19 +16,21 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useOrderActions, useOrderDetail } from '../application/useOrders';
 import { orderSummaryText, recordMessage, type OrderRecordDetail } from '../domain/orderRecord';
 
 /** Detalle de un pedido guardado: renglones, totales y, si está pendiente, recibirlo o cancelarlo. */
 export function OrderDetailScreen({ id }: { id: string | undefined }) {
+  const goBack = useGoBack('/pedidos');
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useOrderDetail(id);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Pedido" />
+      <AppTopBar title="Pedido" onBack={goBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.center}>
@@ -67,6 +69,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
   const [pointsError, setPointsError] = useState<{ field?: string; message: string } | null>(null);
   const [pointsSaved, setPointsSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const hasItems = order.items.length > 0;
 
   async function run(action: () => Promise<{ ok: true } | { ok: false; message: string }>) {
     if (busy) return;
@@ -113,17 +116,26 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <AppCard tone="primary" style={styles.summary}>
-        <AppText variant="label" color="onPrimary">
-          Pedido del {formatDateAr(order.pedidoEl)}
-        </AppText>
-        <AppText variant="numeric" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>
-          {formatArs(order.costoCentavos)}
-        </AppText>
-        <AppText variant="body" color="onPrimary">
-          {orderSummaryText(order)} · al venderlo recaudás {formatArs(order.ventaCentavos)}
-        </AppText>
-      </AppCard>
+      {hasItems ? (
+        <AppCard tone="primary" style={styles.summary}>
+          <AppText variant="label" color="onPrimaryContainer">
+            Pedido del {formatDateAr(order.pedidoEl)}
+          </AppText>
+          <AppText
+            variant="numeric"
+            color="onPrimaryContainer"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatArs(order.costoCentavos)}
+          </AppText>
+          <AppText variant="body" color="onPrimaryContainer">
+            {orderSummaryText(order)} · al venderlo recaudás {formatArs(order.ventaCentavos)}
+          </AppText>
+        </AppCard>
+      ) : (
+        <AppText variant="title">Pedido del {formatDateAr(order.pedidoEl)}</AppText>
+      )}
 
       {order.notas ? (
         <AppText variant="body" color="onSurfaceVariant">
@@ -168,15 +180,19 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
         disabled={busy}
       />
 
-      <AppText variant="title">Productos</AppText>
-      {order.items.map((item) => (
-        <AppListItem
-          key={item.id}
-          title={item.nombreProducto}
-          supporting={`${item.cantidad} × ${formatArs(item.costoCentavos)}`}
-          trailing={formatArs(item.cantidad * item.costoCentavos)}
-        />
-      ))}
+      {hasItems ? (
+        <>
+          <AppText variant="title">Productos</AppText>
+          {order.items.map((item) => (
+            <AppListItem
+              key={item.id}
+              title={item.nombreProducto}
+              supporting={`${item.cantidad} × ${formatArs(item.costoCentavos)}`}
+              trailing={formatArs(item.cantidad * item.costoCentavos)}
+            />
+          ))}
+        </>
+      ) : null}
 
       {error ? (
         <AppText variant="body" color="error" accessibilityLiveRegion="polite">
@@ -186,7 +202,9 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
 
       {order.estado === 'pendiente' ? (
         <>
-          <AppButton label="Marcar como recibido" onPress={onReceive} disabled={busy} />
+          {hasItems ? (
+            <AppButton label="Marcar como recibido" onPress={onReceive} disabled={busy} />
+          ) : null}
           <AppButton
             label="Cancelar pedido"
             variant="outlined"
@@ -195,11 +213,13 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
           />
         </>
       ) : null}
-      <AppButton
-        label="Compartir pedido"
-        variant={order.estado === 'pendiente' ? 'text' : 'tonal'}
-        onPress={() => void Share.share({ message: recordMessage(order) })}
-      />
+      {hasItems ? (
+        <AppButton
+          label="Compartir pedido"
+          variant={order.estado === 'pendiente' ? 'text' : 'tonal'}
+          onPress={() => void Share.share({ message: recordMessage(order) })}
+        />
+      ) : null}
     </ScrollView>
   );
 }

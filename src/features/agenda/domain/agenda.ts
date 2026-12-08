@@ -1,6 +1,7 @@
 import { addDays } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
 import type { Client } from '@/features/clients/domain/client';
+import { birthdayMessage, paymentReminderMessage } from '@/features/clients/domain/clientMessages';
 import type { Sale } from '@/features/sales/domain/sale';
 
 import type { Task } from './task';
@@ -16,6 +17,8 @@ export type AgendaItem = {
   detalle: string;
   /** Id del recurso al que lleva: tarea, venta o clienta según `kind`. */
   refId: string;
+  /** Para escribir por WhatsApp (cobros y cumpleaños de hoy): teléfono de la clienta y mensaje listo. */
+  whatsapp: { telefono: string | null; mensaje: string } | null;
 };
 
 export type AgendaSection = {
@@ -62,12 +65,16 @@ export function buildAgenda({ tasks, sales, clients }: AgendaSources, today: str
       titulo: task.titulo,
       detalle: 'Tarea',
       refId: task.id,
+      whatsapp: null,
     });
   }
+
+  const clientsById = new Map(clients.map((client) => [client.id, client]));
 
   for (const sale of sales) {
     if (sale.estado !== 'activa' || sale.saldoCentavos <= 0) continue;
     if (sale.venceEl === null || sale.venceEl > limit) continue;
+    const owner = sale.clientId ? clientsById.get(sale.clientId) : undefined;
     items.push({
       key: `cobro:${sale.id}`,
       kind: 'cobro',
@@ -75,6 +82,17 @@ export function buildAgenda({ tasks, sales, clients }: AgendaSources, today: str
       titulo: `Cobrar a ${sale.clientName ?? 'la clienta'}`,
       detalle: `Saldo ${formatArs(sale.saldoCentavos)}`,
       refId: sale.id,
+      whatsapp: owner
+        ? {
+            telefono: owner.telefono,
+            mensaje: paymentReminderMessage({
+              name: owner.nombre,
+              saldoCentavos: sale.saldoCentavos,
+              venceEl: sale.venceEl,
+              today,
+            }),
+          }
+        : null,
     });
   }
 
@@ -89,6 +107,11 @@ export function buildAgenda({ tasks, sales, clients }: AgendaSources, today: str
       titulo: `Cumpleaños de ${client.nombre}`,
       detalle: 'Mandale un saludo',
       refId: client.id,
+      // El saludo tiene sentido solo el día del cumpleaños.
+      whatsapp:
+        next === today
+          ? { telefono: client.telefono, mensaje: birthdayMessage(client.nombre) }
+          : null,
     });
   }
 

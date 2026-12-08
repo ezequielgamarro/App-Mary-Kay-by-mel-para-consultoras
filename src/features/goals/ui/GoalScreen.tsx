@@ -14,12 +14,14 @@ import { todayIso } from '@/core/date/dates';
 import { centsToInput } from '@/core/money/parseArs';
 import { confirmDestructive } from '@/core/ui/confirm';
 import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useGoal, useGoalActions } from '../application/useGoal';
 import { monthLabel, monthStart, type Goal, type GoalForm } from '../domain/goal';
 
 /** Meta del mes en curso: ventas (obligatoria) y ganancia (opcional). */
 export function GoalScreen() {
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const mes = monthStart(todayIso());
@@ -27,7 +29,7 @@ export function GoalScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Meta del mes" />
+      <AppTopBar title="Meta del mes" onBack={goBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.center}>

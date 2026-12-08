@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useTheme } from '../theme';
 import { minTouchTarget, radius, spacing } from '../tokens/spacing';
+import { fontFamilies } from '../tokens/typography';
 import { AppText } from './AppText';
 
 type AppTextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
@@ -60,5 +61,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
     fontSize: 16,
+    fontFamily: fontFamilies.regular,
   },
 });

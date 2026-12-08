@@ -9,15 +9,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { signOut } from '@/core/auth/actions';
 import { formatArs } from '@/core/money/formatArs';
 import {
   AppNotice,
   AppButton,
   AppCard,
-  AppFab,
   AppListItem,
   AppProgress,
+  AppShortcut,
   AppText,
   AppTopBar,
   spacing,
@@ -26,6 +25,7 @@ import {
 
 import { useHomeSummary } from '../application/useHomeSummary';
 import type { HomeSummary } from '../domain/homeSummary';
+import { shortcuts } from './sections';
 
 function isScrolled(event: NativeScrollEvent): boolean {
   return event.contentOffset.y > 0;
@@ -38,7 +38,7 @@ function stockAlert(summary: HomeSummary): string | null {
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-/** Inicio: cifras reales del mes, lo que falta cobrar y las clientas con saldo. */
+/** Inicio: cifras del mes, accesos rápidos a cada sección, lo que falta cobrar y quién debe. */
 export function HomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -58,7 +58,7 @@ export function HomeScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppTopBar title="Bella Gestión" elevated={scrolled} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
@@ -86,45 +86,46 @@ export function HomeScreen() {
         {state.status === 'ready' ? (
           <>
             <AppCard tone="primary" style={styles.hero}>
-              <AppText variant="label" color="onPrimary">
+              <AppText variant="label" color="onPrimaryContainer">
                 Vendido este mes
               </AppText>
-              <AppText variant="numeric" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>
+              <AppText variant="numeric" color="primary" numberOfLines={1} adjustsFontSizeToFit>
                 {formatArs(state.data.vendidoMesCentavos)}
               </AppText>
-              <AppText variant="body" color="onPrimary">
+              <AppText variant="body" color="onPrimaryContainer">
                 {state.data.ventasMes === 1 ? '1 venta' : `${state.data.ventasMes} ventas`} ·
                 ganancia {formatArs(state.data.gananciaMesCentavos)}
               </AppText>
               {state.data.gastosMesCentavos > 0 ? (
-                <AppText variant="body" color="onPrimary">
+                <AppText variant="body" color="onPrimaryContainer">
                   Gastos {formatArs(state.data.gastosMesCentavos)} · ganancia neta{' '}
                   {formatArs(state.data.gananciaNetaCentavos)}
                 </AppText>
               ) : null}
               {state.data.meta ? (
                 <>
-                  <AppProgress value={state.data.meta.ventasPct} tone="onPrimary" />
-                  <AppText variant="body" color="onPrimary">
+                  <AppProgress value={state.data.meta.ventasPct} />
+                  <AppText variant="body" color="onPrimaryContainer">
                     {state.data.meta.ventasPct} % de tu meta de{' '}
                     {formatArs(state.data.meta.ventasMetaCentavos)}
                   </AppText>
                   {state.data.meta.gananciaPct !== null &&
                   state.data.meta.gananciaMetaCentavos !== null ? (
-                    <AppText variant="label" color="onPrimary">
+                    <AppText variant="label" color="onPrimaryContainer">
                       Ganancia: {state.data.meta.gananciaPct} % de{' '}
                       {formatArs(state.data.meta.gananciaMetaCentavos)}
                     </AppText>
                   ) : null}
                 </>
               ) : null}
-              <AppButton
-                label={state.data.meta ? 'Cambiar meta' : 'Definir meta del mes'}
-                variant="tonal"
-                onPress={() => router.push('/metas')}
-              />
+              {state.data.meta ? null : (
+                <AppButton
+                  label="Definir meta del mes"
+                  variant="text"
+                  onPress={() => router.push('/metas')}
+                />
+              )}
             </AppCard>
-
             <View style={styles.row}>
               <AppCard style={styles.half}>
                 <AppText variant="label" color="onSurfaceVariant">
@@ -136,14 +137,29 @@ export function HomeScreen() {
               </AppCard>
               <AppCard style={styles.half}>
                 <AppText variant="label" color="onSurfaceVariant">
-                  Stock al costo
+                  Tu mercadería (al costo)
                 </AppText>
                 <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit>
                   {formatArs(state.data.valorStockCentavos)}
                 </AppText>
               </AppCard>
             </View>
+          </>
+        ) : null}
 
+        <View style={styles.shortcuts}>
+          {shortcuts.map((item) => (
+            <AppShortcut
+              key={item.label}
+              label={item.label}
+              icon={item.icon}
+              onPress={() => router.push(item.href)}
+            />
+          ))}
+        </View>
+
+        {state.status === 'ready' ? (
+          <>
             {stockAlert(state.data) ? (
               <AppText variant="label" color="error">
                 Atención en productos: {stockAlert(state.data)}
@@ -176,51 +192,15 @@ export function HomeScreen() {
             ))}
           </>
         ) : null}
-
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Equipo</AppText>
-          <AppButton label="Ver equipo" variant="text" onPress={() => router.push('/equipo')} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Agenda</AppText>
-          <AppButton label="Ver agenda" variant="text" onPress={() => router.push('/agenda')} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Ventas</AppText>
-          <AppButton label="Ver todas" variant="text" onPress={() => router.push('/ventas')} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Pedido</AppText>
-          <AppButton label="Armar pedido" variant="text" onPress={() => router.push('/pedidos')} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Gastos</AppText>
-          <AppButton label="Ver gastos" variant="text" onPress={() => router.push('/gastos')} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Notas</AppText>
-          <AppButton label="Ver notas" variant="text" onPress={() => router.push('/notas')} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Productos</AppText>
-          <AppButton label="Ver todos" variant="text" onPress={() => router.push('/productos')} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <AppText variant="title">Clientas</AppText>
-          <AppButton label="Ver todas" variant="text" onPress={() => router.push('/clientas')} />
-        </View>
-
-        <AppButton label="Cerrar sesión" variant="outlined" onPress={() => void signOut()} />
       </ScrollView>
-
-      <AppFab label="Registrar venta" icon="add" onPress={() => router.push('/ventas/nueva')} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: 120 },
+  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.lg },
+  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   hero: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.md },
   half: { flex: 1, gap: spacing.xs },

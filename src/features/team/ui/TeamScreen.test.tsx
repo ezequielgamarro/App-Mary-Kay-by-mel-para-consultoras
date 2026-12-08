@@ -36,6 +36,7 @@ const beti: TeamMember = {
   ventasMesCentavos: 500000,
   cantidadVentas: 2,
   metaVentasCentavos: 2000000,
+  puntosMes: 12500,
 };
 const cami: TeamMember = {
   id: 'm2',
@@ -44,10 +45,12 @@ const cami: TeamMember = {
   ventasMesCentavos: null,
   cantidadVentas: null,
   metaVentasCentavos: null,
+  puntosMes: null,
 };
 
-function setup(team: MyTeam, members: TeamMember[] = []) {
+function setup(team: MyTeam, members: TeamMember[] = [], canGoNext = false) {
   const refresh = jest.fn();
+  const month = { prevMonth: jest.fn(), nextMonth: jest.fn() };
   const actions = {
     join: jest.fn().mockResolvedValue({ ok: true }),
     leave: jest.fn().mockResolvedValue({ ok: true }),
@@ -63,9 +66,12 @@ function setup(team: MyTeam, members: TeamMember[] = []) {
     state: { status: 'ready', data: members },
     retry: jest.fn(),
     refresh: jest.fn(),
+    mes: '2026-12-01',
+    canGoNext,
+    ...month,
   });
   mockedActions.mockReturnValue(actions);
-  return { refresh, actions };
+  return { refresh, actions, month };
 }
 
 beforeEach(() => mockedConfirm.mockReset());
@@ -82,7 +88,9 @@ describe('TeamScreen', () => {
     const { actions, refresh } = setup(sinEquipo);
     await render(<TeamScreen />);
     expect(
-      screen.getByText(/aceptás compartir con ella tus ventas del mes y tu meta/),
+      screen.getByText(
+        /aceptás compartir con ella tus ventas del mes, tu meta y los puntos de tus pedidos/,
+      ),
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Código de tu directora'), 'zz99yy88xx');
     await fireEvent.press(screen.getByText('Unirme al equipo'));
@@ -114,7 +122,7 @@ describe('TeamScreen', () => {
     expect(screen.getByText('Ana')).toBeTruthy();
     expect(screen.getByText(/nunca ve tus clientas, tus deudas/)).toBeTruthy();
     await fireEvent(
-      screen.getByLabelText('Compartir mis ventas del mes y mi meta con mi directora'),
+      screen.getByLabelText('Compartir mis ventas del mes, mi meta y mis puntos con mi directora'),
       'valueChange',
       false,
     );
@@ -137,12 +145,60 @@ describe('TeamScreen', () => {
     setup({ ...sinEquipo, integrantes: 2 }, [beti, cami]);
     await render(<TeamScreen />);
     expect(screen.getByText('Beti')).toBeTruthy();
-    expect(screen.getByText(/\$ 5.000 · 2 ventas/)).toBeTruthy();
+    expect(screen.getByText(/Ventas: \$ 5.000 · 2 ventas/)).toBeTruthy();
     expect(screen.getByText(/25 % de su meta de \$ 20.000/)).toBeTruthy();
     expect(screen.getByText('Cami')).toBeTruthy();
     expect(screen.getByText('No comparte sus números.')).toBeTruthy();
     // Total del equipo: solo suma a quien comparte.
-    expect(screen.getAllByText('$ 5.000').length).toBeGreaterThan(0);
+  });
+
+  it('muestra los puntos de cada integrante y el total del equipo', async () => {
+    setup({ ...sinEquipo, integrantes: 2 }, [beti, cami]);
+    await render(<TeamScreen />);
+    expect(screen.getByText('Puntos del mes: 12.500')).toBeTruthy();
+    // Total del equipo: Cami no comparte y no suma.
+    expect(screen.getByText('12.500 puntos')).toBeTruthy();
+    expect(screen.getByText('Puntos del equipo (solo quienes comparten)')).toBeTruthy();
+    expect(screen.getByText('Ventas: $ 5.000')).toBeTruthy();
+  });
+
+  it('el selector de mes retrocede y deshabilita «siguiente» en el mes actual', async () => {
+    const { month } = setup({ ...sinEquipo, integrantes: 1 }, [beti]);
+    await render(<TeamScreen />);
+    expect(screen.getByText('Diciembre 2026')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Ver mes anterior'));
+    expect(month.prevMonth).toHaveBeenCalled();
+    expect(screen.getByLabelText('Ver mes siguiente').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+  });
+
+  it('en un mes pasado, «siguiente» está habilitado', async () => {
+    const { month } = setup({ ...sinEquipo, integrantes: 1 }, [beti], true);
+    await render(<TeamScreen />);
+    await fireEvent.press(screen.getByLabelText('Ver mes siguiente'));
+    expect(month.nextMonth).toHaveBeenCalled();
+  });
+
+  it('si comparte pero no hay datos del mes, lo aclara en vez de decir que no comparte', async () => {
+    const nueva: TeamMember = { ...beti, id: 'm3', nombre: 'Lu', ventasMesCentavos: null };
+    setup({ ...sinEquipo, integrantes: 1 }, [nueva]);
+    await render(<TeamScreen />);
+    expect(screen.getByText(/Sin datos de este mes \(empezó a compartir después\)/)).toBeTruthy();
+    expect(screen.queryByText('No comparte sus números.')).toBeNull();
+  });
+
+  it('si nadie comparte, no muestra el total y lo aclara', async () => {
+    setup({ ...sinEquipo, integrantes: 1 }, [cami]);
+    await render(<TeamScreen />);
+    expect(screen.getByText('Nadie compartió números de este mes.')).toBeTruthy();
+    expect(screen.queryByText(/Puntos del equipo/)).toBeNull();
+  });
+
+  it('una integrante sin puntos muestra «0 puntos este mes»', async () => {
+    setup({ ...sinEquipo, integrantes: 1 }, [{ ...beti, puntosMes: 0 }]);
+    await render(<TeamScreen />);
+    expect(screen.getByText('0 puntos este mes')).toBeTruthy();
   });
 
   it('saca a una integrante después de confirmar', async () => {

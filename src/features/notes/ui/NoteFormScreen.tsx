@@ -12,19 +12,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirmDestructive } from '@/core/ui/confirm';
 import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useNote, useNoteActions } from '../application/useNotes';
 import type { Note, NoteForm } from '../domain/note';
 
 /** Crea una nota o, si recibe `id`, la edita. */
 export function NoteFormScreen({ id }: { id?: string }) {
+  const goBack = useGoBack('/notas');
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry } = useNote(id);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title={id ? 'Nota' : 'Nueva nota'} />
+      <AppTopBar title={id ? 'Nota' : 'Nueva nota'} onBack={goBack} />
 
       {state.status === 'loading' ? (
         <View style={styles.center}>

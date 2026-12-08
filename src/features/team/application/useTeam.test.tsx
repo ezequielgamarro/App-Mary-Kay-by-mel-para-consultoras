@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import type { MyTeam, TeamMember } from '../domain/team';
 import type { TeamRepository } from '../domain/teamRepository';
@@ -20,6 +20,7 @@ const beti: TeamMember = {
   ventasMesCentavos: 500000,
   cantidadVentas: 1,
   metaVentasCentavos: null,
+  puntosMes: 800,
 };
 
 function fakeRepo(overrides: Partial<TeamRepository> = {}): TeamRepository {
@@ -65,6 +66,38 @@ describe('useTeamMembers', () => {
   });
 });
 
+describe('useTeamMembers: mes', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'queueMicrotask'] });
+    jest.setSystemTime(new Date('2026-12-06T15:00:00Z'));
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('arranca en el mes actual y no puede pasar de ahí', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useTeamMembers(true, repo));
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    expect(result.current.mes).toBe('2026-12-01');
+    expect(result.current.canGoNext).toBe(false);
+    expect(repo.members).toHaveBeenLastCalledWith('2026-12-01');
+    await act(async () => result.current.nextMonth());
+    expect(result.current.mes).toBe('2026-12-01');
+  });
+
+  it('retrocede de mes, recarga el resumen y puede volver al actual', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useTeamMembers(true, repo));
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    await act(async () => result.current.prevMonth());
+    await waitFor(() => expect(repo.members).toHaveBeenLastCalledWith('2026-11-01'));
+    expect(result.current.mes).toBe('2026-11-01');
+    expect(result.current.canGoNext).toBe(true);
+    await act(async () => result.current.nextMonth());
+    await waitFor(() => expect(repo.members).toHaveBeenLastCalledWith('2026-12-01'));
+    expect(result.current.canGoNext).toBe(false);
+  });
+});
+
 describe('useTeamActions', () => {
   it('normaliza el código antes de unirse', async () => {
     const repo = fakeRepo();
@@ -99,5 +132,22 @@ describe('useTeamActions', () => {
     expect(repo.setSharing).toHaveBeenCalledWith(false);
     expect(await result.current.removeMember('m1')).toEqual({ ok: true });
     expect(repo.removeMember).toHaveBeenCalledWith('m1');
+  });
+
+  it('al cambiar de mes pasa a cargando y no muestra datos del mes anterior', async () => {
+    const repo = fakeRepo();
+    let resolveNov: (value: { ok: true; data: TeamMember[] }) => void = () => {};
+    const { result } = await renderHook(() => useTeamMembers(true, repo));
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    jest.mocked(repo.members).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveNov = resolve;
+        }),
+    );
+    await act(async () => result.current.prevMonth());
+    expect(result.current.state).toEqual({ status: 'loading' });
+    await act(async () => resolveNov({ ok: true, data: [] }));
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'ready', data: [] }));
   });
 });

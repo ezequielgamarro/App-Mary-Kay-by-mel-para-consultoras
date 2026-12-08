@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { signUp } from '@/core/auth/actions';
+import type { AuthField } from '@/core/auth/schemas';
 import { AppButton, AppText, AppTextField, spacing, useTheme } from '@/design-system';
 
 export default function Registro() {
@@ -11,7 +12,7 @@ export default function Registro() {
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; field?: AuthField } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -22,7 +23,7 @@ export default function Registro() {
     setNotice(null);
     const result = await signUp({ nombre, email, password });
     if (!result.ok) {
-      setError(result.message);
+      setError({ message: result.message, field: result.field });
     } else if (result.needsEmailConfirmation) {
       setNotice('Te enviamos un correo. Confirmalo y después ingresá con tu cuenta.');
     }
@@ -40,6 +41,7 @@ export default function Registro() {
 
           <AppTextField
             label="Nombre"
+            error={error?.field === 'nombre' ? error.message : null}
             value={nombre}
             onChangeText={setNombre}
             autoComplete="name"
@@ -48,6 +50,7 @@ export default function Registro() {
           />
           <AppTextField
             label="Correo"
+            error={error?.field === 'email' ? error.message : null}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -64,7 +67,11 @@ export default function Registro() {
             autoComplete="new-password"
             textContentType="newPassword"
             onSubmitEditing={onSubmit}
-            error={error}
+            error={
+              error && (error.field === undefined || error.field === 'password')
+                ? error.message
+                : null
+            }
           />
           {notice ? (
             <AppText variant="body" color="success" accessibilityLiveRegion="polite">

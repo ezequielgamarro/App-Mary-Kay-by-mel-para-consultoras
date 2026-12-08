@@ -1,5 +1,10 @@
 import { orderErrorMessage, GENERIC_ERROR } from './orderErrors';
-import { toOrder, toRegisterOrderArgs, type OrderRow } from './orderMapper';
+import {
+  toOrder,
+  toRegisterOrderArgs,
+  toRegisterPointsOrderArgs,
+  type OrderRow,
+} from './orderMapper';
 
 describe('toOrder', () => {
   it('suma unidades, costo y venta de los renglones', () => {
@@ -40,6 +45,14 @@ describe('toRegisterOrderArgs', () => {
       p_pedido_el: '2026-10-20',
       p_items: [{ product_id: 'p', cantidad: 3 }],
     });
+  });
+});
+
+describe('toRegisterPointsOrderArgs', () => {
+  it('usa los nombres de la función de la base', () => {
+    expect(toRegisterPointsOrderArgs({ puntos: 150, pedidoEl: '2026-12-01', notas: null })).toEqual(
+      { p_puntos: 150, p_pedido_el: '2026-12-01', p_notas: null },
+    );
   });
 });
 

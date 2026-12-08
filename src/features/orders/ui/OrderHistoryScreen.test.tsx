@@ -37,21 +37,40 @@ function setup(data: OrderRecord[]) {
 beforeEach(() => mockPush.mockClear());
 
 describe('OrderHistoryScreen', () => {
-  it('lista los pedidos con fecha, estado y costo, y abre el detalle', async () => {
+  it('lista los pedidos con fecha, estado y puntos, y abre el detalle', async () => {
     setup([pedido]);
     await render(<OrderHistoryScreen />);
-    expect(screen.getByText('Pedido del 05/11/2026')).toBeTruthy();
-    expect(screen.getByText('Recibido · 1 unidad · 120 puntos')).toBeTruthy();
-    expect(screen.getByText('Puntos de este mes')).toBeTruthy();
+    expect(screen.getByText('Pedido del 5 nov 2026')).toBeTruthy();
+    expect(screen.getByText('Recibido · 1 unidad · costo $ 1.000')).toBeTruthy();
+    expect(screen.getByText(/^Puntos de [a-záéíóú]+$/)).toBeTruthy();
     expect(screen.getByText('En total: 120 puntos')).toBeTruthy();
-    expect(screen.getByText('$ 1.000')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Pedido del 05/11/2026'));
+    expect(screen.getByText('120 puntos')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Pedido del 5 nov 2026'));
     expect(mockPush).toHaveBeenCalledWith('/pedidos/o1');
+  });
+
+  it('un pedido solo con puntos no muestra costo; sin puntos dice «Sin puntos»', async () => {
+    setup([
+      { ...pedido, id: 'o2', unidades: 0, costoCentavos: 0, puntos: null, estado: 'pendiente' },
+    ]);
+    await render(<OrderHistoryScreen />);
+    expect(screen.getByText('Pendiente')).toBeTruthy();
+    expect(screen.getByText('Sin puntos')).toBeTruthy();
+    expect(screen.queryByText(/costo/)).toBeNull();
   });
 
   it('explica qué pasa cuando todavía no hay pedidos', async () => {
     setup([]);
     await render(<OrderHistoryScreen />);
-    expect(screen.getByText('Todavía no guardaste pedidos')).toBeTruthy();
+    expect(screen.getByText(/Todavía no cargaste pedidos/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Cargar pedido'));
+    expect(mockPush).toHaveBeenCalledWith('/pedidos/nuevo');
+  });
+
+  it('con pedidos, también ofrece cargar uno nuevo', async () => {
+    setup([pedido]);
+    await render(<OrderHistoryScreen />);
+    await fireEvent.press(screen.getByText('Cargar pedido'));
+    expect(mockPush).toHaveBeenCalledWith('/pedidos/nuevo');
   });
 });

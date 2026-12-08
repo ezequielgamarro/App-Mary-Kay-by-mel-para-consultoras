@@ -24,6 +24,7 @@ import {
   spacing,
   useTheme,
 } from '@/design-system';
+import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useSale, useSaleActions } from '../application/useSales';
 import {
@@ -40,13 +41,14 @@ type Props = { saleId: string };
 
 /** Detalle de una venta: productos, cobros, saldo, nuevo cobro y anulación. */
 export function SaleDetailScreen({ saleId }: Props) {
+  const goBack = useGoBack('/ventas');
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useSale(saleId);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Venta" />
+      <AppTopBar title="Venta" onBack={goBack} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
       ) : null}
