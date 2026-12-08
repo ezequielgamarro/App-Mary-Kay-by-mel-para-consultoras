@@ -18,7 +18,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Wait for a screen with `wait-text "<on-screen label>"` instead of fixed sleeps. Use `has-text` for assertions (exit 0 = present, 1 = absent).
 - `tap` matches `text` or `content-desc` exactly, then by containment. Fields are found by their label; tap the field first, then `type`.
 - `type` goes through adb `input text`: spaces work, accented characters (á é í ó ú ñ ¿ ¡) and emoji cannot be typed. Use ASCII fixture values.
-- Close the keyboard with `key BACK` before tapping buttons it covers.
+- Close the keyboard with `hide-kb` before tapping buttons it covers.
 - Labels are Spanish and quoted verbatim, accents included.
 - Finish with `cleanup`, which only shuts down an emulator that `launch` started.
 
