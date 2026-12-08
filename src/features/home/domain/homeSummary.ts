@@ -1,15 +1,8 @@
-import { daysBetween } from '@/core/date/dates';
 import { goalProgressPct, type Goal } from '@/features/goals/domain/goal';
 
-export type Debtor = {
-  clientId: string;
-  nombre: string;
-  saldoCentavos: number;
-  /** Vencimiento más próximo entre sus ventas con saldo (AAAA-MM-DD), o null si ninguna tiene. */
-  venceEl: string | null;
-  vencida: boolean;
-  nota: string;
-};
+import { debtNote, type Debtor } from './debtors';
+
+export type { Debtor };
 
 export type GoalProgress = {
   ventasMetaCentavos: number;
@@ -36,14 +29,6 @@ export type HomeSummary = {
   /** Clientas con saldo: vencidas primero, después por monto. */
   deudoras: Debtor[];
 };
-
-function debtNote(venceEl: string | null, vencida: boolean, today: string): string {
-  if (venceEl === null) return 'Con saldo';
-  const days = daysBetween(venceEl, today);
-  if (vencida) return days === 1 ? 'Vencido ayer' : `Vencido hace ${days} días`;
-  if (days === 0) return 'Vence hoy';
-  return days === -1 ? 'Vence mañana' : `Vence en ${-days} días`;
-}
 
 /** Una clienta con saldo, tal como la devuelve la base (sin la nota armada). */
 export type DebtorTotals = {

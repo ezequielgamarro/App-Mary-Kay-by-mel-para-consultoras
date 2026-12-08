@@ -23,6 +23,7 @@ function RootStack() {
         <Stack.Screen name="equipo" />
         <Stack.Screen name="pedidos" />
         <Stack.Screen name="reponer" />
+        <Stack.Screen name="cobros" />
         <Stack.Screen name="gastos" />
         <Stack.Screen name="notas" />
         <Stack.Screen name="programas" />

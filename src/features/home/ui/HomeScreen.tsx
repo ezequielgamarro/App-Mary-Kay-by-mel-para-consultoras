@@ -14,7 +14,6 @@ import {
   AppNotice,
   AppButton,
   AppCard,
-  AppListItem,
   AppProgress,
   AppShortcut,
   AppText,
@@ -27,7 +26,9 @@ import { usePrograms } from '@/features/programs/application/usePrograms';
 import { ProgramsSection } from '@/features/programs/ui/ProgramsSection';
 
 import { useHomeSummary } from '../application/useHomeSummary';
+import { HOME_DEBTORS_LIMIT } from '../domain/debtors';
 import type { HomeSummary } from '../domain/homeSummary';
+import { DebtorRow } from './DebtorRow';
 import { shortcuts } from './sections';
 
 function isScrolled(event: NativeScrollEvent): boolean {
@@ -176,28 +177,22 @@ export function HomeScreen() {
 
             <View style={styles.sectionHeader}>
               <AppText variant="title">Clientas con saldo</AppText>
-              <AppButton
-                label="Ver clientas"
-                variant="text"
-                onPress={() => router.push('/clientas')}
-              />
             </View>
             {state.data.deudoras.length === 0 ? (
               <AppText variant="body" color="onSurfaceVariant">
                 Nadie te debe nada por ahora.
               </AppText>
             ) : null}
-            {state.data.deudoras.map((debtor) => (
-              <AppListItem
-                key={debtor.clientId}
-                title={debtor.nombre}
-                supporting={debtor.nota}
-                supportingColor={debtor.vencida ? 'error' : 'onSurfaceVariant'}
-                trailing={formatArs(debtor.saldoCentavos)}
-                trailingColor={debtor.vencida ? 'error' : 'onSurface'}
-                onPress={() => router.push(`/clientas/${debtor.clientId}`)}
-              />
+            {state.data.deudoras.slice(0, HOME_DEBTORS_LIMIT).map((debtor) => (
+              <DebtorRow key={debtor.clientId} debtor={debtor} />
             ))}
+            {state.data.deudoras.length > HOME_DEBTORS_LIMIT ? (
+              <AppButton
+                label="Ver todas las que te deben"
+                variant="tonal"
+                onPress={() => router.push('/cobros')}
+              />
+            ) : null}
           </>
         ) : null}
       </ScrollView>

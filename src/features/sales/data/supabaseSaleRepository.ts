@@ -1,3 +1,4 @@
+import { fetchAllPages } from '@/core/data/fetchAllPages';
 import type { RepoResult } from '@/core/data/repoResult';
 import { supabase } from '@/core/supabase/client';
 
@@ -34,6 +35,23 @@ export const supabaseSaleRepository: SaleRepository = {
       .returns<SaleRow[]>();
     if (error) return fail(error);
     return { ok: true, data: data.map(toSale) };
+  },
+
+  async listWithBalance() {
+    const { rows, error } = await fetchAllPages<SaleRow>((from, to) =>
+      supabase
+        .from('sales')
+        .select(SALE_COLUMNS)
+        .eq('estado', 'activa')
+        .gt('saldo_centavos', 0)
+        .order('vendida_el', { ascending: true })
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to)
+        .returns<SaleRow[]>(),
+    );
+    if (error) return fail(error);
+    return { ok: true, data: rows.map(toSale) };
   },
 
   async get(id) {
