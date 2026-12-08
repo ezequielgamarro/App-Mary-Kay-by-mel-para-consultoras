@@ -23,6 +23,11 @@ jobs:
 
       - run: npm ci
 
+      # Módulos nativos con la versión que pide el SDK de Expo (si no, el build falla en runtime).
+      - name: Dependencias del SDK
+        run: npm run deps:check
+
+      # typecheck regenera antes los tipos de rutas de expo-router (.expo/types).
       - name: Typecheck
         run: npm run typecheck
 
