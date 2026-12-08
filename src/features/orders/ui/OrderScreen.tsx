@@ -9,6 +9,7 @@ import {
   AppButton,
   AppCard,
   AppText,
+  AppStepper,
   AppTextField,
   AppTopBar,
   spacing,
@@ -104,14 +105,15 @@ function OrderBody({ lines }: { lines: SuggestionLine[] }) {
           <AppText variant="label" color={line.stock === 0 ? 'error' : 'onSurfaceVariant'}>
             {line.motivo}
           </AppText>
-          <AppTextField
-            label={`Cantidad de ${line.nombre}`}
+          <AppStepper
+            label="Cantidad"
+            accessibilityLabel={`Cantidad de ${line.nombre}`}
             value={quantities[line.productId] ?? String(line.sugerido)}
-            onChangeText={(text) =>
+            onChange={(text) =>
               setQuantities((current) => ({ ...current, [line.productId]: text }))
             }
-            keyboardType="number-pad"
-            editable={!busy}
+            min={0}
+            disabled={busy}
           />
           <AppText variant="label" color="onSurfaceVariant">
             Costo {formatArs(line.costoCentavos)} · precio {formatArs(line.precioCentavos)} por

@@ -1,10 +1,18 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDateAr, todayIso } from '@/core/date/dates';
-import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import {
+  AppButton,
+  AppChipGroup,
+  AppText,
+  AppTextField,
+  AppTopBar,
+  spacing,
+  useTheme,
+} from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useExpenseActions } from '../application/useExpenses';
@@ -75,21 +83,14 @@ export function ExpenseFormScreen() {
             editable={!busy}
             error={errorFor('fecha')}
           />
-          <AppText variant="label" color="onSurfaceVariant">
-            Tipo de gasto
-          </AppText>
-          <View style={styles.categories}>
-            {EXPENSE_CATEGORIES.map((category) => (
-              <AppButton
-                key={category.value}
-                label={category.label}
-                variant={form.categoria === category.value ? 'tonal' : 'outlined'}
-                accessibilityState={{ selected: form.categoria === category.value }}
-                onPress={() => setForm((current) => ({ ...current, categoria: category.value }))}
-                disabled={busy}
-              />
-            ))}
-          </View>
+          <AppChipGroup
+            label="Tipo de gasto"
+            showLabel
+            options={EXPENSE_CATEGORIES}
+            value={form.categoria}
+            onChange={(categoria) => setForm((current) => ({ ...current, categoria }))}
+            disabled={busy}
+          />
 
           {error && !error.field ? (
             <AppText variant="body" color="error" accessibilityLiveRegion="polite">
@@ -108,5 +109,4 @@ export function ExpenseFormScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
-  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

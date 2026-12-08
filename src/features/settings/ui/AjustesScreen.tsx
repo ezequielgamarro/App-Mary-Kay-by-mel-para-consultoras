@@ -1,18 +1,11 @@
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   AppButton,
   AppCard,
   AppNotice,
+  AppSwitchRow,
   AppText,
   AppTopBar,
   spacing,
@@ -23,49 +16,6 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 import { useSettings, type SettingsDeps } from '../application/useSettings';
 import { formatHour } from '../domain/preferences';
 import { HourSelector } from './HourSelector';
-
-type SettingRowProps = {
-  title: string;
-  description: string;
-  value: boolean;
-  disabled: boolean;
-  busy: boolean;
-  onChange: (value: boolean) => void;
-};
-
-/** Fila completa tocable: el interruptor es solo el dibujo, el control es la fila. */
-function SettingRow({ title, description, value, disabled, busy, onChange }: SettingRowProps) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      disabled={disabled}
-      onPress={() => onChange(!value)}
-      accessibilityRole="switch"
-      accessibilityLabel={title}
-      accessibilityHint={description}
-      accessibilityState={{ checked: value, disabled }}
-      android_ripple={{ color: `${colors.primary}22` }}
-      style={[styles.settingRow, { opacity: disabled && !busy ? 0.5 : 1 }]}
-    >
-      <View style={styles.settingTexts}>
-        <AppText variant="bodyStrong">{title}</AppText>
-        <AppText variant="label" color="onSurfaceVariant">
-          {description}
-        </AppText>
-      </View>
-      {busy ? <ActivityIndicator color={colors.primary} /> : null}
-      <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
-        <Switch
-          value={value}
-          disabled={disabled}
-          trackColor={{ true: colors.primary, false: colors.outlineVariant }}
-          thumbColor={colors.surface}
-          style={styles.switch}
-        />
-      </View>
-    </Pressable>
-  );
-}
 
 /** Ajustes: avisos diarios en el teléfono, bloqueo con huella o rostro y cierre de sesión. */
 export function AjustesScreen({ deps }: { deps?: SettingsDeps }) {
@@ -92,7 +42,7 @@ export function AjustesScreen({ deps }: { deps?: SettingsDeps }) {
       {message ? <AppNotice message={message} /> : null}
       <ScrollView contentContainerStyle={styles.content}>
         <AppCard style={styles.card}>
-          <SettingRow
+          <AppSwitchRow
             title="Avisos del día"
             description="Un resumen con cobros, cumpleaños y stock bajo, a la hora que elijas."
             value={preferences.avisosActivos}
@@ -115,7 +65,7 @@ export function AjustesScreen({ deps }: { deps?: SettingsDeps }) {
         </AppCard>
 
         <AppCard style={styles.card}>
-          <SettingRow
+          <AppSwitchRow
             title="Bloqueo con huella o rostro"
             description="Te pide confirmar que sos vos al abrir la app y al volver a ella."
             value={preferences.bloqueoBiometrico}
@@ -148,8 +98,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md },
   card: { gap: spacing.md },
-  settingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
-  settingTexts: { flex: 1, gap: spacing.xs },
-  switch: { minWidth: 48, minHeight: 48 },
   hourBlock: { gap: spacing.sm },
 });

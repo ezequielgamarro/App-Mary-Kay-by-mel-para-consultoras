@@ -11,7 +11,10 @@ export type AppTextColor = keyof Pick<
   | 'primary'
   | 'onPrimary'
   | 'onPrimaryContainer'
+  | 'secondary'
+  | 'onSecondaryContainer'
   | 'error'
+  | 'warning'
   | 'success'
 >;
 

@@ -1,10 +1,18 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FileTooLargeError, pickCsvFile, type PickTextFile } from '@/core/files/pickTextFile';
-import { AppButton, AppCard, AppText, AppTopBar, spacing, useTheme } from '@/design-system';
+import {
+  AppButton,
+  AppCard,
+  AppSwitchRow,
+  AppText,
+  AppTopBar,
+  spacing,
+  useTheme,
+} from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useProductImport, useProductList } from '../application/useProducts';
@@ -148,21 +156,13 @@ export function ImportProductsScreen({ pickFile = pickCsvFile }: Props) {
             </AppCard>
 
             {split.duplicates.length > 0 ? (
-              <View style={styles.switchRow}>
-                <View style={styles.switchText}>
-                  <AppText variant="body">Saltear repetidas</AppText>
-                  <AppText variant="label" color="onSurfaceVariant">
-                    Repetida = mismo nombre o código que uno ya cargado
-                  </AppText>
-                </View>
-                <Switch
-                  value={skipDuplicates}
-                  onValueChange={setSkipDuplicates}
-                  disabled={busy}
-                  accessibilityRole="switch"
-                  accessibilityLabel="Saltear repetidas"
-                />
-              </View>
+              <AppSwitchRow
+                title="Saltear repetidas"
+                description="Repetida = mismo nombre o código que uno ya cargado"
+                value={skipDuplicates}
+                onChange={setSkipDuplicates}
+                disabled={busy}
+              />
             ) : null}
 
             {parsed.errors.slice(0, MAX_SHOWN_ERRORS).map((error) => (
@@ -202,6 +202,4 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, gap: spacing.md },
   preview: { gap: spacing.sm },
   summary: { gap: spacing.xs },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  switchText: { flex: 1, gap: spacing.xs },
 });

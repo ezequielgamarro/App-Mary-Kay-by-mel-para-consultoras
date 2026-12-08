@@ -60,7 +60,7 @@ describe('SaleFormScreen', () => {
     await render(<SaleFormScreen />);
     await fireEvent.press(screen.getByText('agregar-crema'));
     expect(screen.getByText('$ 6.000')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Cantidad (hay 5)'), '3');
+    await fireEvent.changeText(screen.getByLabelText('Cantidad de Crema'), '3');
     expect(screen.getAllByText('$ 18.000').length).toBeGreaterThan(0);
   });
 

@@ -1,15 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { monthLabel } from '@/core/date/dates';
@@ -20,6 +12,7 @@ import {
   AppButton,
   AppCard,
   AppProgress,
+  AppSwitchRow,
   AppText,
   AppTextField,
   AppTopBar,
@@ -142,17 +135,14 @@ function DirectorSection({ team, onChanged }: { team: MyTeam; onChanged: () => v
             Estás en el equipo de{' '}
             <AppText variant="bodyStrong">{team.patrocinadoraNombre || 'tu directora'}</AppText>.
           </AppText>
-          <View style={styles.switchRow}>
-            <AppText variant="body" style={styles.switchLabel}>
-              Compartir con mi directora mis ventas del mes, mi meta y los puntos de mis pedidos
-            </AppText>
-            <Switch
-              value={team.comparte}
-              disabled={busy}
-              onValueChange={(value) => void run(() => setSharing(value))}
-              accessibilityLabel="Compartir mis ventas del mes, mi meta y mis puntos con mi directora"
-            />
-          </View>
+          <AppSwitchRow
+            title="Compartir con mi directora mis ventas del mes, mi meta y los puntos de mis pedidos"
+            accessibilityLabel="Compartir mis ventas del mes, mi meta y mis puntos con mi directora"
+            value={team.comparte}
+            busy={busy}
+            disabled={busy}
+            onChange={(value) => void run(() => setSharing(value))}
+          />
           <AppText variant="label" color="onSurfaceVariant">
             Tu directora nunca ve tus clientas, tus deudas, tus productos ni tus cobros.
           </AppText>
@@ -393,8 +383,6 @@ const styles = StyleSheet.create({
   },
   monthLabel: { minWidth: 160, textAlign: 'center' },
   monthButtonOff: { opacity: 0.38 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  switchLabel: { flex: 1 },
   center: {
     flex: 1,
     alignItems: 'center',

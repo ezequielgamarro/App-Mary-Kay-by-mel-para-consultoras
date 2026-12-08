@@ -9,8 +9,8 @@ import {
   AppButton,
   AppFab,
   AppListItem,
+  AppSearchField,
   AppText,
-  AppTextField,
   AppTopBar,
   spacing,
   useTheme,
@@ -82,11 +82,11 @@ export function NoteListScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
-            <AppTextField
+            <AppSearchField
               label="Buscar en tus notas"
+              placeholder="Buscar en tus notas"
               value={query}
               onChangeText={setQuery}
-              autoCapitalize="none"
             />
           }
           ListEmptyComponent={

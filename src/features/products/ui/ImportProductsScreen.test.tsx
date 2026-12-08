@@ -60,7 +60,7 @@ describe('ImportProductsScreen', () => {
     await render(<ImportProductsScreen pickFile={pickOk} />);
     await fireEvent.press(screen.getByText('Elegir archivo'));
     await screen.findByText('Productos listos: 1');
-    await fireEvent(screen.getByRole('switch'), 'valueChange', false);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Saltear repetidas' }));
     expect(await screen.findByText('Productos listos: 2')).toBeTruthy();
   });
 

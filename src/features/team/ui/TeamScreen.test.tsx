@@ -121,10 +121,10 @@ describe('TeamScreen', () => {
     await render(<TeamScreen />);
     expect(screen.getByText('Ana')).toBeTruthy();
     expect(screen.getByText(/nunca ve tus clientas, tus deudas/)).toBeTruthy();
-    await fireEvent(
-      screen.getByLabelText('Compartir mis ventas del mes, mi meta y mis puntos con mi directora'),
-      'valueChange',
-      false,
+    await fireEvent.press(
+      screen.getByRole('switch', {
+        name: 'Compartir mis ventas del mes, mi meta y mis puntos con mi directora',
+      }),
     );
     await waitFor(() => expect(actions.setSharing).toHaveBeenCalledWith(false));
   });

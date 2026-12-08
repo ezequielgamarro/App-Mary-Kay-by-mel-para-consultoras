@@ -20,4 +20,15 @@ describe('AppButton', () => {
 
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it('mientras carga no dispara onPress y se informa ocupado', async () => {
+    const onPress = jest.fn();
+    await render(<AppButton label="Guardar" onPress={onPress} loading />);
+
+    const button = screen.getByRole('button', { name: 'Guardar' });
+    await fireEvent.press(button);
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+  });
 });

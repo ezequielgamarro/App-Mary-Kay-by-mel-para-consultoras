@@ -11,6 +11,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, { error: 'Ingresá tu contraseña.' }),
 });
 
+/** Largo mínimo de la contraseña al crear la cuenta (lo muestra también la pantalla de registro). */
+export const MIN_PASSWORD_LENGTH = 8;
+
 export const signUpSchema = z.object({
   nombre: z
     .string()
@@ -18,7 +21,9 @@ export const signUpSchema = z.object({
     .min(1, { error: 'Ingresá tu nombre.' })
     .max(120, { error: 'El nombre es muy largo (máximo 120).' }),
   email: emailSchema,
-  password: z.string().min(8, { error: 'La contraseña debe tener al menos 8 caracteres.' }),
+  password: z.string().min(MIN_PASSWORD_LENGTH, {
+    error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
+  }),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

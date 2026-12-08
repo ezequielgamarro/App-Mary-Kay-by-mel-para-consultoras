@@ -11,11 +11,12 @@ import {
   AppCard,
   AppFab,
   AppListItem,
+  AppSearchField,
   AppText,
-  AppTextField,
   AppTopBar,
   spacing,
   useTheme,
+  type BadgeTone,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
@@ -25,14 +26,13 @@ import {
   filterProducts,
   stockStatus,
   valorStockCentavos,
-  type Product,
   type StockStatus,
 } from '../domain/product';
 
-const STATUS_TEXT: Record<StockStatus, (product: Product) => string> = {
-  sin_stock: () => 'Sin stock',
-  bajo: (product) => `Stock bajo: quedan ${product.stock}`,
-  ok: (product) => `Stock: ${product.stock}`,
+const STATUS_BADGE: Record<StockStatus, { label: string; tone: BadgeTone } | undefined> = {
+  sin_stock: { label: 'Sin stock', tone: 'error' },
+  bajo: { label: 'Stock bajo', tone: 'warning' },
+  ok: undefined,
 };
 
 export function ProductListScreen() {
@@ -133,13 +133,11 @@ export function ProductListScreen() {
                 />
               </View>
               {exportError ? <AppNotice message={exportError} /> : null}
-              <AppTextField
-                label="Buscar"
+              <AppSearchField
+                label="Buscar productos"
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Nombre o código"
-                autoCapitalize="none"
-                returnKeyType="search"
               />
             </View>
           }
@@ -153,8 +151,9 @@ export function ProductListScreen() {
             return (
               <AppListItem
                 title={item.nombre}
-                supporting={STATUS_TEXT[status](item)}
-                supportingColor={status === 'ok' ? 'onSurfaceVariant' : 'error'}
+                supporting={`Stock: ${item.stock}`}
+                supportingColor="onSurfaceVariant"
+                badge={STATUS_BADGE[status]}
                 trailing={formatArs(item.precioCentavos)}
                 imageUri={item.imagenPath ? imageUrls[item.imagenPath] : undefined}
                 onPress={() => router.push(`/productos/${item.id}`)}

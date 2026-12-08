@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatArs } from '@/core/money/formatArs';
-import { AppButton, AppCard, AppText, AppTextField, spacing } from '@/design-system';
+import { AppButton, AppCard, AppStepper, AppText, AppTextField, spacing } from '@/design-system';
 
 import { lineSubtotal, type DraftLine } from '../domain/sale';
 
@@ -26,13 +26,14 @@ export function SaleLineEditor({ line, disabled, onChange, onRemove }: Props) {
       </View>
       <View style={styles.fields}>
         <View style={styles.field}>
-          <AppTextField
+          <AppStepper
             label={`Cantidad (hay ${line.stock})`}
+            accessibilityLabel={`Cantidad de ${line.nombre}`}
             value={line.cantidad}
-            onChangeText={(cantidad) => onChange({ ...line, cantidad })}
-            keyboardType="number-pad"
-            maxLength={6}
-            editable={!disabled}
+            onChange={(cantidad) => onChange({ ...line, cantidad })}
+            min={1}
+            max={line.stock > 0 ? line.stock : undefined}
+            disabled={disabled}
           />
         </View>
         <View style={styles.field}>
@@ -56,6 +57,7 @@ const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   name: { flex: 1 },
-  fields: { flexDirection: 'row', gap: spacing.md },
-  field: { flex: 1 },
+  // Apilados: el − / + necesita el ancho completo para que el número no se corte con letra grande.
+  fields: { gap: spacing.md },
+  field: {},
 });

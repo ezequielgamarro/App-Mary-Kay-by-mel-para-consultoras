@@ -1,8 +1,9 @@
-import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '../theme';
 import { minTouchTarget, spacing } from '../tokens/spacing';
+import { AppAvatar } from './AppAvatar';
+import { AppBadge, type BadgeTone } from './AppBadge';
 import { AppText, type AppTextColor } from './AppText';
 
 type AppListItemProps = {
@@ -13,16 +14,10 @@ type AppListItemProps = {
   trailingColor?: AppTextColor;
   /** Foto que reemplaza a las iniciales en el avatar (por ejemplo, la de un producto). */
   imageUri?: string;
+  /** Etiqueta de estado debajo del texto secundario (por ejemplo, «Stock bajo»). */
+  badge?: { label: string; tone: BadgeTone };
   onPress?: () => void;
 };
-
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('');
-}
 
 /** Fila de lista de Material 3 con avatar de iniciales, dos líneas de texto y un valor a la derecha. */
 export function AppListItem({
@@ -32,6 +27,7 @@ export function AppListItem({
   supportingColor = 'onSurfaceVariant',
   trailingColor = 'onSurface',
   imageUri,
+  badge,
   onPress,
 }: AppListItemProps) {
   const { colors } = useTheme();
@@ -41,19 +37,11 @@ export function AppListItem({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={[title, supporting, trailing].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, supporting, badge?.label, trailing].filter(Boolean).join(', ')}
       android_ripple={{ color: `${colors.primary}22` }}
       style={styles.row}
     >
-      <View style={[styles.avatar, { backgroundColor: colors.primaryContainer }]}>
-        {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.avatarImage} contentFit="cover" />
-        ) : (
-          <AppText variant="bodyStrong" color="onPrimaryContainer">
-            {initials(title)}
-          </AppText>
-        )}
-      </View>
+      <AppAvatar name={title} imageUri={imageUri} size={minTouchTarget - 8} />
       <View style={styles.texts}>
         <AppText variant="body" numberOfLines={1}>
           {title}
@@ -61,6 +49,7 @@ export function AppListItem({
         <AppText variant="label" color={supportingColor} numberOfLines={1}>
           {supporting}
         </AppText>
+        {badge ? <AppBadge label={badge.label} tone={badge.tone} /> : null}
       </View>
       {trailing ? (
         <AppText
@@ -84,15 +73,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
   },
-  avatar: {
-    width: minTouchTarget - 8,
-    height: minTouchTarget - 8,
-    borderRadius: (minTouchTarget - 8) / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  avatarImage: { width: minTouchTarget - 8, height: minTouchTarget - 8 },
-  texts: { flex: 1 },
+  texts: { flex: 1, gap: 2 },
   trailing: { fontVariant: ['tabular-nums'] },
 });

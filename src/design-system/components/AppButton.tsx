@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, type PressableProps } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
 
 import { useTheme } from '../theme';
 import { minTouchTarget, radius, spacing } from '../tokens/spacing';
@@ -9,9 +9,17 @@ type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text';
 type AppButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   variant?: ButtonVariant;
+  /** Muestra una ruedita al lado del texto y bloquea el botón mientras dura la acción. */
+  loading?: boolean;
 };
 
-export function AppButton({ label, variant = 'filled', disabled, ...rest }: AppButtonProps) {
+export function AppButton({
+  label,
+  variant = 'filled',
+  disabled,
+  loading = false,
+  ...rest
+}: AppButtonProps) {
   const { colors } = useTheme();
 
   const look: Record<
@@ -44,13 +52,14 @@ export function AppButton({ label, variant = 'filled', disabled, ...rest }: AppB
     },
   };
   const current = look[variant];
+  const blocked = !!disabled || loading;
 
   return (
     <Pressable
       {...rest}
-      disabled={disabled}
+      disabled={blocked}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: blocked, busy: loading }}
       android_ripple={{ color: current.ripple }}
       style={({ pressed }) => [
         styles.base,
@@ -58,6 +67,7 @@ export function AppButton({ label, variant = 'filled', disabled, ...rest }: AppB
         { opacity: disabled ? 0.5 : pressed ? 0.9 : 1 },
       ]}
     >
+      {loading ? <ActivityIndicator color={colors[current.text]} size="small" /> : null}
       <AppText variant="button" color={current.text}>
         {label}
       </AppText>
@@ -71,6 +81,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
     borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

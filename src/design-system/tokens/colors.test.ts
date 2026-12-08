@@ -31,6 +31,13 @@ const textPairs: [keyof ThemeColors, keyof ThemeColors][] = [
   ['error', 'background'],
   ['error', 'surfaceVariant'],
   ['success', 'background'],
+  ['secondary', 'background'],
+  ['onSecondaryContainer', 'secondaryContainer'],
+  ['secondary', 'secondaryContainer'],
+  ['error', 'errorContainer'],
+  ['warning', 'warningContainer'],
+  ['warning', 'background'],
+  ['success', 'successContainer'],
 ];
 
 const nonTextPairs: [keyof ThemeColors, keyof ThemeColors][] = [['outline', 'background']];

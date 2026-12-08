@@ -8,8 +8,8 @@ import {
   AppButton,
   AppFab,
   AppListItem,
+  AppSearchField,
   AppText,
-  AppTextField,
   AppTopBar,
   spacing,
   useTheme,
@@ -77,13 +77,11 @@ export function ClientListScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
-            <AppTextField
-              label="Buscar"
+            <AppSearchField
+              label="Buscar clientas"
               value={query}
               onChangeText={setQuery}
               placeholder="Nombre o teléfono"
-              autoCapitalize="none"
-              returnKeyType="search"
             />
           }
           ListEmptyComponent={
