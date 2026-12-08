@@ -76,6 +76,7 @@ export const supabaseOrderRepository: OrderRepository = {
       p_order_id: id,
       p_puntos: input.puntos,
       p_pedido_el: input.pedidoEl,
+      p_descuento: input.descuentoPct,
     });
     if (error) return fail(error);
     return { ok: true, data: null };

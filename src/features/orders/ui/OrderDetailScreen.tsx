@@ -19,6 +19,8 @@ import {
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useOrderActions, useOrderDetail } from '../application/useOrders';
+import { DiscountPicker } from './DiscountPicker';
+import type { DiscountPct } from '../domain/discount';
 import { orderSummaryText, recordMessage, type OrderRecordDetail } from '../domain/orderRecord';
 
 /** Detalle de un pedido guardado: renglones, totales y, si está pendiente, recibirlo o cancelarlo. */
@@ -66,6 +68,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
   const [error, setError] = useState<string | null>(null);
   const [puntos, setPuntos] = useState(order.puntos === null ? '' : String(order.puntos));
   const [fecha, setFecha] = useState(formatDateAr(order.pedidoEl));
+  const [descuento, setDescuento] = useState<DiscountPct | null>(order.descuentoPct);
   const [pointsError, setPointsError] = useState<{ field?: string; message: string } | null>(null);
   const [pointsSaved, setPointsSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -86,7 +89,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
     setBusy(true);
     setPointsError(null);
     setPointsSaved(false);
-    const result = await savePoints(order.id, puntos, fecha);
+    const result = await savePoints(order.id, puntos, fecha, descuento);
     if (result.ok) {
       setPointsSaved(true);
       onChanged();
@@ -143,7 +146,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
         </AppText>
       ) : null}
 
-      <AppText variant="title">Puntos</AppText>
+      <AppText variant="title">Puntos y descuento</AppText>
       <AppTextField
         label="Puntos de este pedido"
         value={puntos}
@@ -153,6 +156,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
         editable={!busy}
         error={pointsError?.field === 'puntos' ? pointsError.message : null}
       />
+      <DiscountPicker value={descuento} onChange={setDescuento} disabled={busy} />
       <AppTextField
         label="Fecha del pedido"
         value={fecha}
@@ -170,15 +174,10 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
       ) : null}
       {pointsSaved ? (
         <AppText variant="label" color="onSurfaceVariant" accessibilityLiveRegion="polite">
-          Puntos y fecha guardados.
+          Datos del pedido guardados.
         </AppText>
       ) : null}
-      <AppButton
-        label="Guardar puntos y fecha"
-        variant="tonal"
-        onPress={onSavePoints}
-        disabled={busy}
-      />
+      <AppButton label="Guardar cambios" variant="tonal" onPress={onSavePoints} disabled={busy} />
 
       {hasItems ? (
         <>

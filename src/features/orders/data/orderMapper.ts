@@ -1,3 +1,4 @@
+import { isDiscountPct } from '../domain/discount';
 import type {
   OrderInput,
   OrderRecord,
@@ -23,12 +24,13 @@ export type OrderRow = {
   estado: OrderStatus;
   notas: string | null;
   puntos: number | null;
+  descuento_pct: number | null;
   created_at: string;
   order_items: Pick<OrderItemRow, 'cantidad' | 'costo_centavos' | 'precio_centavos'>[];
 };
 
 export const ORDER_COLUMNS =
-  'id, pedido_el, estado, notas, puntos, created_at, order_items(cantidad, costo_centavos, precio_centavos)';
+  'id, pedido_el, estado, notas, puntos, descuento_pct, created_at, order_items(cantidad, costo_centavos, precio_centavos)';
 export const ORDER_ITEM_COLUMNS =
   'id, product_id, nombre_producto, cantidad, costo_centavos, precio_centavos';
 
@@ -39,6 +41,8 @@ export function toOrder(row: OrderRow): OrderRecord {
     estado: row.estado,
     notas: row.notas,
     puntos: row.puntos,
+    // Un valor fuera de los tramos conocidos se trata como «sin anotar».
+    descuentoPct: isDiscountPct(row.descuento_pct) ? row.descuento_pct : null,
     unidades: row.order_items.reduce((sum, item) => sum + item.cantidad, 0),
     costoCentavos: row.order_items.reduce((sum, i) => sum + i.cantidad * i.costo_centavos, 0),
     ventaCentavos: row.order_items.reduce((sum, i) => sum + i.cantidad * i.precio_centavos, 0),
@@ -72,5 +76,10 @@ export function toRegisterOrderArgs(input: OrderInput) {
 }
 
 export function toRegisterPointsOrderArgs(input: PointsOrderInput) {
-  return { p_puntos: input.puntos, p_pedido_el: input.pedidoEl, p_notas: input.notas };
+  return {
+    p_puntos: input.puntos,
+    p_pedido_el: input.pedidoEl,
+    p_notas: input.notas,
+    p_descuento: input.descuentoPct,
+  };
 }

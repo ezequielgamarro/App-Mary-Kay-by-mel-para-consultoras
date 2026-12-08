@@ -4,7 +4,7 @@ import type {
   OrderInput,
   OrderRecord,
   OrderRecordDetail,
-  PointsInput,
+  OrderPointsUpdate,
   PointsOrderInput,
 } from './orderRecord';
 
@@ -20,8 +20,8 @@ export interface OrderRepository {
   registerPointsOrder(input: PointsOrderInput): Promise<RepoResult<string>>;
   /** Marca el pedido como recibido y suma las unidades al stock. */
   receive(id: string): Promise<RepoResult<null>>;
-  /** Corrige los puntos y la fecha de un pedido propio, en cualquier estado. */
-  setPoints(id: string, input: PointsInput): Promise<RepoResult<null>>;
+  /** Corrige puntos, fecha y descuento de un pedido propio, en cualquier estado. */
+  setPoints(id: string, input: OrderPointsUpdate): Promise<RepoResult<null>>;
   /** Cancela un pedido pendiente (no toca el stock). */
   cancel(id: string): Promise<RepoResult<null>>;
 }

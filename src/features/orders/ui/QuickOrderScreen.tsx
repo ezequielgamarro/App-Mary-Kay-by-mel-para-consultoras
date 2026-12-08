@@ -8,6 +8,8 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
 
 import { useOrderActions } from '../application/useOrders';
+import type { DiscountPct } from '../domain/discount';
+import { DiscountPicker } from './DiscountPicker';
 
 type FormError = { field?: 'puntos' | 'fecha' | 'notas'; message: string };
 
@@ -20,6 +22,7 @@ export function QuickOrderScreen() {
   const [puntos, setPuntos] = useState('');
   const [fecha, setFecha] = useState(() => formatDateAr(todayIso()));
   const [notas, setNotas] = useState('');
+  const [descuento, setDescuento] = useState<DiscountPct | null>(null);
   const [error, setError] = useState<FormError | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -27,7 +30,7 @@ export function QuickOrderScreen() {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const result = await saveQuick({ puntos, fecha, notas });
+    const result = await saveQuick({ puntos, fecha, notas, descuento });
     if (result.ok) {
       router.replace('/pedidos');
       return;
@@ -41,7 +44,7 @@ export function QuickOrderScreen() {
       <AppTopBar title="Cargar pedido" onBack={goBack} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppText variant="body" color="onSurfaceVariant">
-          Anotá los puntos que te muestra la página de tu empresa.
+          Anotá los puntos y el descuento que te muestra la página de tu empresa.
         </AppText>
         <AppTextField
           label="Puntos del pedido"
@@ -53,6 +56,7 @@ export function QuickOrderScreen() {
           editable={!busy}
           error={error?.field === 'puntos' ? error.message : null}
         />
+        <DiscountPicker value={descuento} onChange={setDescuento} disabled={busy} />
         <AppTextField
           label="Fecha del pedido"
           value={fecha}

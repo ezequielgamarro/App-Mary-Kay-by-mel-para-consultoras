@@ -32,18 +32,20 @@ function setup(result: unknown) {
 beforeEach(() => mockReplace.mockClear());
 
 describe('QuickOrderScreen', () => {
-  it('guarda los puntos y vuelve a la lista', async () => {
+  it('guarda puntos y descuento y vuelve a la lista', async () => {
     const saveQuick = setup({ ok: true, orderId: 'o5' });
     await render(<QuickOrderScreen />);
     await fireEvent.changeText(screen.getByLabelText('Puntos del pedido'), '150');
     await fireEvent.changeText(screen.getByLabelText('Fecha del pedido'), '05/11/2026');
     await fireEvent.changeText(screen.getByLabelText('Nota (opcional)'), 'ciclo 11');
+    await fireEvent.press(screen.getByRole('radio', { name: '35 por ciento de descuento' }));
     await fireEvent.press(screen.getByText('Guardar pedido'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/pedidos'));
     expect(saveQuick).toHaveBeenCalledWith({
       puntos: '150',
       fecha: '05/11/2026',
       notas: 'ciclo 11',
+      descuento: 35,
     });
   });
 
@@ -54,7 +56,7 @@ describe('QuickOrderScreen', () => {
     expect(input.props.placeholder).toBe('Ej.: 450');
     expect(input.props.autoFocus).toBe(true);
     expect(
-      screen.getByText('Anotá los puntos que te muestra la página de tu empresa.'),
+      screen.getByText('Anotá los puntos y el descuento que te muestra la página de tu empresa.'),
     ).toBeTruthy();
   });
 

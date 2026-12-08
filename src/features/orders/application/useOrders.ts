@@ -5,6 +5,7 @@ import { useLoad } from '@/core/data/useLoad';
 import { supabaseOrderRepository } from '../data/supabaseOrderRepository';
 import { todayIso } from '@/core/date/dates';
 
+import type { DiscountPct } from '../domain/discount';
 import type { SuggestionLine } from '../domain/order';
 import {
   buildOrderInput,
@@ -12,6 +13,7 @@ import {
   buildPointsInput,
   type OrderForm,
   type OrderRecord,
+  type QuickOrderForm,
   type OrderRecordDetail,
 } from '../domain/orderRecord';
 import type { OrderRepository, RepoResult } from '../domain/orderRepository';
@@ -61,7 +63,7 @@ export function useOrderActions(repository: OrderRepository = supabaseOrderRepos
   );
 
   const saveQuick = useCallback(
-    async (form: OrderForm): Promise<SaveQuickOrderResult> => {
+    async (form: QuickOrderForm): Promise<SaveQuickOrderResult> => {
       const built = buildPointsOrderInput(form, todayIso());
       if (!built.ok) return built;
       const result = await repository.registerPointsOrder(built.input);
@@ -71,10 +73,15 @@ export function useOrderActions(repository: OrderRepository = supabaseOrderRepos
   );
 
   const savePoints = useCallback(
-    async (id: string, puntos: string, fecha: string): Promise<SavePointsResult> => {
+    async (
+      id: string,
+      puntos: string,
+      fecha: string,
+      descuentoPct: DiscountPct | null = null,
+    ): Promise<SavePointsResult> => {
       const built = buildPointsInput(puntos, fecha, todayIso());
       if (!built.ok) return built;
-      const result = await repository.setPoints(id, built.input);
+      const result = await repository.setPoints(id, { ...built.input, descuentoPct });
       return result.ok ? { ok: true } : result;
     },
     [repository],

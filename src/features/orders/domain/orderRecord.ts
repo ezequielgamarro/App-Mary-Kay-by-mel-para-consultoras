@@ -2,6 +2,7 @@ import { formatDateAr, parseDateAr } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
 import { formatPoints } from '@/core/number/formatPoints';
 
+import type { DiscountPct } from './discount';
 import { chosenQuantity, type SuggestionLine } from './order';
 
 export type OrderStatus = 'pendiente' | 'recibido' | 'cancelado';
@@ -24,6 +25,8 @@ export type OrderRecord = {
   notas: string | null;
   /** Puntos que la consultora cargó a mano; null si todavía no los cargó. */
   puntos: number | null;
+  /** Descuento con que se liquidó el pedido; null si todavía no lo anotó. */
+  descuentoPct: DiscountPct | null;
   unidades: number;
   costoCentavos: number;
   ventaCentavos: number;
@@ -53,6 +56,9 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 export type PointsInput = { puntos: number | null; pedidoEl: string };
+
+/** Corrección de un pedido guardado: puntos, fecha y descuento (null = no cambiarlo). */
+export type OrderPointsUpdate = PointsInput & { descuentoPct: DiscountPct | null };
 
 export type BuildPointsResult =
   { ok: true; input: PointsInput } | { ok: false; field: 'puntos' | 'fecha'; message: string };
@@ -86,14 +92,22 @@ export function buildPointsInput(
 }
 
 /** Lo que se envía a la base para anotar un pedido solo con puntos (sin productos). */
-export type PointsOrderInput = { puntos: number; pedidoEl: string | null; notas: string | null };
+export type PointsOrderInput = {
+  puntos: number;
+  pedidoEl: string | null;
+  notas: string | null;
+  descuentoPct: DiscountPct | null;
+};
+
+/** La carga rápida suma el descuento elegido con los chips (null = no lo eligió). */
+export type QuickOrderForm = OrderForm & { descuento?: DiscountPct | null };
 
 export type BuildPointsOrderResult =
   | { ok: true; input: PointsOrderInput }
   | { ok: false; field: 'puntos' | 'fecha' | 'notas'; message: string };
 
 /** Valida la carga rápida: los puntos son obligatorios; la fecha y la nota siguen las reglas de siempre. */
-export function buildPointsOrderInput(form: OrderForm, today: string): BuildPointsOrderResult {
+export function buildPointsOrderInput(form: QuickOrderForm, today: string): BuildPointsOrderResult {
   if (form.puntos.trim() === '') {
     return { ok: false, field: 'puntos', message: 'Ingresá los puntos del pedido.' };
   }
@@ -116,6 +130,7 @@ export function buildPointsOrderInput(form: OrderForm, today: string): BuildPoin
       puntos: points.input.puntos,
       pedidoEl: points.input.pedidoEl,
       notas: notas === '' ? null : notas,
+      descuentoPct: form.descuento ?? null,
     },
   };
 }

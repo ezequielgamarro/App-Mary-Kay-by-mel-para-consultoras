@@ -14,6 +14,7 @@ describe('toOrder', () => {
       estado: 'pendiente',
       notas: null,
       puntos: 120,
+      descuento_pct: null,
       created_at: '',
       order_items: [
         { cantidad: 4, costo_centavos: 100000, precio_centavos: 600000 },
@@ -50,9 +51,31 @@ describe('toRegisterOrderArgs', () => {
 
 describe('toRegisterPointsOrderArgs', () => {
   it('usa los nombres de la función de la base', () => {
-    expect(toRegisterPointsOrderArgs({ puntos: 150, pedidoEl: '2026-12-01', notas: null })).toEqual(
-      { p_puntos: 150, p_pedido_el: '2026-12-01', p_notas: null },
-    );
+    expect(
+      toRegisterPointsOrderArgs({
+        puntos: 150,
+        pedidoEl: '2026-12-01',
+        notas: null,
+        descuentoPct: 35,
+      }),
+    ).toEqual({ p_puntos: 150, p_pedido_el: '2026-12-01', p_notas: null, p_descuento: 35 });
+  });
+});
+
+describe('toOrder: descuento', () => {
+  it('lee el tramo guardado y trata un valor desconocido como sin anotar', () => {
+    const row = {
+      id: 'o',
+      pedido_el: '2026-12-01',
+      estado: 'recibido' as const,
+      notas: null,
+      puntos: 100,
+      created_at: '2026-12-01T10:00:00Z',
+      order_items: [],
+    };
+    expect(toOrder({ ...row, descuento_pct: 40 }).descuentoPct).toBe(40);
+    expect(toOrder({ ...row, descuento_pct: 30 }).descuentoPct).toBeNull();
+    expect(toOrder({ ...row, descuento_pct: null }).descuentoPct).toBeNull();
   });
 });
 

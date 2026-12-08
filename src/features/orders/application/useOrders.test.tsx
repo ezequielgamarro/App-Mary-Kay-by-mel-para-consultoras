@@ -39,6 +39,7 @@ describe('useOrderActions.saveQuick', () => {
       puntos: 150,
       pedidoEl: '2020-11-05',
       notas: 'hola',
+      descuentoPct: null,
     });
   });
 
@@ -47,5 +48,20 @@ describe('useOrderActions.saveQuick', () => {
     const { result } = await renderHook(() => useOrderActions(fakeRepository(registerPointsOrder)));
     const saved = await result.current.saveQuick({ puntos: '5', fecha: '05/11/2020', notas: '' });
     expect(saved).toEqual({ ok: false, message: 'Sin conexión' });
+  });
+});
+
+describe('useOrderActions.savePoints', () => {
+  it('manda puntos, fecha y descuento al repositorio', async () => {
+    const setPoints = jest.fn().mockResolvedValue({ ok: true, data: null });
+    const repository = { setPoints } as unknown as OrderRepository;
+    const { result } = await renderHook(() => useOrderActions(repository));
+
+    expect(await result.current.savePoints('o1', '200', '05/11/2020', 40)).toEqual({ ok: true });
+    expect(setPoints).toHaveBeenCalledWith('o1', {
+      puntos: 200,
+      pedidoEl: '2020-11-05',
+      descuentoPct: 40,
+    });
   });
 });

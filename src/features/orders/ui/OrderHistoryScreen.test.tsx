@@ -23,6 +23,7 @@ const pedido: OrderRecord = {
   unidades: 1,
   costoCentavos: 100000,
   ventaCentavos: 600000,
+  descuentoPct: null,
   createdAt: '',
 };
 

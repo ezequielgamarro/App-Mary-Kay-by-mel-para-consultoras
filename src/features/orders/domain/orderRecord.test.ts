@@ -119,13 +119,23 @@ describe('buildPointsInput', () => {
   });
 });
 
+describe('buildPointsOrderInput: descuento', () => {
+  it('pasa el descuento elegido, también el 0', () => {
+    const base = { puntos: '100', fecha: '05/11/2026', notas: '' };
+    const con35 = buildPointsOrderInput({ ...base, descuento: 35 }, '2026-11-10');
+    const con0 = buildPointsOrderInput({ ...base, descuento: 0 }, '2026-11-10');
+    expect(con35.ok && con35.input.descuentoPct).toBe(35);
+    expect(con0.ok && con0.input.descuentoPct).toBe(0);
+  });
+});
+
 describe('buildPointsOrderInput', () => {
   const form = { puntos: '1.200', fecha: '05/11/2026', notas: '  ciclo 11 ' };
 
   it('arma el pedido de puntos con la nota recortada', () => {
     expect(buildPointsOrderInput(form, '2026-11-10')).toEqual({
       ok: true,
-      input: { puntos: 1200, pedidoEl: '2026-11-05', notas: 'ciclo 11' },
+      input: { puntos: 1200, pedidoEl: '2026-11-05', notas: 'ciclo 11', descuentoPct: null },
     });
     expect(buildPointsOrderInput({ ...form, notas: ' ' }, '2026-11-10')).toMatchObject({
       ok: true,
@@ -173,6 +183,7 @@ describe('puntos acumulados', () => {
     unidades: 1,
     costoCentavos: 0,
     ventaCentavos: 0,
+    descuentoPct: null,
     createdAt: '',
   });
   const orders = [
@@ -203,6 +214,7 @@ describe('textos del historial', () => {
     unidades: 6,
     costoCentavos: 600000,
     ventaCentavos: 3600000,
+    descuentoPct: null,
     createdAt: '',
     items: [
       {
@@ -240,6 +252,7 @@ describe('orderRowText', () => {
     unidades: 2,
     costoCentavos: 200000,
     ventaCentavos: 0,
+    descuentoPct: null,
     createdAt: '',
   };
   it('incluye unidades y costo solo si el pedido tiene productos', () => {

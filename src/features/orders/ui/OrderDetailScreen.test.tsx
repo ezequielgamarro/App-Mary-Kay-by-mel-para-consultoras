@@ -29,6 +29,7 @@ const pendiente: OrderRecordDetail = {
   unidades: 4,
   costoCentavos: 400000,
   ventaCentavos: 2400000,
+  descuentoPct: null,
   createdAt: '',
   items: [
     {
@@ -108,14 +109,17 @@ describe('OrderDetailScreen', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('guarda los puntos y la fecha corregidos', async () => {
+  it('guarda los puntos, la fecha y el descuento corregidos', async () => {
     const { actions, refresh } = setup(pendiente);
     await render(<OrderDetailScreen id="o1" />);
     await fireEvent.changeText(screen.getByLabelText('Puntos de este pedido'), '150');
     await fireEvent.changeText(screen.getByLabelText('Fecha del pedido'), '04/11/2026');
-    await fireEvent.press(screen.getByText('Guardar puntos y fecha'));
-    await waitFor(() => expect(actions.savePoints).toHaveBeenCalledWith('o1', '150', '04/11/2026'));
-    expect(await screen.findByText('Puntos y fecha guardados.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: '40 por ciento de descuento' }));
+    await fireEvent.press(screen.getByText('Guardar cambios'));
+    await waitFor(() =>
+      expect(actions.savePoints).toHaveBeenCalledWith('o1', '150', '04/11/2026', 40),
+    );
+    expect(await screen.findByText('Datos del pedido guardados.')).toBeTruthy();
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -127,7 +131,7 @@ describe('OrderDetailScreen', () => {
       message: 'Ingresá los puntos como un número entero, por ejemplo 120.',
     });
     await render(<OrderDetailScreen id="o1" />);
-    await fireEvent.press(screen.getByText('Guardar puntos y fecha'));
+    await fireEvent.press(screen.getByText('Guardar cambios'));
     expect(
       await screen.findByText('Ingresá los puntos como un número entero, por ejemplo 120.'),
     ).toBeTruthy();
