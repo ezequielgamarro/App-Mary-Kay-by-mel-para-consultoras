@@ -65,3 +65,21 @@ describe('useOrderActions.savePoints', () => {
     });
   });
 });
+
+describe('useOrderActions.remove', () => {
+  it('elimina el pedido y propaga el error de la base', async () => {
+    const remove = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, data: null })
+      .mockResolvedValueOnce({ ok: false, message: 'Ese pedido no existe.' });
+    const repository = { remove } as unknown as OrderRepository;
+    const { result } = await renderHook(() => useOrderActions(repository));
+
+    expect(await result.current.remove('o1')).toEqual({ ok: true });
+    expect(remove).toHaveBeenCalledWith('o1');
+    expect(await result.current.remove('o1')).toEqual({
+      ok: false,
+      message: 'Ese pedido no existe.',
+    });
+  });
+});

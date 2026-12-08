@@ -6,8 +6,11 @@ import { useSale, useSaleActions } from '../application/useSales';
 import type { SaleDetail } from '../domain/sale';
 import { SaleDetailScreen } from './SaleDetailScreen';
 
+const mockPush = jest.fn();
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }),
+  useFocusEffect: jest.fn(),
 }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('@/core/ui/confirm', () => ({ confirmDestructive: jest.fn() }));
@@ -57,6 +60,8 @@ function setup(detail: SaleDetail = sale) {
     addPayment: jest.fn().mockResolvedValue({ ok: true }),
     removePayment: jest.fn().mockResolvedValue({ ok: true }),
     cancel: jest.fn().mockResolvedValue({ ok: true }),
+    update: jest.fn(),
+    remove: jest.fn().mockResolvedValue({ ok: true }),
   };
   mockedUseSale.mockReturnValue({
     state: { status: 'ready', data: detail },
@@ -69,6 +74,8 @@ function setup(detail: SaleDetail = sale) {
 
 beforeEach(() => {
   mockedConfirm.mockReset();
+  mockPush.mockClear();
+  mockBack.mockClear();
 });
 
 describe('SaleDetailScreen', () => {
@@ -134,6 +141,48 @@ describe('SaleDetailScreen', () => {
     await waitFor(() => expect(actions.removePayment).toHaveBeenCalledWith('pay1'));
   });
 
+  it('abre la edición de una venta activa', async () => {
+    setup();
+    await render(<SaleDetailScreen saleId="s1" />);
+    await fireEvent.press(screen.getByText('Editar venta'));
+    expect(mockPush).toHaveBeenCalledWith('/ventas/s1/editar');
+  });
+
+  it('elimina la venta solo si la usuaria confirma, avisando del stock y los cobros', async () => {
+    const { actions } = setup();
+    mockedConfirm.mockResolvedValueOnce(false);
+    await render(<SaleDetailScreen saleId="s1" />);
+    await fireEvent.press(screen.getByText('Eliminar venta'));
+    expect(actions.remove).not.toHaveBeenCalled();
+    expect(mockedConfirm).toHaveBeenCalledWith(
+      'Eliminar venta',
+      expect.stringMatching(/cobros.*stock/),
+      'Eliminar',
+    );
+
+    mockedConfirm.mockResolvedValueOnce(true);
+    await fireEvent.press(screen.getByText('Eliminar venta'));
+    await waitFor(() => expect(actions.remove).toHaveBeenCalledWith('s1'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  });
+
+  it('muestra el error si no se pudo eliminar y no vuelve', async () => {
+    const { actions } = setup();
+    actions.remove.mockResolvedValue({ ok: false, message: 'Venta no encontrada.' });
+    mockedConfirm.mockResolvedValue(true);
+    await render(<SaleDetailScreen saleId="s1" />);
+    await fireEvent.press(screen.getByText('Eliminar venta'));
+    expect(await screen.findByText('Venta no encontrada.')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('una venta anulada se puede eliminar pero no editar', async () => {
+    setup({ ...sale, estado: 'anulada' });
+    await render(<SaleDetailScreen saleId="s1" />);
+    expect(screen.queryByText('Editar venta')).toBeNull();
+    expect(screen.getByText('Eliminar venta')).toBeTruthy();
+  });
+
   it('en una venta anulada no ofrece cobrar, borrar cobros ni anular', async () => {
     setup({ ...sale, estado: 'anulada' });
     await render(<SaleDetailScreen saleId="s1" />);
@@ -161,6 +210,8 @@ describe('SaleDetailScreen', () => {
       addPayment: jest.fn(),
       removePayment: jest.fn(),
       cancel: jest.fn(),
+      update: jest.fn(),
+      remove: jest.fn(),
     });
     await render(<SaleDetailScreen saleId="nada" />);
     expect(screen.getByText('No encontramos esta venta')).toBeTruthy();

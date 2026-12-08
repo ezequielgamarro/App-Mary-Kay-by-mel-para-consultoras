@@ -1,6 +1,7 @@
 import type { RepoResult } from '@/core/data/repoResult';
 
 import type { PaymentInput, Sale, SaleDetail, SaleInput } from './sale';
+import type { SaleUpdateInput } from './saleEdit';
 
 export type { RepoResult };
 
@@ -18,4 +19,8 @@ export interface SaleRepository {
   soldUnitsSince(from: string): Promise<RepoResult<Record<string, number>>>;
   /** Anula la venta y devuelve el stock de los productos vendidos. */
   cancel(saleId: string): Promise<RepoResult<null>>;
+  /** Reemplaza clienta, fechas, notas y productos de una venta activa; ajusta stock y total. */
+  update(saleId: string, input: SaleUpdateInput): Promise<RepoResult<null>>;
+  /** Borra la venta con sus cobros; si estaba activa, devuelve el stock. */
+  remove(saleId: string): Promise<RepoResult<null>>;
 }

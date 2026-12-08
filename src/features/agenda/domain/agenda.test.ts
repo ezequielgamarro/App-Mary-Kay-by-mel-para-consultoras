@@ -2,7 +2,7 @@ import type { Client } from '@/features/clients/domain/client';
 import type { Sale } from '@/features/sales/domain/sale';
 
 import { AGENDA_WINDOW_DAYS, buildAgenda, groupAgenda, nextBirthday } from './agenda';
-import { buildTaskInput, type Task } from './task';
+import { buildTaskInput, taskToForm, type Task } from './task';
 
 const TODAY = '2026-11-10';
 
@@ -65,6 +65,27 @@ describe('buildTaskInput', () => {
       field: 'fecha',
       message: 'La fecha ya pasó.',
     });
+  });
+  it('al editar acepta la fecha guardada aunque ya haya pasado, pero no otra fecha pasada', () => {
+    expect(buildTaskInput({ titulo: 'a', fecha: '01/11/2026' }, TODAY, '2026-11-01')).toEqual({
+      ok: true,
+      input: { titulo: 'a', fecha: '2026-11-01' },
+    });
+    expect(buildTaskInput({ titulo: 'a', fecha: '02/11/2026' }, TODAY, '2026-11-01')).toMatchObject(
+      {
+        ok: false,
+        field: 'fecha',
+      },
+    );
+  });
+});
+
+describe('taskToForm', () => {
+  it('arma el formulario vacío para hoy o con la tarea a editar', () => {
+    expect(taskToForm(null, TODAY)).toEqual({ titulo: '', fecha: '10/11/2026' });
+    expect(
+      taskToForm({ id: 't1', titulo: 'Llamar', fecha: '2026-11-12', hecha: false }, TODAY),
+    ).toEqual({ titulo: 'Llamar', fecha: '12/11/2026' });
   });
 });
 

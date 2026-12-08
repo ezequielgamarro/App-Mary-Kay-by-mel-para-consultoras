@@ -6,8 +6,9 @@ import { useOrderActions, useOrderDetail } from '../application/useOrders';
 import type { OrderRecordDetail } from '../domain/orderRecord';
 import { OrderDetailScreen } from './OrderDetailScreen';
 
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), back: mockBack, replace: jest.fn() }),
 }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('@/core/ui/confirm', () => ({ confirmDestructive: jest.fn() }));
@@ -51,6 +52,7 @@ function setup(order: OrderRecordDetail | null) {
     savePoints: jest.fn().mockResolvedValue({ ok: true }),
     receive: jest.fn().mockResolvedValue({ ok: true }),
     cancel: jest.fn().mockResolvedValue({ ok: true }),
+    remove: jest.fn().mockResolvedValue({ ok: true }),
   };
   mockedDetail.mockReturnValue({
     state: { status: 'ready', data: order },
@@ -61,7 +63,10 @@ function setup(order: OrderRecordDetail | null) {
   return { refresh, actions };
 }
 
-beforeEach(() => mockedConfirm.mockReset());
+beforeEach(() => {
+  mockedConfirm.mockReset();
+  mockBack.mockClear();
+});
 
 describe('OrderDetailScreen', () => {
   it('muestra el estado, los renglones y las notas', async () => {
@@ -135,6 +140,46 @@ describe('OrderDetailScreen', () => {
     expect(
       await screen.findByText('Ingresá los puntos como un número entero, por ejemplo 120.'),
     ).toBeTruthy();
+  });
+
+  it('elimina un pedido pendiente después de confirmar, avisando que el stock no cambia', async () => {
+    const { actions } = setup(pendiente);
+    mockedConfirm.mockResolvedValueOnce(false);
+    await render(<OrderDetailScreen id="o1" />);
+    await fireEvent.press(screen.getByText('Eliminar pedido'));
+    expect(actions.remove).not.toHaveBeenCalled();
+    expect(mockedConfirm).toHaveBeenCalledWith(
+      'Eliminar pedido',
+      expect.stringContaining('El stock no cambia'),
+      'Eliminar',
+    );
+
+    mockedConfirm.mockResolvedValueOnce(true);
+    await fireEvent.press(screen.getByText('Eliminar pedido'));
+    await waitFor(() => expect(actions.remove).toHaveBeenCalledWith('o1'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  });
+
+  it('al eliminar un pedido recibido avisa que descuenta stock', async () => {
+    setup({ ...pendiente, estado: 'recibido' });
+    mockedConfirm.mockResolvedValue(false);
+    await render(<OrderDetailScreen id="o1" />);
+    await fireEvent.press(screen.getByText('Eliminar pedido'));
+    expect(mockedConfirm).toHaveBeenCalledWith(
+      'Eliminar pedido',
+      expect.stringContaining('se descuentan del stock'),
+      'Eliminar',
+    );
+  });
+
+  it('muestra el error si no se pudo eliminar y no vuelve', async () => {
+    const { actions } = setup(pendiente);
+    actions.remove.mockResolvedValue({ ok: false, message: 'Ese pedido no existe.' });
+    mockedConfirm.mockResolvedValue(true);
+    await render(<OrderDetailScreen id="o1" />);
+    await fireEvent.press(screen.getByText('Eliminar pedido'));
+    expect(await screen.findByText('Ese pedido no existe.')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('un pedido recibido ya no ofrece recibir ni cancelar', async () => {

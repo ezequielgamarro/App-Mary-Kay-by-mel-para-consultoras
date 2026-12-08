@@ -43,6 +43,7 @@ function setup(lines: SuggestionLine[]) {
     savePoints: jest.fn(),
     receive: jest.fn(),
     cancel: jest.fn(),
+    remove: jest.fn(),
   });
   return save;
 }

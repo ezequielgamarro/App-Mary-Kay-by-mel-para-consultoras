@@ -25,6 +25,7 @@ function setup(result: unknown) {
     savePoints: jest.fn(),
     receive: jest.fn(),
     cancel: jest.fn(),
+    remove: jest.fn(),
   });
   return saveQuick;
 }

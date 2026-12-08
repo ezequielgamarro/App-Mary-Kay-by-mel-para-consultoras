@@ -1,14 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { useSaleActions } from '../application/useSales';
+import { useSaleActions, useSaleEdit } from '../application/useSales';
+import type { SaleDetail } from '../domain/sale';
+import { NOT_EDITABLE_DELETED_PRODUCT } from '../domain/saleEdit';
 import { SaleFormScreen } from './SaleFormScreen';
 
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: mockReplace }),
+  useRouter: () => ({ push: jest.fn(), back: mockBack, replace: mockReplace }),
 }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
-jest.mock('../application/useSales', () => ({ useSaleActions: jest.fn() }));
+jest.mock('../application/useSales', () => ({
+  useSaleActions: jest.fn(),
+  useSaleEdit: jest.fn(),
+}));
 
 // Los buscadores consultan clientas y productos reales: se reemplazan por botones simples.
 jest.mock('./ClientPicker', () => {
@@ -41,6 +47,7 @@ jest.mock('./ProductPicker', () => {
 });
 
 const mockedActions = jest.mocked(useSaleActions);
+const mockedEdit = jest.mocked(useSaleEdit);
 
 function setup(register = jest.fn().mockResolvedValue({ ok: true, saleId: 's9' })) {
   mockedActions.mockReturnValue({
@@ -48,11 +55,16 @@ function setup(register = jest.fn().mockResolvedValue({ ok: true, saleId: 's9' }
     addPayment: jest.fn(),
     removePayment: jest.fn(),
     cancel: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
   });
   return register;
 }
 
-beforeEach(() => mockReplace.mockClear());
+beforeEach(() => {
+  mockReplace.mockClear();
+  mockBack.mockClear();
+});
 
 describe('SaleFormScreen', () => {
   it('arma el total con los productos agregados', async () => {
@@ -138,5 +150,126 @@ describe('SaleFormScreen', () => {
     await fireEvent.press(screen.getByText('agregar-crema'));
     await fireEvent.press(screen.getByText('Quitar'));
     expect(screen.queryByLabelText('Cantidad (hay 5)')).toBeNull();
+  });
+});
+
+const venta: SaleDetail = {
+  id: 's1',
+  clientId: 'c1',
+  clientName: 'Marta',
+  vendidaEl: '2026-11-02',
+  venceEl: null,
+  notas: 'nota',
+  estado: 'activa',
+  totalCentavos: 1200000,
+  pagadoCentavos: 400000,
+  saldoCentavos: 800000,
+  createdAt: '',
+  items: [],
+  payments: [],
+};
+
+function setupEdit(update = jest.fn().mockResolvedValue({ ok: true })) {
+  mockedActions.mockReturnValue({
+    register: jest.fn(),
+    addPayment: jest.fn(),
+    removePayment: jest.fn(),
+    cancel: jest.fn(),
+    update,
+    remove: jest.fn(),
+  });
+  mockedEdit.mockReturnValue({
+    state: {
+      status: 'ready',
+      data: {
+        sale: venta,
+        prepared: {
+          ok: true,
+          edit: {
+            draft: {
+              clientId: 'c1',
+              lines: [
+                { productId: 'p2', nombre: 'Labial', stock: 4, cantidad: '2', precio: '6000' },
+              ],
+              venceEl: '',
+              notas: 'nota',
+              pago: '',
+              medio: 'efectivo',
+            },
+            vendidaEl: '02/11/2026',
+            soldUnits: { p1: 2, p2: 2 },
+          },
+        },
+      },
+    },
+    retry: jest.fn(),
+    refresh: jest.fn(),
+  });
+  return update;
+}
+
+describe('SaleFormScreen en modo edición', () => {
+  it('carga la venta, muestra lo cobrado y no pide un pago nuevo', async () => {
+    setupEdit();
+    await render(<SaleFormScreen saleId="s1" />);
+    expect(screen.getByText('Editar venta')).toBeTruthy();
+    expect(screen.getByLabelText('Fecha de la venta').props.value).toBe('02/11/2026');
+    expect(screen.getByText(/Ya cobrado: \$ 4.000/)).toBeTruthy();
+    expect(screen.queryByLabelText('Pagó ahora ($)')).toBeNull();
+    expect(screen.getByText(/Saldo pendiente: \$ 8.000/)).toBeTruthy();
+  });
+
+  it('guarda los cambios con lo cobrado como tope y vuelve', async () => {
+    const update = setupEdit();
+    await render(<SaleFormScreen saleId="s1" />);
+    await fireEvent.changeText(screen.getByLabelText('Fecha de la venta'), '01/11/2026');
+    await fireEvent.press(screen.getByText('Guardar cambios'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(update).toHaveBeenCalledWith(
+      's1',
+      expect.objectContaining({
+        clientId: 'c1',
+        lines: [expect.objectContaining({ productId: 'p2', cantidad: '2' })],
+      }),
+      '01/11/2026',
+      { pagadoCentavos: 400000, originalVenceEl: null },
+    );
+  });
+
+  it('al agregar un producto que ya tenía la venta, suma esas unidades al stock disponible', async () => {
+    setupEdit();
+    await render(<SaleFormScreen saleId="s1" />);
+    await fireEvent.press(screen.getByText('agregar-crema'));
+    expect(screen.getByText('Cantidad (hay 7)')).toBeTruthy();
+  });
+
+  it('muestra el error del guardado y no vuelve', async () => {
+    setupEdit(
+      jest.fn().mockResolvedValue({
+        ok: false,
+        field: 'lines',
+        message:
+          'El total no puede quedar por debajo de lo ya cobrado ($ 4.000). Borrá un cobro primero.',
+      }),
+    );
+    await render(<SaleFormScreen saleId="s1" />);
+    await fireEvent.press(screen.getByText('Guardar cambios'));
+    expect(await screen.findByText(/por debajo de lo ya cobrado/)).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('explica por qué no se puede editar una venta con productos borrados', async () => {
+    setupEdit();
+    mockedEdit.mockReturnValue({
+      state: {
+        status: 'ready',
+        data: { sale: venta, prepared: { ok: false, message: NOT_EDITABLE_DELETED_PRODUCT } },
+      },
+      retry: jest.fn(),
+      refresh: jest.fn(),
+    });
+    await render(<SaleFormScreen saleId="s1" />);
+    expect(screen.getByText(NOT_EDITABLE_DELETED_PRODUCT)).toBeTruthy();
+    expect(screen.queryByText('Guardar cambios')).toBeNull();
   });
 });

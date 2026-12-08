@@ -1,11 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDateAr, todayIso } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
-import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppNotice,
   AppButton,
@@ -19,19 +18,17 @@ import {
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
-import { useExpenseActions, useExpenseList } from '../application/useExpenses';
+import { useExpenseList } from '../application/useExpenses';
 import { categoryLabel, monthExpensesTotal } from '../domain/expense';
 
-/** Gastos: total del mes y lista; tocar un gasto permite borrarlo. */
+/** Gastos: total del mes y lista; tocar un gasto abre su edición (y desde ahí, eliminarlo). */
 export function ExpenseListScreen() {
   const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useExpenseList();
-  const { remove } = useExpenseActions();
-  const [error, setError] = useState<string | null>(null);
 
-  // Al volver de cargar un gasto, la lista se actualiza sin parpadeo.
+  // Al volver de cargar, editar o eliminar un gasto, la lista se actualiza sin parpadeo.
   const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -44,19 +41,6 @@ export function ExpenseListScreen() {
   );
 
   const goToNew = () => router.push('/gastos/nueva');
-
-  async function onRemove(id: string, concepto: string) {
-    const confirmed = await confirmDestructive(
-      'Borrar gasto',
-      `Se va a borrar «${concepto}». Esto no se puede deshacer.`,
-      'Borrar',
-    );
-    if (!confirmed) return;
-    setError(null);
-    const result = await remove(id);
-    if (result.ok) refresh();
-    else setError(result.message);
-  }
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -106,11 +90,6 @@ export function ExpenseListScreen() {
                   {formatArs(monthExpensesTotal(state.data, todayIso()))}
                 </AppText>
               </AppCard>
-              {error ? (
-                <AppText variant="body" color="error" accessibilityLiveRegion="polite">
-                  {error}
-                </AppText>
-              ) : null}
             </View>
           }
           renderItem={({ item }) => (
@@ -118,7 +97,7 @@ export function ExpenseListScreen() {
               title={item.concepto}
               supporting={`${formatDateAr(item.fecha)} · ${categoryLabel(item.categoria)}`}
               trailing={formatArs(item.montoCentavos)}
-              onPress={() => void onRemove(item.id, item.concepto)}
+              onPress={() => router.push(`/gastos/${item.id}`)}
             />
           )}
         />

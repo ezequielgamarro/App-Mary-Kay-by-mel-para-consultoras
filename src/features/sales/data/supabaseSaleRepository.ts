@@ -11,6 +11,7 @@ import {
   toRegisterSaleArgs,
   toSale,
   toSaleItem,
+  toUpdateSaleArgs,
   type PaymentRow,
   type SaleItemRow,
   type ProfitRow,
@@ -134,6 +135,18 @@ export const supabaseSaleRepository: SaleRepository = {
 
   async cancel(saleId) {
     const { error } = await supabase.from('sales').update({ estado: 'anulada' }).eq('id', saleId);
+    if (error) return fail(error);
+    return { ok: true, data: null };
+  },
+
+  async update(saleId, input) {
+    const { error } = await supabase.rpc('update_sale', toUpdateSaleArgs(saleId, input));
+    if (error) return fail(error);
+    return { ok: true, data: null };
+  },
+
+  async remove(saleId) {
+    const { error } = await supabase.rpc('delete_sale', { p_sale_id: saleId });
     if (error) return fail(error);
     return { ok: true, data: null };
   },

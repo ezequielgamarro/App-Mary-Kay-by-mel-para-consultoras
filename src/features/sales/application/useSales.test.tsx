@@ -1,11 +1,17 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 
+import type { Product } from '@/features/products/domain/product';
+import type { ProductRepository } from '@/features/products/domain/productRepository';
+
 import { EMPTY_DRAFT, type Sale, type SaleDetail, type SaleDraft } from '../domain/sale';
 import type { SaleRepository } from '../domain/saleRepository';
-import { useSale, useSaleActions, useSaleList } from './useSales';
+import { useSale, useSaleActions, useSaleEdit, useSaleList } from './useSales';
 
 // Evita cargar el cliente real de Supabase (exige variables de entorno) en los tests.
 jest.mock('../data/supabaseSaleRepository', () => ({ supabaseSaleRepository: {} }));
+jest.mock('@/features/products/data/supabaseProductRepository', () => ({
+  supabaseProductRepository: {},
+}));
 
 const venta: Sale = {
   id: 's1',
@@ -33,6 +39,8 @@ function fakeRepo(overrides: Partial<SaleRepository> = {}): SaleRepository {
     profitSince: jest.fn().mockResolvedValue({ ok: true, data: 0 }),
     soldUnitsSince: jest.fn().mockResolvedValue({ ok: true, data: {} }),
     cancel: jest.fn().mockResolvedValue({ ok: true, data: null }),
+    update: jest.fn().mockResolvedValue({ ok: true, data: null }),
+    remove: jest.fn().mockResolvedValue({ ok: true, data: null }),
     ...overrides,
   };
 }
@@ -157,5 +165,111 @@ describe('useSaleActions cobros y anulación', () => {
       ok: false,
       message: 'Una venta anulada no se puede modificar.',
     });
+  });
+});
+
+describe('useSaleEdit', () => {
+  const crema: Product = {
+    id: 'p1',
+    nombre: 'Crema',
+    codigo: null,
+    costoCentavos: 0,
+    precioCentavos: 600000,
+    stock: 3,
+    stockMinimo: 0,
+    imagenPath: null,
+    createdAt: '',
+    updatedAt: '',
+  };
+  const conProducto: SaleDetail = {
+    ...detalle,
+    items: [
+      {
+        id: 'i1',
+        productId: 'p1',
+        nombreProducto: 'Crema',
+        cantidad: 2,
+        precioCentavos: 600000,
+        costoCentavos: 0,
+      },
+    ],
+  };
+  const products = (list = [crema]) =>
+    ({
+      list: jest.fn().mockResolvedValue({ ok: true, data: list }),
+    }) as unknown as ProductRepository;
+
+  it('arma el borrador con el stock actual más lo ya vendido', async () => {
+    const repo = fakeRepo({ get: jest.fn().mockResolvedValue({ ok: true, data: conProducto }) });
+    const catalog = products();
+    const { result } = await renderHook(() => useSaleEdit('s1', repo, catalog));
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    const state = result.current.state;
+    if (state.status !== 'ready' || !state.data || !state.data.prepared.ok)
+      throw new Error('no listo');
+    expect(state.data.prepared.edit.draft.lines).toEqual([
+      { productId: 'p1', nombre: 'Crema', stock: 5, cantidad: '2', precio: '6000' },
+    ]);
+  });
+
+  it('devuelve null si la venta no existe y propaga errores', async () => {
+    const missing = fakeRepo({ get: jest.fn().mockResolvedValue({ ok: true, data: null }) });
+    const catalog = products();
+    const { result } = await renderHook(() => useSaleEdit('s1', missing, catalog));
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'ready', data: null }));
+
+    const failing = fakeRepo({
+      get: jest.fn().mockResolvedValue({ ok: false, message: 'sin señal' }),
+    });
+    const second = await renderHook(() => useSaleEdit('s1', failing, catalog));
+    await waitFor(() =>
+      expect(second.result.current.state).toEqual({ status: 'error', message: 'sin señal' }),
+    );
+  });
+});
+
+describe('useSaleActions: editar y eliminar', () => {
+  const context = { pagadoCentavos: 400000, originalVenceEl: null };
+
+  it('valida y manda la edición al repositorio', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useSaleActions(repo));
+    expect(await result.current.update('s1', draft, '01/11/2026', context, '2026-11-02')).toEqual({
+      ok: true,
+    });
+    expect(repo.update).toHaveBeenCalledWith('s1', {
+      clientId: 'c1',
+      vendidaEl: '2026-11-01',
+      venceEl: null,
+      notas: null,
+      items: [{ productId: 'p1', cantidad: 2, precioCentavos: 600000 }],
+    });
+  });
+
+  it('no llama al repositorio si el total queda por debajo de lo cobrado', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useSaleActions(repo));
+    const result1 = await result.current.update(
+      's1',
+      draft,
+      '01/11/2026',
+      { pagadoCentavos: 2000000, originalVenceEl: null },
+      '2026-11-02',
+    );
+    expect(result1).toMatchObject({ ok: false, field: 'lines' });
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('propaga el mensaje de la base al editar y elimina la venta', async () => {
+    const repo = fakeRepo({
+      update: jest.fn().mockResolvedValue({ ok: false, message: 'Stock insuficiente' }),
+    });
+    const { result } = await renderHook(() => useSaleActions(repo));
+    expect(await result.current.update('s1', draft, '01/11/2026', context, '2026-11-02')).toEqual({
+      ok: false,
+      message: 'Stock insuficiente',
+    });
+    expect(await result.current.remove('s1')).toEqual({ ok: true });
+    expect(repo.remove).toHaveBeenCalledWith('s1');
   });
 });

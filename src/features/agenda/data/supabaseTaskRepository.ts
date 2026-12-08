@@ -24,10 +24,31 @@ export const supabaseTaskRepository: TaskRepository = {
     return { ok: true, data: data.map(toTask) };
   },
 
+  async get(id) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select(TASK_COLUMNS)
+      .eq('id', id)
+      .maybeSingle<TaskRow>();
+    if (error) return fail(error);
+    return { ok: true, data: data ? toTask(data) : null };
+  },
+
   async create(input) {
     const { data, error } = await supabase
       .from('tasks')
       .insert(toWritableRow(input))
+      .select(TASK_COLUMNS)
+      .single<TaskRow>();
+    if (error) return fail(error);
+    return { ok: true, data: toTask(data) };
+  },
+
+  async update(id, input) {
+    const { data, error } = await supabase
+      .from('tasks')
+      .update(toWritableRow(input))
+      .eq('id', id)
       .select(TASK_COLUMNS)
       .single<TaskRow>();
     if (error) return fail(error);

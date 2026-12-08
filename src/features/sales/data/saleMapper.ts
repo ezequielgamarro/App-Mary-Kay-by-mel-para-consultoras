@@ -1,4 +1,5 @@
 import type { Payment, PaymentMedium, Sale, SaleInput, SaleItem } from '../domain/sale';
+import type { SaleUpdateInput } from '../domain/saleEdit';
 
 /** Fila de `public.sales` con el nombre de la clienta embebido. */
 export type SaleRow = {
@@ -92,6 +93,22 @@ export function toRegisterSaleArgs(input: SaleInput) {
     p_pagos: input.pagos.map((pago) => ({
       monto_centavos: pago.montoCentavos,
       medio: pago.medio,
+    })),
+  };
+}
+
+/** Parámetros de la función `update_sale` (los nombres son los de la base). */
+export function toUpdateSaleArgs(saleId: string, input: SaleUpdateInput) {
+  return {
+    p_sale_id: saleId,
+    p_client_id: input.clientId,
+    p_vendida_el: input.vendidaEl,
+    p_vence_el: input.venceEl,
+    p_notas: input.notas,
+    p_items: input.items.map((item) => ({
+      product_id: item.productId,
+      cantidad: item.cantidad,
+      precio_centavos: item.precioCentavos,
     })),
   };
 }

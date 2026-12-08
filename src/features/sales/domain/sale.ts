@@ -139,31 +139,44 @@ export function draftTotal(lines: DraftLine[]): number {
   return lines.reduce((sum, line) => sum + (lineSubtotal(line) ?? 0), 0);
 }
 
-export type DraftField = 'lines' | 'cliente' | 'pago' | 'venceEl' | 'notas';
+export type DraftField = 'lines' | 'cliente' | 'pago' | 'venceEl' | 'notas' | 'vendidaEl';
 
 export type BuildResult =
   | { ok: true; input: SaleInput; totalCentavos: number; saldoCentavos: number }
   | { ok: false; message: string; field: DraftField };
 
-/** Valida el borrador con las mismas reglas que la base y arma lo que se envía. */
-export function buildSaleInput(draft: SaleDraft, today: string): BuildResult {
-  const fail = (field: DraftField, message: string): BuildResult => ({ ok: false, field, message });
+export type LinesResult =
+  | { ok: true; items: SaleInput['items']; totalCentavos: number }
+  | { ok: false; message: string; field: 'lines' };
 
-  if (draft.lines.length === 0) return fail('lines', 'Agregá al menos un producto.');
+/** Valida los productos del borrador (cantidad dentro del stock y precio) y calcula el total. */
+export function buildSaleItems(lines: DraftLine[]): LinesResult {
+  const fail = (message: string): LinesResult => ({ ok: false, field: 'lines', message });
+  if (lines.length === 0) return fail('Agregá al menos un producto.');
 
   const items: SaleInput['items'] = [];
-  for (const line of draft.lines) {
+  for (const line of lines) {
     const cantidad = parseQuantity(line.cantidad, Math.min(line.stock, MAX_ITEM_QUANTITY));
     if (cantidad === null) {
-      return fail('lines', `«${line.nombre}»: ingresá una cantidad entre 1 y ${line.stock}.`);
+      return fail(`«${line.nombre}»: ingresá una cantidad entre 1 y ${line.stock}.`);
     }
     const precio = parseArs(line.precio);
     if (precio === null) {
-      return fail('lines', `«${line.nombre}»: ingresá un precio válido, por ejemplo 6.000.`);
+      return fail(`«${line.nombre}»: ingresá un precio válido, por ejemplo 6.000.`);
     }
     items.push({ productId: line.productId, cantidad, precioCentavos: precio });
   }
   const totalCentavos = items.reduce((sum, i) => sum + i.cantidad * i.precioCentavos, 0);
+  return { ok: true, items, totalCentavos };
+}
+
+/** Valida el borrador con las mismas reglas que la base y arma lo que se envía. */
+export function buildSaleInput(draft: SaleDraft, today: string): BuildResult {
+  const fail = (field: DraftField, message: string): BuildResult => ({ ok: false, field, message });
+
+  const lines = buildSaleItems(draft.lines);
+  if (!lines.ok) return lines;
+  const { items, totalCentavos } = lines;
 
   let pagado = 0;
   if (draft.pago.trim() !== '') {

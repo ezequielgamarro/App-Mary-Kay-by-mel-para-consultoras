@@ -5,11 +5,26 @@ import { todayIso } from '@/core/date/dates';
 
 import { supabaseExpenseRepository } from '../data/supabaseExpenseRepository';
 import { buildExpenseInput, type Expense, type ExpenseForm } from '../domain/expense';
-import type { ExpenseRepository } from '../domain/expenseRepository';
+import type { ExpenseRepository, RepoResult } from '../domain/expenseRepository';
 
 export function useExpenseList(repository: ExpenseRepository = supabaseExpenseRepository) {
   const load = useCallback(() => repository.list(), [repository]);
   return useLoad<Expense[]>(load, 'expenses');
+}
+
+/** Un gasto por id; sin id (gasto nuevo) devuelve «no hay gasto». */
+export function useExpense(
+  id: string | undefined,
+  repository: ExpenseRepository = supabaseExpenseRepository,
+) {
+  const load = useCallback(
+    () =>
+      id
+        ? repository.get(id)
+        : Promise.resolve<RepoResult<Expense | null>>({ ok: true, data: null }),
+    [id, repository],
+  );
+  return useLoad<Expense | null>(load, id ? `expense:${id}` : undefined);
 }
 
 export type SaveExpenseResult =
@@ -22,11 +37,14 @@ export function useExpenseActions(
   repository: ExpenseRepository = supabaseExpenseRepository,
   today: () => string = todayIso,
 ) {
-  const create = useCallback(
-    async (form: ExpenseForm): Promise<SaveExpenseResult> => {
+  /** Crea el gasto o, si se pasa `id`, lo actualiza. */
+  const save = useCallback(
+    async (form: ExpenseForm, id?: string): Promise<SaveExpenseResult> => {
       const built = buildExpenseInput(form, today());
       if (!built.ok) return { ok: false, message: built.message, field: built.field };
-      const result = await repository.create(built.input);
+      const result = id
+        ? await repository.update(id, built.input)
+        : await repository.create(built.input);
       return result.ok
         ? { ok: true, expense: result.data }
         : { ok: false, message: result.message };
@@ -42,5 +60,5 @@ export function useExpenseActions(
     [repository],
   );
 
-  return { create, remove };
+  return { save, remove };
 }

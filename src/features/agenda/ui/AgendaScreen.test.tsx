@@ -61,6 +61,7 @@ function setup(data: AgendaItem[] = items) {
   const refresh = jest.fn();
   const actions = {
     create: jest.fn(),
+    update: jest.fn(),
     complete: jest.fn().mockResolvedValue({ ok: true }),
     remove: jest.fn().mockResolvedValue({ ok: true }),
   };
@@ -105,6 +106,13 @@ describe('AgendaScreen', () => {
     await fireEvent.press(screen.getByText('Hecha'));
     await waitFor(() => expect(actions.complete).toHaveBeenCalledWith('t1'));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('abre la edición de una tarea', async () => {
+    setup();
+    await render(<AgendaScreen />);
+    await fireEvent.press(screen.getByText('Editar'));
+    expect(mockPush).toHaveBeenCalledWith('/agenda/t1');
   });
 
   it('borra una tarea solo si la usuaria confirma', async () => {

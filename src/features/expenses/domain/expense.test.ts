@@ -1,4 +1,10 @@
-import { buildExpenseInput, monthExpensesTotal, type Expense, type ExpenseForm } from './expense';
+import {
+  buildExpenseInput,
+  expenseToForm,
+  monthExpensesTotal,
+  type Expense,
+  type ExpenseForm,
+} from './expense';
 
 const TODAY = '2026-11-10';
 const valid: ExpenseForm = {
@@ -59,5 +65,39 @@ describe('monthExpensesTotal', () => {
       expense('2025-11-05', 999),
     ];
     expect(monthExpensesTotal(list, TODAY)).toBe(350);
+  });
+});
+
+describe('expenseToForm', () => {
+  it('arma el formulario vacío con la fecha de hoy', () => {
+    expect(expenseToForm(null, TODAY)).toEqual({
+      concepto: '',
+      monto: '',
+      fecha: '10/11/2026',
+      categoria: 'otros',
+    });
+  });
+
+  it('carga un gasto para editarlo y vuelve a validar igual', () => {
+    const form = expenseToForm(
+      {
+        id: 'e1',
+        fecha: '2026-11-08',
+        concepto: 'Nafta',
+        categoria: 'transporte',
+        montoCentavos: 250050,
+      },
+      TODAY,
+    );
+    expect(form).toEqual({
+      concepto: 'Nafta',
+      monto: '2500,50',
+      fecha: '08/11/2026',
+      categoria: 'transporte',
+    });
+    expect(buildExpenseInput(form, TODAY)).toMatchObject({
+      ok: true,
+      input: { montoCentavos: 250050 },
+    });
   });
 });

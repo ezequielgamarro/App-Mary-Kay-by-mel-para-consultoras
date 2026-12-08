@@ -1,8 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { confirmDestructive } from '@/core/ui/confirm';
-
-import { useExpenseActions, useExpenseList } from '../application/useExpenses';
+import { useExpenseList } from '../application/useExpenses';
 import { todayIso } from '@/core/date/dates';
 import type { Expense } from '../domain/expense';
 import { ExpenseListScreen } from './ExpenseListScreen';
@@ -13,15 +11,9 @@ jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
 }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
-jest.mock('@/core/ui/confirm', () => ({ confirmDestructive: jest.fn() }));
-jest.mock('../application/useExpenses', () => ({
-  useExpenseList: jest.fn(),
-  useExpenseActions: jest.fn(),
-}));
+jest.mock('../application/useExpenses', () => ({ useExpenseList: jest.fn() }));
 
 const mockedList = jest.mocked(useExpenseList);
-const mockedActions = jest.mocked(useExpenseActions);
-const mockedConfirm = jest.mocked(confirmDestructive);
 
 const nafta: Expense = {
   id: 'e1',
@@ -33,22 +25,16 @@ const nafta: Expense = {
 
 function setup(data: Expense[]) {
   const refresh = jest.fn();
-  const actions = {
-    create: jest.fn(),
-    remove: jest.fn().mockResolvedValue({ ok: true }),
-  };
   mockedList.mockReturnValue({
     state: { status: 'ready', data },
     retry: jest.fn(),
     refresh,
   });
-  mockedActions.mockReturnValue(actions);
-  return { refresh, actions };
+  return { refresh };
 }
 
 beforeEach(() => {
   mockPush.mockClear();
-  mockedConfirm.mockReset();
 });
 
 describe('ExpenseListScreen', () => {
@@ -69,25 +55,10 @@ describe('ExpenseListScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/gastos/nueva');
   });
 
-  it('borra un gasto solo si la usuaria confirma', async () => {
-    const { actions, refresh } = setup([nafta]);
-    mockedConfirm.mockResolvedValueOnce(false);
+  it('tocar un gasto abre su edición', async () => {
+    setup([nafta]);
     await render(<ExpenseListScreen />);
     await fireEvent.press(screen.getByText('Nafta'));
-    expect(actions.remove).not.toHaveBeenCalled();
-
-    mockedConfirm.mockResolvedValueOnce(true);
-    await fireEvent.press(screen.getByText('Nafta'));
-    await waitFor(() => expect(actions.remove).toHaveBeenCalledWith('e1'));
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
-  });
-
-  it('muestra el error si no se pudo borrar', async () => {
-    const { actions } = setup([nafta]);
-    actions.remove.mockResolvedValue({ ok: false, message: 'sin señal' });
-    mockedConfirm.mockResolvedValue(true);
-    await render(<ExpenseListScreen />);
-    await fireEvent.press(screen.getByText('Nafta'));
-    expect(await screen.findByText('sin señal')).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith('/gastos/e1');
   });
 });

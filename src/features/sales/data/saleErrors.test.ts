@@ -10,6 +10,18 @@ describe('saleErrorMessage', () => {
     ).toBe('Para dejar saldo pendiente elegí una clienta.');
   });
 
+  it('muestra los errores de editar una venta (BG007 y BG008)', () => {
+    expect(
+      saleErrorMessage({
+        code: 'BG007',
+        message: 'El total no puede quedar por debajo de lo ya cobrado. Borrá un cobro primero.',
+      }),
+    ).toBe('El total no puede quedar por debajo de lo ya cobrado. Borrá un cobro primero.');
+    expect(
+      saleErrorMessage({ code: 'BG008', message: 'La fecha de la venta no puede ser futura.' }),
+    ).toBe('La fecha de la venta no puede ser futura.');
+  });
+
   it('oculta los errores técnicos', () => {
     expect(saleErrorMessage({ code: '23514', message: 'new row violates check constraint' })).toBe(
       GENERIC_ERROR,

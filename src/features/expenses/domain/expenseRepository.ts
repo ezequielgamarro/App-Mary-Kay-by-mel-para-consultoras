@@ -8,6 +8,8 @@ export type { RepoResult };
 export interface ExpenseRepository {
   /** Gastos del más reciente al más antiguo (hasta 500). */
   list(): Promise<RepoResult<Expense[]>>;
+  get(id: string): Promise<RepoResult<Expense | null>>;
   create(input: ExpenseInput): Promise<RepoResult<Expense>>;
+  update(id: string, input: ExpenseInput): Promise<RepoResult<Expense>>;
   remove(id: string): Promise<RepoResult<null>>;
 }

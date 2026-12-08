@@ -1,6 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { addDays, formatDateAr, todayIso } from '@/core/date/dates';
@@ -17,7 +24,7 @@ import {
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
-import { useSaleActions } from '../application/useSales';
+import { useSaleActions, useSaleEdit } from '../application/useSales';
 import {
   addProductToDraft,
   draftTotal,
@@ -25,6 +32,7 @@ import {
   type DraftField,
   type SaleDraft,
 } from '../domain/sale';
+import type { SaleEditContext } from '../domain/saleEdit';
 import { ClientPicker } from './ClientPicker';
 import { PaymentMediumPicker } from './PaymentMediumPicker';
 import { ProductPicker } from './ProductPicker';
@@ -32,13 +40,97 @@ import { SaleLineEditor } from './SaleLineEditor';
 
 const DUE_SHORTCUTS = [7, 15, 30];
 
-/** Registrar una venta: productos, clienta opcional, pago inicial y vencimiento del saldo. */
-export function SaleFormScreen() {
+/** Datos de la venta que se está editando (sin esto, el formulario registra una venta nueva). */
+type EditMode = {
+  saleId: string;
+  /** Fecha de la venta como DD/MM/AAAA. */
+  vendidaEl: string;
+  /** Unidades que la venta ya tenía: vuelven al stock al guardar. */
+  soldUnits: Record<string, number>;
+  context: SaleEditContext;
+};
+
+/**
+ * Registrar una venta: productos, clienta opcional, pago inicial y vencimiento del saldo.
+ * Con `saleId` edita una venta activa (los cobros se manejan desde el detalle).
+ */
+export function SaleFormScreen({ saleId }: { saleId?: string } = {}) {
   const goBack = useGoBack('/ventas');
   const { colors } = useTheme();
+
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+      <AppTopBar title={saleId ? 'Editar venta' : 'Registrar venta'} onBack={goBack} />
+      {saleId ? <EditLoader saleId={saleId} /> : <FormBody initial={EMPTY_DRAFT} />}
+    </SafeAreaView>
+  );
+}
+
+function EditLoader({ saleId }: { saleId: string }) {
+  const { colors } = useTheme();
   const router = useRouter();
-  const { register } = useSaleActions();
-  const [draft, setDraft] = useState<SaleDraft>(EMPTY_DRAFT);
+  const { state, retry } = useSaleEdit(saleId);
+
+  if (state.status === 'loading') {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Cargando" />
+      </View>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <View style={styles.center}>
+        <AppText variant="body" color="error" accessibilityLiveRegion="polite">
+          {state.message}
+        </AppText>
+        <AppButton label="Reintentar" variant="tonal" onPress={retry} />
+        <AppButton label="Volver" variant="text" onPress={() => router.back()} />
+      </View>
+    );
+  }
+  if (state.data === null) {
+    return (
+      <View style={styles.center}>
+        <AppText variant="title">No encontramos esta venta</AppText>
+        <AppButton label="Volver" variant="tonal" onPress={() => router.back()} />
+      </View>
+    );
+  }
+  const { sale, prepared } = state.data;
+  if (!prepared.ok) {
+    return (
+      <View style={styles.center}>
+        <AppText variant="body" accessibilityLiveRegion="polite">
+          {prepared.message}
+        </AppText>
+        <AppButton label="Volver" variant="tonal" onPress={() => router.back()} />
+      </View>
+    );
+  }
+  return (
+    <FormBody
+      initial={prepared.edit.draft}
+      edit={{
+        saleId: sale.id,
+        vendidaEl: prepared.edit.vendidaEl,
+        soldUnits: prepared.edit.soldUnits,
+        context: { pagadoCentavos: sale.pagadoCentavos, originalVenceEl: sale.venceEl },
+      }}
+    />
+  );
+}
+
+function saveLabel(editing: boolean, busy: boolean): string {
+  if (editing) return busy ? 'Guardando…' : 'Guardar cambios';
+  return busy ? 'Registrando…' : 'Registrar venta';
+}
+
+function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
+  const router = useRouter();
+  const { register, update } = useSaleActions();
+  const [draft, setDraft] = useState<SaleDraft>(initial);
+  const [vendidaEl, setVendidaEl] = useState(edit?.vendidaEl ?? '');
   const [error, setError] = useState<{ field?: DraftField; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,13 +139,24 @@ export function SaleFormScreen() {
   const errorFor = (field: DraftField) => (error?.field === field ? error.message : null);
 
   const total = draftTotal(draft.lines);
-  const paid = draft.pago.trim() === '' ? 0 : (parseArs(draft.pago) ?? 0);
+  const typedPayment = draft.pago.trim() === '' ? 0 : (parseArs(draft.pago) ?? 0);
+  const paid = edit ? edit.context.pagadoCentavos : typedPayment;
   const balance = Math.max(total - paid, 0);
 
   async function onSave() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    if (edit) {
+      const result = await update(edit.saleId, draft, vendidaEl, edit.context);
+      if (result.ok) {
+        router.back();
+        return;
+      }
+      setError({ field: result.field, message: result.message });
+      setBusy(false);
+      return;
+    }
     const result = await register(draft);
     if (result.ok) {
       router.replace(`/ventas/${result.saleId}`);
@@ -68,141 +171,166 @@ export function SaleFormScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Registrar venta" onBack={goBack} />
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <ClientPicker
-            selectedId={draft.clientId}
-            error={errorFor('cliente')}
-            disabled={busy}
-            onSelect={(clientId) => set('clientId', clientId)}
-          />
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ClientPicker
+          selectedId={draft.clientId}
+          error={errorFor('cliente')}
+          disabled={busy}
+          onSelect={(clientId) => set('clientId', clientId)}
+        />
 
-          <ProductPicker
-            disabled={busy}
-            onPick={(product) => set('lines', addProductToDraft(draft.lines, product))}
-          />
-
-          {draft.lines.map((line) => (
-            <SaleLineEditor
-              key={line.productId}
-              line={line}
-              disabled={busy}
-              onChange={(next) =>
-                set(
-                  'lines',
-                  draft.lines.map((l) => (l.productId === next.productId ? next : l)),
-                )
-              }
-              onRemove={() =>
-                set(
-                  'lines',
-                  draft.lines.filter((l) => l.productId !== line.productId),
-                )
-              }
-            />
-          ))}
-          {errorFor('lines') ? (
-            <AppText variant="label" color="error" accessibilityLiveRegion="polite">
-              {errorFor('lines')}
-            </AppText>
-          ) : null}
-
-          <AppCard tone="primary" style={styles.summary}>
-            <AppText variant="label" color="onPrimaryContainer">
-              Total de la venta
-            </AppText>
-            <AppText
-              variant="numeric"
-              color="onPrimaryContainer"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {formatArs(total)}
-            </AppText>
-          </AppCard>
-
+        {edit ? (
           <AppTextField
-            label="Pagó ahora ($)"
-            value={draft.pago}
-            onChangeText={(pago) => set('pago', pago)}
-            keyboardType="decimal-pad"
-            placeholder="Dejalo vacío si todavía no pagó"
+            label="Fecha de la venta"
+            value={vendidaEl}
+            onChangeText={setVendidaEl}
+            placeholder="DD/MM/AAAA"
+            keyboardType="numbers-and-punctuation"
+            maxLength={10}
             editable={!busy}
-            error={errorFor('pago')}
+            error={errorFor('vendidaEl')}
           />
-          {total > 0 ? (
-            <AppButton
-              label="Pagó todo"
-              variant="tonal"
-              onPress={() => set('pago', centsToInput(total))}
-              disabled={busy}
-            />
-          ) : null}
-          <PaymentMediumPicker
-            value={draft.medio}
-            onChange={(medio) => set('medio', medio)}
-            disabled={busy}
-          />
+        ) : null}
 
-          {total > 0 && balance > 0 ? (
-            <View style={styles.due}>
-              <AppText variant="bodyStrong" color="error">
-                Saldo pendiente: {formatArs(balance)}
-              </AppText>
-              <AppTextField
-                label="Vence el (opcional)"
-                value={draft.venceEl}
-                onChangeText={(venceEl) => set('venceEl', venceEl)}
-                placeholder="DD/MM/AAAA"
-                keyboardType="numbers-and-punctuation"
-                maxLength={10}
-                editable={!busy}
-                error={errorFor('venceEl')}
+        <ProductPicker
+          disabled={busy}
+          onPick={(product) =>
+            set(
+              'lines',
+              addProductToDraft(draft.lines, {
+                ...product,
+                // Al editar, lo que ya vendió esta venta vuelve al stock: se puede volver a usar.
+                stock: product.stock + (edit?.soldUnits[product.id] ?? 0),
+              }),
+            )
+          }
+        />
+
+        {draft.lines.map((line) => (
+          <SaleLineEditor
+            key={line.productId}
+            line={line}
+            disabled={busy}
+            onChange={(next) =>
+              set(
+                'lines',
+                draft.lines.map((l) => (l.productId === next.productId ? next : l)),
+              )
+            }
+            onRemove={() =>
+              set(
+                'lines',
+                draft.lines.filter((l) => l.productId !== line.productId),
+              )
+            }
+          />
+        ))}
+        {errorFor('lines') ? (
+          <AppText variant="label" color="error" accessibilityLiveRegion="polite">
+            {errorFor('lines')}
+          </AppText>
+        ) : null}
+
+        <AppCard tone="primary" style={styles.summary}>
+          <AppText variant="label" color="onPrimaryContainer">
+            Total de la venta
+          </AppText>
+          <AppText
+            variant="numeric"
+            color="onPrimaryContainer"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatArs(total)}
+          </AppText>
+          {edit ? (
+            <AppText variant="body" color="onPrimaryContainer">
+              Ya cobrado: {formatArs(edit.context.pagadoCentavos)}. Los cobros se cambian desde el
+              detalle de la venta.
+            </AppText>
+          ) : null}
+        </AppCard>
+
+        {edit ? null : (
+          <>
+            <AppTextField
+              label="Pagó ahora ($)"
+              value={draft.pago}
+              onChangeText={(pago) => set('pago', pago)}
+              keyboardType="decimal-pad"
+              placeholder="Dejalo vacío si todavía no pagó"
+              editable={!busy}
+              error={errorFor('pago')}
+            />
+            {total > 0 ? (
+              <AppButton
+                label="Pagó todo"
+                variant="tonal"
+                onPress={() => set('pago', centsToInput(total))}
+                disabled={busy}
               />
-              <View style={styles.shortcuts}>
-                {DUE_SHORTCUTS.map((days) => (
-                  <AppButton
-                    key={days}
-                    label={`En ${days} días`}
-                    variant="outlined"
-                    onPress={() => applyDueShortcut(days)}
-                    disabled={busy}
-                  />
-                ))}
-              </View>
-            </View>
-          ) : null}
+            ) : null}
+            <PaymentMediumPicker
+              value={draft.medio}
+              onChange={(medio) => set('medio', medio)}
+              disabled={busy}
+            />
+          </>
+        )}
 
-          <AppTextField
-            label="Notas (opcional)"
-            value={draft.notas}
-            onChangeText={(notas) => set('notas', notas)}
-            multiline
-            maxLength={2000}
-            editable={!busy}
-            error={errorFor('notas')}
-          />
-
-          {error && !error.field ? (
-            <AppText variant="body" color="error" accessibilityLiveRegion="polite">
-              {error.message}
+        {total > 0 && balance > 0 ? (
+          <View style={styles.due}>
+            <AppText variant="bodyStrong" color="error">
+              Saldo pendiente: {formatArs(balance)}
             </AppText>
-          ) : null}
+            <AppTextField
+              label="Vence el (opcional)"
+              value={draft.venceEl}
+              onChangeText={(venceEl) => set('venceEl', venceEl)}
+              placeholder="DD/MM/AAAA"
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+              editable={!busy}
+              error={errorFor('venceEl')}
+            />
+            <View style={styles.shortcuts}>
+              {DUE_SHORTCUTS.map((days) => (
+                <AppButton
+                  key={days}
+                  label={`En ${days} días`}
+                  variant="outlined"
+                  onPress={() => applyDueShortcut(days)}
+                  disabled={busy}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
 
-          <AppButton
-            label={busy ? 'Registrando…' : 'Registrar venta'}
-            onPress={onSave}
-            disabled={busy}
-          />
-          <AppButton label="Cancelar" variant="text" onPress={() => router.back()} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <AppTextField
+          label="Notas (opcional)"
+          value={draft.notas}
+          onChangeText={(notas) => set('notas', notas)}
+          multiline
+          maxLength={2000}
+          editable={!busy}
+          error={errorFor('notas')}
+        />
+
+        {error && !error.field ? (
+          <AppText variant="body" color="error" accessibilityLiveRegion="polite">
+            {error.message}
+          </AppText>
+        ) : null}
+
+        <AppButton label={saveLabel(Boolean(edit), busy)} onPress={onSave} disabled={busy} />
+        <AppButton label="Cancelar" variant="text" onPress={() => router.back()} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -212,4 +340,11 @@ const styles = StyleSheet.create({
   summary: { gap: spacing.xs },
   due: { gap: spacing.sm },
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
 });

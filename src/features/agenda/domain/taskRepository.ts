@@ -8,7 +8,9 @@ export type { RepoResult };
 export interface TaskRepository {
   /** Tareas pendientes (las hechas no se listan). */
   listPending(): Promise<RepoResult<Task[]>>;
+  get(id: string): Promise<RepoResult<Task | null>>;
   create(input: TaskInput): Promise<RepoResult<Task>>;
+  update(id: string, input: TaskInput): Promise<RepoResult<Task>>;
   setDone(id: string, hecha: boolean): Promise<RepoResult<null>>;
   remove(id: string): Promise<RepoResult<null>>;
 }

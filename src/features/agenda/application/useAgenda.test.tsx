@@ -21,7 +21,9 @@ const tarea: Task = { id: 't1', titulo: 'Llamar a Ana', fecha: '2026-11-11', hec
 function fakeTasks(overrides: Partial<TaskRepository> = {}): TaskRepository {
   return {
     listPending: jest.fn().mockResolvedValue({ ok: true, data: [tarea] }),
+    get: jest.fn().mockResolvedValue({ ok: true, data: tarea }),
     create: jest.fn().mockResolvedValue({ ok: true, data: tarea }),
+    update: jest.fn().mockResolvedValue({ ok: true, data: tarea }),
     setDone: jest.fn().mockResolvedValue({ ok: true, data: null }),
     remove: jest.fn().mockResolvedValue({ ok: true, data: null }),
     ...overrides,
@@ -95,6 +97,24 @@ describe('useTaskActions', () => {
       field: 'fecha',
     });
     expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('edita la tarea conservando su fecha aunque ya haya pasado', async () => {
+    const repo = fakeTasks();
+    const { result } = await renderHook(() => useTaskActions(repo, today));
+    expect(
+      await result.current.update('t1', { titulo: ' Llamar ', fecha: '01/11/2026' }, '2026-11-01'),
+    ).toEqual({ ok: true, task: tarea });
+    expect(repo.update).toHaveBeenCalledWith('t1', { titulo: 'Llamar', fecha: '2026-11-01' });
+  });
+
+  it('no edita con una fecha pasada nueva', async () => {
+    const repo = fakeTasks();
+    const { result } = await renderHook(() => useTaskActions(repo, today));
+    expect(
+      await result.current.update('t1', { titulo: 'a', fecha: '01/01/2020' }, '2026-11-01'),
+    ).toMatchObject({ ok: false, field: 'fecha' });
+    expect(repo.update).not.toHaveBeenCalled();
   });
 
   it('marca como hecha y borra', async () => {

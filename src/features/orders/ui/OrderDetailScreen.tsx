@@ -23,7 +23,10 @@ import { DiscountPicker } from './DiscountPicker';
 import type { DiscountPct } from '../domain/discount';
 import { orderSummaryText, recordMessage, type OrderRecordDetail } from '../domain/orderRecord';
 
-/** Detalle de un pedido guardado: renglones, totales y, si está pendiente, recibirlo o cancelarlo. */
+/**
+ * Detalle de un pedido guardado: renglones, totales, edición de puntos, fecha y descuento,
+ * recibirlo o cancelarlo si está pendiente, y eliminarlo.
+ */
 export function OrderDetailScreen({ id }: { id: string | undefined }) {
   const goBack = useGoBack('/pedidos');
   const { colors } = useTheme();
@@ -63,8 +66,16 @@ export function OrderDetailScreen({ id }: { id: string | undefined }) {
   );
 }
 
+function deleteMessage(order: OrderRecordDetail): string {
+  if (order.estado === 'recibido' && order.items.length > 0) {
+    return 'Se borra el pedido del historial y se descuentan del stock las unidades que sumó al recibirlo (sin bajar de 0). Esta acción no se puede deshacer.';
+  }
+  return 'Se borra el pedido del historial. El stock no cambia. Esta acción no se puede deshacer.';
+}
+
 function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged: () => void }) {
-  const { receive, cancel, savePoints } = useOrderActions();
+  const router = useRouter();
+  const { receive, cancel, savePoints, remove } = useOrderActions();
   const [error, setError] = useState<string | null>(null);
   const [puntos, setPuntos] = useState(order.puntos === null ? '' : String(order.puntos));
   const [fecha, setFecha] = useState(formatDateAr(order.pedidoEl));
@@ -117,6 +128,21 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
     if (confirmed) await run(() => cancel(order.id));
   }
 
+  async function onDelete() {
+    if (busy) return;
+    const confirmed = await confirmDestructive('Eliminar pedido', deleteMessage(order), 'Eliminar');
+    if (!confirmed) return;
+    setBusy(true);
+    setError(null);
+    const result = await remove(order.id);
+    if (result.ok) {
+      router.back();
+      return;
+    }
+    setError(result.message);
+    setBusy(false);
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {hasItems ? (
@@ -146,7 +172,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
         </AppText>
       ) : null}
 
-      <AppText variant="title">Puntos y descuento</AppText>
+      <AppText variant="title">Editar pedido</AppText>
       <AppTextField
         label="Puntos de este pedido"
         value={puntos}
@@ -219,6 +245,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
           onPress={() => void Share.share({ message: recordMessage(order) })}
         />
       ) : null}
+      <AppButton label="Eliminar pedido" variant="outlined" onPress={onDelete} disabled={busy} />
     </ScrollView>
   );
 }

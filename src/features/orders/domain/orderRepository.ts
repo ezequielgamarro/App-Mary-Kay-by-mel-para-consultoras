@@ -24,4 +24,6 @@ export interface OrderRepository {
   setPoints(id: string, input: OrderPointsUpdate): Promise<RepoResult<null>>;
   /** Cancela un pedido pendiente (no toca el stock). */
   cancel(id: string): Promise<RepoResult<null>>;
+  /** Borra el pedido; si estaba recibido, descuenta del stock lo que había sumado (sin bajar de 0). */
+  remove(id: string): Promise<RepoResult<null>>;
 }

@@ -87,4 +87,10 @@ export const supabaseOrderRepository: OrderRepository = {
     if (error) return fail(error);
     return { ok: true, data: null };
   },
+
+  async remove(id) {
+    const { error } = await supabase.rpc('delete_order', { p_order_id: id });
+    if (error) return fail(error);
+    return { ok: true, data: null };
+  },
 };

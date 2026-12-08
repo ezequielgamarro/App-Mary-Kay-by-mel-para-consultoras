@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -39,12 +39,24 @@ import { PaymentMediumPicker } from './PaymentMediumPicker';
 
 type Props = { saleId: string };
 
-/** Detalle de una venta: productos, cobros, saldo, nuevo cobro y anulación. */
+/** Detalle de una venta: productos, cobros, saldo, nuevo cobro, edición, anulación y borrado. */
 export function SaleDetailScreen({ saleId }: Props) {
   const goBack = useGoBack('/ventas');
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useSale(saleId);
+
+  // Al volver de editar la venta, el detalle se actualiza sin parpadeo.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refresh();
+    }, [refresh]),
+  );
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -85,7 +97,7 @@ export function SaleDetailScreen({ saleId }: Props) {
 
 function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => void }) {
   const router = useRouter();
-  const { addPayment, removePayment, cancel } = useSaleActions();
+  const { addPayment, removePayment, cancel, remove } = useSaleActions();
   const [amount, setAmount] = useState('');
   const [medium, setMedium] = useState<PaymentMedium>('efectivo');
   const [error, setError] = useState<string | null>(null);
@@ -139,6 +151,27 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
     setBusy(false);
     if (result.ok) onChanged();
     else setError(result.message);
+  }
+
+  async function onDelete() {
+    if (busy) return;
+    const confirmed = await confirmDestructive(
+      'Eliminar venta',
+      active
+        ? 'Se borra la venta con sus cobros y el stock de sus productos vuelve al catálogo. Esta acción no se puede deshacer.'
+        : 'Se borra la venta anulada con sus cobros. El stock ya se había devuelto al anularla. Esta acción no se puede deshacer.',
+      'Eliminar',
+    );
+    if (!confirmed) return;
+    setBusy(true);
+    setError(null);
+    const result = await remove(sale.id);
+    if (result.ok) {
+      router.back();
+      return;
+    }
+    setBusy(false);
+    setError(result.message);
   }
 
   return (
@@ -251,12 +284,26 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
 
         {active ? (
           <AppButton
+            label="Editar venta"
+            variant="tonal"
+            onPress={() => router.push(`/ventas/${sale.id}/editar`)}
+            disabled={busy}
+          />
+        ) : null}
+        {active ? (
+          <AppButton
             label="Anular venta"
             variant="outlined"
             onPress={() => void onCancel()}
             disabled={busy}
           />
         ) : null}
+        <AppButton
+          label="Eliminar venta"
+          variant="outlined"
+          onPress={() => void onDelete()}
+          disabled={busy}
+        />
         <AppButton label="Volver" variant="text" onPress={() => router.back()} />
       </ScrollView>
     </KeyboardAvoidingView>

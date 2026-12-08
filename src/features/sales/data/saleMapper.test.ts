@@ -1,4 +1,11 @@
-import { toPayment, toRegisterSaleArgs, toSale, toSaleItem, type SaleRow } from './saleMapper';
+import {
+  toPayment,
+  toRegisterSaleArgs,
+  toSale,
+  toSaleItem,
+  toUpdateSaleArgs,
+  type SaleRow,
+} from './saleMapper';
 
 const row: SaleRow = {
   id: 's1',
@@ -88,6 +95,25 @@ describe('saleMapper', () => {
       p_notas: null,
       p_items: [{ product_id: 'p1', cantidad: 2, precio_centavos: 600000 }],
       p_pagos: [{ monto_centavos: 400000, medio: 'efectivo' }],
+    });
+  });
+
+  it('arma los parámetros de update_sale con los nombres de la base', () => {
+    expect(
+      toUpdateSaleArgs('s1', {
+        clientId: null,
+        vendidaEl: '2026-11-01',
+        venceEl: null,
+        notas: 'x',
+        items: [{ productId: 'p1', cantidad: 1, precioCentavos: 500 }],
+      }),
+    ).toEqual({
+      p_sale_id: 's1',
+      p_client_id: null,
+      p_vendida_el: '2026-11-01',
+      p_vence_el: null,
+      p_notas: 'x',
+      p_items: [{ product_id: 'p1', cantidad: 1, precio_centavos: 500 }],
     });
   });
 });

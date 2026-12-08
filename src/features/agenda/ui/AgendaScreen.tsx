@@ -39,7 +39,7 @@ export function AgendaScreen() {
   const [error, setError] = useState<{ key: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Al volver de crear una tarea, la agenda se actualiza sin parpadeo.
+  // Al volver de crear o editar una tarea, la agenda se actualiza sin parpadeo.
   const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -54,6 +54,7 @@ export function AgendaScreen() {
   function open(item: AgendaItem) {
     if (item.kind === 'cobro') router.push(`/ventas/${item.refId}`);
     else if (item.kind === 'cumple') router.push(`/clientas/${item.refId}`);
+    else router.push(`/agenda/${item.refId}`);
   }
 
   async function onComplete(item: AgendaItem) {
@@ -132,8 +133,7 @@ export function AgendaScreen() {
                 <AppCard key={item.key} tone="tonal" style={styles.card}>
                   <Pressable
                     onPress={() => open(item)}
-                    disabled={item.kind === 'tarea'}
-                    accessibilityRole={item.kind === 'tarea' ? undefined : 'button'}
+                    accessibilityRole="button"
                     accessibilityLabel={`${KIND_LABEL[item.kind]}: ${item.titulo}, ${item.detalle}`}
                     style={styles.cardBody}
                   >
@@ -171,6 +171,13 @@ export function AgendaScreen() {
                         label="Hecha"
                         variant="tonal"
                         onPress={() => void onComplete(item)}
+                        disabled={busy}
+                      />
+                      <AppButton
+                        label="Editar"
+                        variant="text"
+                        accessibilityLabel={`Editar: ${item.titulo}`}
+                        onPress={() => open(item)}
                         disabled={busy}
                       />
                       <AppButton

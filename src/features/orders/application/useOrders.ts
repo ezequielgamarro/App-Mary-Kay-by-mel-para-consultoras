@@ -103,5 +103,13 @@ export function useOrderActions(repository: OrderRepository = supabaseOrderRepos
     [repository],
   );
 
-  return { save, saveQuick, savePoints, receive, cancel };
+  const remove = useCallback(
+    async (id: string): Promise<ActionResult> => {
+      const result = await repository.remove(id);
+      return result.ok ? { ok: true } : result;
+    },
+    [repository],
+  );
+
+  return { save, saveQuick, savePoints, receive, cancel, remove };
 }

@@ -1,7 +1,10 @@
 export const GENERIC_ERROR = 'No pudimos completar la acción. Revisá tu conexión y probá de nuevo.';
 
-/** Códigos propios de las reglas de la base (ver la migración de ventas): BG001 a BG006. */
-const BUSINESS_CODE = /^BG00[1-6]$/;
+/**
+ * Códigos propios de las reglas de la base: BG001 a BG006 (migración de ventas), BG007 total
+ * editado por debajo de lo cobrado y BG008 fecha de la venta inválida (borrar y editar ventas).
+ */
+const BUSINESS_CODE = /^BG00[1-8]$/;
 
 /**
  * Mensaje para la usuaria a partir de un error de Supabase. Las reglas de negocio

@@ -1,5 +1,5 @@
-import { parseDateAr } from '@/core/date/dates';
-import { MAX_CENTS, parseArs } from '@/core/money/parseArs';
+import { formatDateAr, parseDateAr } from '@/core/date/dates';
+import { centsToInput, MAX_CENTS, parseArs } from '@/core/money/parseArs';
 
 export type ExpenseCategory = 'mercaderia' | 'transporte' | 'publicidad' | 'otros';
 
@@ -34,6 +34,17 @@ export type ExpenseForm = {
 };
 
 export const MAX_EXPENSE_CONCEPT = 200;
+
+/** Formulario vacío para un gasto nuevo (fecha de hoy) o cargado con un gasto para editarlo. */
+export function expenseToForm(expense: Expense | null, today: string): ExpenseForm {
+  if (!expense) return { concepto: '', monto: '', fecha: formatDateAr(today), categoria: 'otros' };
+  return {
+    concepto: expense.concepto,
+    monto: centsToInput(expense.montoCentavos),
+    fecha: formatDateAr(expense.fecha),
+    categoria: expense.categoria,
+  };
+}
 
 export type ExpenseBuildResult =
   { ok: true; input: ExpenseInput } | { ok: false; field: keyof ExpenseForm; message: string };

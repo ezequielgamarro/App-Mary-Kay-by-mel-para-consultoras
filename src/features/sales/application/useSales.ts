@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 
 import { useLoad } from '@/core/data/useLoad';
 import { todayIso } from '@/core/date/dates';
+import { supabaseProductRepository } from '@/features/products/data/supabaseProductRepository';
+import type { ProductRepository } from '@/features/products/domain/productRepository';
 
 import { supabaseSaleRepository } from '../data/supabaseSaleRepository';
 import {
@@ -13,6 +15,12 @@ import {
   type SaleDetail,
   type SaleDraft,
 } from '../domain/sale';
+import {
+  buildSaleUpdateInput,
+  draftFromSale,
+  type SaleEditContext,
+  type SaleEditPrepareResult,
+} from '../domain/saleEdit';
 import type { RepoResult, SaleRepository } from '../domain/saleRepository';
 
 export function useSaleList(repository: SaleRepository = supabaseSaleRepository) {
@@ -34,10 +42,33 @@ export function useSale(
   return useLoad<SaleDetail | null>(load, id ? `sale:${id}` : undefined);
 }
 
+export type SaleEditData = { sale: SaleDetail; prepared: SaleEditPrepareResult };
+
+/**
+ * Venta a editar y su borrador: carga la venta y el stock actual del catálogo (el tope de cada
+ * renglón es ese stock más lo que ya vendió la venta). Sin caché: se edita sobre datos frescos.
+ */
+export function useSaleEdit(
+  id: string,
+  repository: SaleRepository = supabaseSaleRepository,
+  products: ProductRepository = supabaseProductRepository,
+) {
+  const load = useCallback(async (): Promise<RepoResult<SaleEditData | null>> => {
+    const [sale, catalog] = await Promise.all([repository.get(id), products.list()]);
+    if (!sale.ok) return sale;
+    if (!catalog.ok) return catalog;
+    if (sale.data === null) return { ok: true, data: null };
+    const stockById = Object.fromEntries(catalog.data.map((p) => [p.id, p.stock]));
+    return { ok: true, data: { sale: sale.data, prepared: draftFromSale(sale.data, stockById) } };
+  }, [id, repository, products]);
+  return useLoad<SaleEditData | null>(load);
+}
+
 export type RegisterResult =
   { ok: true; saleId: string } | { ok: false; message: string; field?: DraftField };
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
+export type SaveResult = { ok: true } | { ok: false; message: string; field?: DraftField };
 
 /** Casos de uso de escritura: validan con las reglas del dominio y delegan en el repositorio. */
 export function useSaleActions(repository: SaleRepository = supabaseSaleRepository) {
@@ -82,5 +113,29 @@ export function useSaleActions(repository: SaleRepository = supabaseSaleReposito
     [repository],
   );
 
-  return { register, addPayment, removePayment, cancel };
+  const update = useCallback(
+    async (
+      saleId: string,
+      draft: SaleDraft,
+      vendidaEl: string,
+      context: SaleEditContext,
+      today: string = todayIso(),
+    ): Promise<SaveResult> => {
+      const built = buildSaleUpdateInput(draft, vendidaEl, context, today);
+      if (!built.ok) return { ok: false, message: built.message, field: built.field };
+      const result = await repository.update(saleId, built.input);
+      return result.ok ? { ok: true } : { ok: false, message: result.message };
+    },
+    [repository],
+  );
+
+  const remove = useCallback(
+    async (saleId: string): Promise<ActionResult> => {
+      const result = await repository.remove(saleId);
+      return result.ok ? { ok: true } : { ok: false, message: result.message };
+    },
+    [repository],
+  );
+
+  return { register, addPayment, removePayment, cancel, update, remove };
 }

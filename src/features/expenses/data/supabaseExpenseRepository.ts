@@ -25,10 +25,31 @@ export const supabaseExpenseRepository: ExpenseRepository = {
     return { ok: true, data: data.map(toExpense) };
   },
 
+  async get(id) {
+    const { data, error } = await supabase
+      .from('expenses')
+      .select(EXPENSE_COLUMNS)
+      .eq('id', id)
+      .maybeSingle<ExpenseRow>();
+    if (error) return fail(error);
+    return { ok: true, data: data ? toExpense(data) : null };
+  },
+
   async create(input) {
     const { data, error } = await supabase
       .from('expenses')
       .insert(toWritableRow(input))
+      .select(EXPENSE_COLUMNS)
+      .single<ExpenseRow>();
+    if (error) return fail(error);
+    return { ok: true, data: toExpense(data) };
+  },
+
+  async update(id, input) {
+    const { data, error } = await supabase
+      .from('expenses')
+      .update(toWritableRow(input))
+      .eq('id', id)
       .select(EXPENSE_COLUMNS)
       .single<ExpenseRow>();
     if (error) return fail(error);

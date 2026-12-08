@@ -10,7 +10,7 @@ import type { SaleRepository } from '@/features/sales/domain/saleRepository';
 import { supabaseTaskRepository } from '../data/supabaseTaskRepository';
 import { buildAgenda, type AgendaItem } from '../domain/agenda';
 import { buildTaskInput, type Task, type TaskForm } from '../domain/task';
-import type { TaskRepository } from '../domain/taskRepository';
+import type { RepoResult, TaskRepository } from '../domain/taskRepository';
 
 type Repositories = { tasks: TaskRepository; sales: SaleRepository; clients: ClientRepository };
 
@@ -41,6 +41,19 @@ export function useAgenda(
   return useLoad<{ items: AgendaItem[]; today: string }>(load, 'agenda');
 }
 
+/** Una tarea por id; sin id (tarea nueva) devuelve «no hay tarea». */
+export function useTask(
+  id: string | undefined,
+  repository: TaskRepository = supabaseTaskRepository,
+) {
+  const load = useCallback(
+    () =>
+      id ? repository.get(id) : Promise.resolve<RepoResult<Task | null>>({ ok: true, data: null }),
+    [id, repository],
+  );
+  return useLoad<Task | null>(load, id ? `task:${id}` : undefined);
+}
+
 export type SaveTaskResult =
   { ok: true; task: Task } | { ok: false; message: string; field?: keyof TaskForm };
 
@@ -56,6 +69,17 @@ export function useTaskActions(
       const built = buildTaskInput(form, today());
       if (!built.ok) return { ok: false, message: built.message, field: built.field };
       const result = await repository.create(built.input);
+      return result.ok ? { ok: true, task: result.data } : { ok: false, message: result.message };
+    },
+    [repository, today],
+  );
+
+  /** Corrige título y fecha; la fecha guardada (`keepFecha`) se acepta aunque ya haya pasado. */
+  const update = useCallback(
+    async (id: string, form: TaskForm, keepFecha?: string): Promise<SaveTaskResult> => {
+      const built = buildTaskInput(form, today(), keepFecha);
+      if (!built.ok) return { ok: false, message: built.message, field: built.field };
+      const result = await repository.update(id, built.input);
       return result.ok ? { ok: true, task: result.data } : { ok: false, message: result.message };
     },
     [repository, today],
@@ -77,5 +101,5 @@ export function useTaskActions(
     [repository],
   );
 
-  return { create, complete, remove };
+  return { create, update, complete, remove };
 }
