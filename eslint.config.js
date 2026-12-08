@@ -81,6 +81,37 @@ module.exports = defineConfig([
     },
   },
   {
+    // La UI no llama acciones de sesión de core (signIn/signUp/signOut): pasa por un caso de uso
+    // de application, como hace logout. Repite el patrón de Supabase porque en flat config la
+    // última configuración de una regla pisa a las anteriores (no se suman).
+    files: ['src/app/**', 'src/design-system/**', 'src/features/*/ui/**'],
+    ignores: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      // Pendiente de migrar a application (2026-12-08): no agregar archivos a esta lista.
+      'src/features/auth/ui/LoginScreen.tsx',
+      'src/features/auth/ui/SignUpScreen.tsx',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@supabase/*'],
+              message: 'El cliente de Supabase va solo en la capa data: usá un repositorio.',
+            },
+            {
+              group: ['@/core/auth/actions'],
+              message:
+                'La UI no llama signIn/signUp/signOut directo: usá un caso de uso de application.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // domain es lógica pura: sin React, React Native ni módulos de Expo (se prueba sin mocks).
     files: ['src/features/*/domain/**'],
     ignores: ['**/*.test.ts', '**/*.test.tsx'],
