@@ -9,6 +9,7 @@ import {
 } from '@/features/sales/domain/sale';
 
 import type { Client } from './client';
+import { listPriceCentavos } from './itemPricing';
 
 const e = escapeHtml;
 
@@ -18,6 +19,7 @@ function detailSection(sale: SaleDetail): string {
       (item) => `<tr>
   <td>${e(item.nombreProducto)}</td>
   <td class="num">${item.cantidad}</td>
+  <td class="num">${e(formatArs(listPriceCentavos(item)))}</td>
   <td class="num">${e(formatArs(item.precioCentavos))}</td>
   <td class="num">${e(formatArs(item.cantidad * item.precioCentavos))}</td>
 </tr>`,
@@ -39,7 +41,7 @@ ${sale.payments
 </table>`;
   return `<h2 style="color:#D6006E;font-size:15px;margin:20px 0 4px">Compra del ${e(formatDateAr(sale.vendidaEl))}${sale.venceEl ? ` · vence el ${e(formatDateAr(sale.venceEl))}` : ''}</h2>
 <table>
-<thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Precio c/u</th><th class="num">Subtotal</th></tr></thead>
+<thead><tr><th style="width:38%">Producto</th><th class="num">Cant.</th><th class="num">Precio c/u</th><th class="num">Precio c/desc.</th><th class="num">Subtotal</th></tr></thead>
 <tbody>
 ${items}
 </tbody>

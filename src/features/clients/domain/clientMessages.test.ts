@@ -27,6 +27,7 @@ const detail = (over: Partial<SaleDetail> = {}): SaleDetail => ({
       cantidad: 2,
       precioCentavos: 1800000,
       costoCentavos: 0,
+      precioListaCentavos: 2000000,
     },
     {
       id: 'i2',
@@ -35,6 +36,7 @@ const detail = (over: Partial<SaleDetail> = {}): SaleDetail => ({
       cantidad: 1,
       precioCentavos: 2000000,
       costoCentavos: 0,
+      precioListaCentavos: null,
     },
   ],
   payments: [
@@ -87,8 +89,8 @@ describe('accountDetailMessage', () => {
         'Hola Marta, ¿cómo estás? Te paso el detalle de tu cuenta:',
         [
           'Compra del 12/11/2026:',
-          '• 2 × Labial Gel Semi-Mate – Rojo: $ 18.000 c/u = $ 36.000',
-          '• 1 × Crema de manos: $ 20.000 c/u = $ 20.000',
+          '• 2 × Labial Gel Semi-Mate – Rojo — c/u $ 20.000, con desc. $ 18.000 → $ 36.000',
+          '• 1 × Crema de manos — $ 20.000 c/u → $ 20.000',
           'Total: $ 56.000 · Pagaste: $ 10.000 ($ 10.000 el 15/11/2026) · Te queda: $ 46.000',
           'Vence el 20/12/2026',
         ].join('\n'),

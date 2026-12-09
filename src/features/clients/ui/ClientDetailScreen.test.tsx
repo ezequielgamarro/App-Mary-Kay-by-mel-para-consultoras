@@ -45,6 +45,7 @@ const withDetail = (s: Sale): SaleDetail => ({
       cantidad: 2,
       precioCentavos: 500000,
       costoCentavos: 0,
+      precioListaCentavos: null,
     },
   ],
   payments: [
@@ -151,7 +152,7 @@ describe('ClientDetailScreen', () => {
     const [phone, message] = mockedWhatsapp.mock.calls[0]!;
     expect(phone).toBe('11 5555 1234');
     expect(message).toContain('Compra del 01/11/2026:');
-    expect(message).toContain('• 2 × Labial Rojo: $ 5.000 c/u = $ 10.000');
+    expect(message).toContain('• 2 × Labial Rojo — $ 5.000 c/u → $ 10.000');
     expect(message).toContain('Te queda: $ 6.000');
     expect(message).toContain('Saldo total pendiente: $ 6.000');
     expect(fetchOwed).toHaveBeenCalledTimes(1);

@@ -2,6 +2,8 @@ import { formatDateAr } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
 import type { SaleDetail } from '@/features/sales/domain/sale';
 
+import { hasDiscount, listPriceCentavos } from './itemPricing';
+
 /** Primer nombre de la clienta, para que el mensaje suene cercano. */
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? '';
@@ -54,8 +56,11 @@ export function accountDetailMessage(name: string, sales: SaleDetail[], today: s
   const blocks = owed.map((sale) => {
     const lines = [`Compra del ${formatDateAr(sale.vendidaEl)}:`];
     for (const item of sale.items) {
+      const subtotal = formatArs(item.cantidad * item.precioCentavos);
       lines.push(
-        `• ${item.cantidad} × ${item.nombreProducto}: ${formatArs(item.precioCentavos)} c/u = ${formatArs(item.cantidad * item.precioCentavos)}`,
+        hasDiscount(item)
+          ? `• ${item.cantidad} × ${item.nombreProducto} — c/u ${formatArs(listPriceCentavos(item))}, con desc. ${formatArs(item.precioCentavos)} → ${subtotal}`
+          : `• ${item.cantidad} × ${item.nombreProducto} — ${formatArs(item.precioCentavos)} c/u → ${subtotal}`,
       );
     }
     const pagos =

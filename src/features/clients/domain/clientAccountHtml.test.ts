@@ -56,6 +56,16 @@ describe('clientAccountHtml', () => {
           cantidad: 2,
           precioCentavos: 300000,
           costoCentavos: 0,
+          precioListaCentavos: 350000,
+        },
+        {
+          id: 'j',
+          productId: 'q',
+          nombreProducto: 'Crema',
+          cantidad: 1,
+          precioCentavos: 100000,
+          costoCentavos: 0,
+          precioListaCentavos: null,
         },
       ],
       payments: [
@@ -77,6 +87,15 @@ describe('clientAccountHtml', () => {
     expect(html).toContain('Labial &lt;Rojo&gt;');
     expect(html).not.toContain('Labial <Rojo>');
     expect(html).toContain('Precio c/u');
+    expect(html).toContain('Precio c/desc.');
+    // con descuento: lista $ 3.500, cobrado $ 3.000, subtotal 2 x $ 3.000
+    expect(html).toContain(
+      '<td class="num">2</td>\n  <td class="num">$ 3.500</td>\n  <td class="num">$ 3.000</td>\n  <td class="num">$ 6.000</td>',
+    );
+    // lista null: repite el mismo precio en ambas columnas
+    expect(html).toContain(
+      '<td class="num">1</td>\n  <td class="num">$ 1.000</td>\n  <td class="num">$ 1.000</td>\n  <td class="num">$ 1.000</td>',
+    );
     expect(html).toContain('Transferencia');
     expect(html).toContain('05/11/2026');
     expect(html).toContain('Saldo: $ 6.000');
