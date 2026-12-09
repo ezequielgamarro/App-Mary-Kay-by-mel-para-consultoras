@@ -2,7 +2,11 @@ import { addDays } from '@/core/date/dates';
 import { nextBirthday } from '@/features/agenda/domain/agenda';
 import type { Client } from '@/features/clients/domain/client';
 import { stockStatus, type Product } from '@/features/products/domain/product';
-import { recordatoriosDelDia, type ProgramOrder } from '@/features/programs/domain/programs';
+import {
+  recordatoriosDelDia,
+  type CirculoBase,
+  type ProgramOrder,
+} from '@/features/programs/domain/programs';
 import type { Sale } from '@/features/sales/domain/sale';
 
 /** Días hacia adelante en que un cobro cuenta como «por vencer». */
@@ -14,6 +18,8 @@ export type SummaryData = {
   products: Product[];
   /** Pedidos para los recordatorios de Círculo Rosa y Consultora Estrella (opcional). */
   orders?: ProgramOrder[];
+  /** «En tal mes iba por el mes N» del Círculo Rosa; null o ausente = contar solo con pedidos. */
+  circuloBase?: CirculoBase | null;
 };
 
 export type DailySummary = { title: string; body: string };
@@ -65,7 +71,7 @@ export function buildDailySummary(data: SummaryData, today: string): DailySummar
   if (stockBajo > 0)
     parts.push(plural(stockBajo, 'producto con stock bajo', 'productos con stock bajo'));
   if (sinStock > 0) parts.push(plural(sinStock, 'producto sin stock', 'productos sin stock'));
-  parts.push(...recordatoriosDelDia(data.orders ?? [], today));
+  parts.push(...recordatoriosDelDia(data.orders ?? [], today, data.circuloBase ?? null));
 
   if (parts.length === 0) return null;
   const body = joinParts(parts);

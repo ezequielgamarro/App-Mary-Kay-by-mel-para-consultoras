@@ -2,6 +2,7 @@ import type { RepoResult } from '@/core/data/repoResult';
 import { todayIso } from '@/core/date/dates';
 import { supabaseClientRepository } from '@/features/clients/data/supabaseClientRepository';
 import { supabaseOrderRepository } from '@/features/orders/data/supabaseOrderRepository';
+import { supabaseCirculoRepository } from '@/features/programs/data/supabaseCirculoRepository';
 import { supabaseProductRepository } from '@/features/products/data/supabaseProductRepository';
 import { supabaseSaleRepository } from '@/features/sales/data/supabaseSaleRepository';
 
@@ -22,11 +23,12 @@ export type NoticeSyncDeps = {
  * datos el resumen se calcula solo sobre esas primeras filas.
  */
 export async function loadSummaryData(): Promise<RepoResult<SummaryData>> {
-  const [sales, clients, products, orders] = await Promise.all([
+  const [sales, clients, products, orders, circulo] = await Promise.all([
     supabaseSaleRepository.list(),
     supabaseClientRepository.list(),
     supabaseProductRepository.list(),
     supabaseOrderRepository.list(),
+    supabaseCirculoRepository.get(),
   ]);
   if (!sales.ok) return sales;
   if (!clients.ok) return clients;
@@ -39,6 +41,8 @@ export async function loadSummaryData(): Promise<RepoResult<SummaryData>> {
       products: products.data,
       // Si los pedidos no cargan, el resumen sale igual, sin los recordatorios de programas.
       orders: orders.ok ? orders.data : [],
+      // El mes del Círculo Rosa que anotó la consultora; si no carga, se cuenta solo con pedidos.
+      circuloBase: circulo.ok ? circulo.data : null,
     },
   };
 }

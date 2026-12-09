@@ -6,6 +6,7 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 import { AppButton, AppNotice, AppText, AppTopBar, spacing, useTheme } from '@/design-system';
 
 import { usePrograms } from '../application/usePrograms';
+import { CirculoRosaEditor } from './CirculoRosaEditor';
 import {
   AvisoCard,
   CirculoRosaCard,
@@ -19,7 +20,7 @@ export function ProgramsScreen() {
   const goBack = useGoBack('/');
   const router = useRouter();
   const { colors } = useTheme();
-  const { state, retry } = usePrograms();
+  const { state, retry, refresh } = usePrograms();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -50,6 +51,11 @@ export function ProgramsScreen() {
             ))}
 
             <CirculoRosaCard data={state.data.circulo} />
+            <CirculoRosaEditor
+              circulo={state.data.circulo}
+              tieneBase={state.data.circuloBase !== null}
+              onSaved={refresh}
+            />
             <AppText variant="body" color="onSurfaceVariant">
               Cuenta un pedido con descuento por mes, en meses seguidos. Si un mes no pedís con
               descuento, la racha vuelve a empezar.

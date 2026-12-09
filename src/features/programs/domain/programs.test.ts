@@ -195,3 +195,50 @@ describe('bordes', () => {
     expect(aviso?.texto).toContain('02/11/2026');
   });
 });
+
+describe('Círculo Rosa con el mes que anotó la consultora', () => {
+  const base = { mes: 5, ref: '2026-12-01' };
+
+  it('si cumple el mes de referencia, la racha es el mes anotado', () => {
+    expect(circuloRosa([order('2026-12-03')], '2026-12-08', base).racha).toBe(5);
+  });
+
+  it('si en el mes de referencia todavía no pidió, tiene los meses anteriores', () => {
+    const circulo = circuloRosa([], '2026-12-08', base);
+    expect(circulo.racha).toBe(4);
+    expect(circulo.cumplidoEsteMes).toBe(false);
+  });
+
+  it('en enero con pedido en enero y en diciembre suma uno más', () => {
+    expect(circuloRosa([order('2026-12-03'), order('2027-01-05')], '2027-01-10', base).racha).toBe(
+      6,
+    );
+  });
+
+  it('si diciembre no tuvo pedido y enero sí, la racha vuelve a 1', () => {
+    expect(circuloRosa([order('2027-01-05')], '2027-01-10', base).racha).toBe(1);
+  });
+
+  it('un pedido anterior a la referencia no suma dos veces', () => {
+    const orders = [order('2026-10-03'), order('2026-11-03'), order('2026-12-03')];
+    expect(circuloRosa(orders, '2026-12-08', base).racha).toBe(5);
+  });
+
+  it('mes 1 como base se comporta como sin base', () => {
+    const orders = [order('2026-12-03')];
+    expect(circuloRosa(orders, '2026-12-08', { mes: 1, ref: '2026-12-01' }).racha).toBe(1);
+    expect(circuloRosa([], '2026-12-08', { mes: 1, ref: '2026-12-01' }).racha).toBe(0);
+  });
+
+  it('sin base o con null, cuenta como siempre', () => {
+    const orders = [order('2026-11-03'), order('2026-12-03')];
+    expect(circuloRosa(orders, '2026-12-08').racha).toBe(2);
+    expect(circuloRosa(orders, '2026-12-08', null).racha).toBe(2);
+  });
+
+  it('el próximo premio sale del mes anotado y programas() guarda la base', () => {
+    const resultado = programas([order('2026-12-03')], '2026-12-08', base);
+    expect(resultado.circulo.proximoHito?.mes).toBe(6);
+    expect(resultado.circuloBase).toEqual(base);
+  });
+});

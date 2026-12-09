@@ -18,6 +18,12 @@ export type ProgramOrder = {
   descuentoPct: DiscountPct | null;
 };
 
+/**
+ * Dato que anota la consultora que ya venía en el Círculo Rosa antes de usar la app: en el mes
+ * `ref` (AAAA-MM-01) cursaba el mes `mes` del Círculo. Antes de `ref` ya tenía `mes - 1` cumplidos.
+ */
+export type CirculoBase = { mes: number; ref: string };
+
 export type Hito = { mes: number; premio: string };
 
 export type CirculoRosa = {
@@ -69,6 +75,8 @@ export type Programas = {
   /** Pedidos del mes que pasaron los puntos de la promoción. */
   pedidosPromo: string[];
   avisos: Aviso[];
+  /** Lo que anotó la consultora sobre su mes del Círculo Rosa, o null si cuenta desde sus pedidos. */
+  circuloBase: CirculoBase | null;
 };
 
 const vigentes = (orders: ProgramOrder[]) => orders.filter((o) => o.estado !== 'cancelado');
@@ -77,7 +85,16 @@ const finDeMes = (iso: string) => addDays(addMonths(iso, 1), -1);
 const pct = (value: number, total: number) =>
   total <= 0 ? 100 : Math.min(100, Math.max(0, Math.floor((value * 100) / total)));
 
-export function circuloRosa(orders: ProgramOrder[], today: string): CirculoRosa {
+/**
+ * Racha del Círculo Rosa: meses seguidos con pedido con descuento, contando hacia atrás desde el
+ * mes actual (o el anterior, si este todavía no cumplió). Con `base`, al llegar al mes anterior a
+ * `base.ref` sin cortar se suman los `base.mes - 1` meses que ya traía y se termina de contar.
+ */
+export function circuloRosa(
+  orders: ProgramOrder[],
+  today: string,
+  base: CirculoBase | null = null,
+): CirculoRosa {
   const conDescuento = new Set(
     vigentes(orders)
       .filter((o) => (o.descuentoPct ?? 0) > 0)
@@ -86,10 +103,14 @@ export function circuloRosa(orders: ProgramOrder[], today: string): CirculoRosa 
   const cumplidoEsteMes = conDescuento.has(mesDe(today));
   let racha = 0;
   let mes = cumplidoEsteMes ? today : addMonths(today, -1);
-  while (conDescuento.has(mesDe(mes))) {
+  const refMes = base ? mesDe(base.ref) : null;
+  // Se cuenta hacia atrás mientras haya pedido con descuento y no se pase del mes de referencia.
+  while (conDescuento.has(mesDe(mes)) && (refMes === null || mesDe(mes) >= refMes)) {
     racha += 1;
     mes = addMonths(mes, -1);
   }
+  // Si llegó a un mes anterior a la referencia sin cortar, suma los meses que ya traía.
+  if (base && refMes !== null && mesDe(mes) < refMes) racha += Math.max(0, base.mes - 1);
   const mayorDelMes = Math.max(
     0,
     ...vigentes(orders)
@@ -273,8 +294,12 @@ function avisos(
 }
 
 /** Avance de la consultora en todos los programas. Es pura: recibe «hoy». */
-export function programas(orders: ProgramOrder[], today: string): Programas {
-  const circulo = circuloRosa(orders, today);
+export function programas(
+  orders: ProgramOrder[],
+  today: string,
+  circuloBase: CirculoBase | null = null,
+): Programas {
+  const circulo = circuloRosa(orders, today, circuloBase);
   const estrella = consultoraEstrella(orders, today);
   const corte = corteVentas(orders, today);
   const pedidosPromo = vigentes(orders)
@@ -286,6 +311,7 @@ export function programas(orders: ProgramOrder[], today: string): Programas {
     corte,
     pedidosPromo,
     avisos: avisos(orders, today, circulo, estrella, corte, pedidosPromo),
+    circuloBase,
   };
 }
 
@@ -298,9 +324,13 @@ export const DIAS_AVISO_ESTRELLA = 7;
  * Frases cortas para el aviso diario del teléfono (sin nombres: se ve con la pantalla bloqueada).
  * Solo cuando hay algo que hacer pronto: la racha en riesgo o el cierre del trimestre.
  */
-export function recordatoriosDelDia(orders: ProgramOrder[], day: string): string[] {
+export function recordatoriosDelDia(
+  orders: ProgramOrder[],
+  day: string,
+  circuloBase: CirculoBase | null = null,
+): string[] {
   const frases: string[] = [];
-  const circulo = circuloRosa(orders, day);
+  const circulo = circuloRosa(orders, day, circuloBase);
   const dias = daysBetween(day, circulo.limite);
   if (!circulo.cumplidoEsteMes && circulo.racha > 0 && dias <= DIAS_AVISO_CIRCULO) {
     frases.push(
