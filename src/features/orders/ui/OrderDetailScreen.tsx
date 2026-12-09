@@ -20,8 +20,13 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useOrderActions, useOrderDetail } from '../application/useOrders';
 import { DiscountPicker } from './DiscountPicker';
-import type { DiscountPct } from '../domain/discount';
-import { orderSummaryText, recordMessage, type OrderRecordDetail } from '../domain/orderRecord';
+import { discountLabel, type DiscountPct } from '../domain/discount';
+import {
+  itemPointsText,
+  orderSummaryText,
+  recordMessage,
+  type OrderRecordDetail,
+} from '../domain/orderRecord';
 
 /**
  * Detalle de un pedido guardado: renglones, totales, edición de puntos, fecha y descuento,
@@ -84,6 +89,7 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
   const [pointsSaved, setPointsSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const hasItems = order.items.length > 0;
+  const fromCatalog = order.items.some((item) => item.puntos !== null);
 
   async function run(action: () => Promise<{ ok: true } | { ok: false; message: string }>) {
     if (busy) return;
@@ -208,14 +214,28 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
       {hasItems ? (
         <>
           <AppText variant="title">Productos</AppText>
-          {order.items.map((item) => (
-            <AppListItem
-              key={item.id}
-              title={item.nombreProducto}
-              supporting={`${item.cantidad} × ${formatArs(item.costoCentavos)}`}
-              trailing={formatArs(item.cantidad * item.costoCentavos)}
-            />
-          ))}
+          {fromCatalog && order.descuentoPct !== null ? (
+            <AppText variant="body" color="onSurfaceVariant">
+              Descuento de este pedido: {discountLabel(order.descuentoPct)}.
+            </AppText>
+          ) : null}
+          {order.items.map((item) => {
+            const points = itemPointsText(item);
+            return (
+              <AppListItem
+                key={item.id}
+                title={item.nombreProducto}
+                supporting={`${item.cantidad} × ${formatArs(item.costoCentavos)}${points ? ` · ${points}` : ''}`}
+                trailing={formatArs(item.cantidad * item.costoCentavos)}
+              />
+            );
+          })}
+          {fromCatalog && order.estado === 'pendiente' ? (
+            <AppText variant="body" color="onSurfaceVariant">
+              Cuando lo marques como recibido, estos productos entran a tu stock con el costo de
+              este pedido.
+            </AppText>
+          ) : null}
         </>
       ) : null}
 

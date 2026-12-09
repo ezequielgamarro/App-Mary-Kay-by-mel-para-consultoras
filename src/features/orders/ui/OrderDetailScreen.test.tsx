@@ -40,6 +40,8 @@ const pendiente: OrderRecordDetail = {
       cantidad: 4,
       costoCentavos: 100000,
       precioCentavos: 600000,
+      catalogoSku: null,
+      puntos: null,
     },
   ],
 };
@@ -78,6 +80,30 @@ describe('OrderDetailScreen', () => {
     expect(screen.getByLabelText('Fecha del pedido').props.value).toBe('05/11/2026');
     expect(screen.getByText('Crema')).toBeTruthy();
     expect(screen.getByText('ciclo 11')).toBeTruthy();
+  });
+
+  it('en un pedido armado con el catálogo muestra los puntos por renglón, el descuento y el aviso del stock', async () => {
+    const conPuntos: OrderRecordDetail = {
+      ...pendiente,
+      descuentoPct: 35,
+      items: [{ ...pendiente.items[0], cantidad: 2, catalogoSku: '10234778', puntos: 32 }],
+    };
+    setup(conPuntos);
+    await render(<OrderDetailScreen id="o1" />);
+    expect(screen.getByText(/2 × .* · 64 puntos/)).toBeTruthy();
+    expect(screen.getByText('Descuento de este pedido: 35 %.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Cuando lo marques como recibido, estos productos entran a tu stock con el costo de este pedido.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('en un pedido viejo no muestra puntos por renglón ni el aviso nuevo', async () => {
+    setup(pendiente);
+    await render(<OrderDetailScreen id="o1" />);
+    expect(screen.queryByText(/Cuando lo marques como recibido/)).toBeNull();
+    expect(screen.queryByText(/Descuento de este pedido/)).toBeNull();
   });
 
   it('recibe el pedido solo si la usuaria confirma y recarga', async () => {

@@ -57,7 +57,7 @@ describe('QuickOrderScreen', () => {
     expect(input.props.placeholder).toBe('Ej.: 450');
     expect(input.props.autoFocus).toBe(true);
     expect(
-      screen.getByText('Anotá los puntos y el descuento que te muestra la página de tu empresa.'),
+      screen.getByText('O anotá los puntos y el descuento que te muestra la página de tu empresa.'),
     ).toBeTruthy();
   });
 

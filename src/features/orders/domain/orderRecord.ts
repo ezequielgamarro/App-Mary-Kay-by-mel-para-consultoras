@@ -14,6 +14,10 @@ export type OrderRecordItem = {
   cantidad: number;
   costoCentavos: number;
   precioCentavos: number;
+  /** SKU del catálogo; null en los pedidos viejos o armados a mano. */
+  catalogoSku: string | null;
+  /** Puntos por unidad; null en los pedidos viejos. */
+  puntos: number | null;
 };
 
 /** Pedido guardado en el historial. */
@@ -41,6 +45,14 @@ export type OrderInput = {
   puntos: number | null;
   pedidoEl: string | null;
   items: { productId: string; cantidad: number }[];
+};
+
+/** Lo que se envía a la base para guardar un pedido armado con el catálogo (`pedidoEl` null = hoy). */
+export type CatalogOrderInput = {
+  items: { sku: string; cantidad: number }[];
+  descuentoPct: DiscountPct;
+  pedidoEl?: string | null;
+  notas?: string | null;
 };
 
 /** Lo que escribe la usuaria al guardar un pedido: todo texto. */
@@ -197,6 +209,12 @@ export function orderRowText(order: OrderRecord): string {
   if (order.unidades === 0) return estado;
   const unidades = order.unidades === 1 ? '1 unidad' : `${order.unidades} unidades`;
   return `${estado} · ${unidades} · costo ${formatArs(order.costoCentavos)}`;
+}
+
+/** Puntos de un renglón con puntos por unidad («2 × 32 = 64 puntos»); null si no los tiene. */
+export function itemPointsText(item: OrderRecordItem): string | null {
+  if (item.puntos === null) return null;
+  return formatPoints(item.cantidad * item.puntos);
 }
 
 /** Texto del pedido guardado, listo para mandar. */

@@ -8,6 +8,7 @@ import {
   ORDER_ITEM_COLUMNS,
   toOrder,
   toOrderDetail,
+  toRegisterCatalogOrderArgs,
   toRegisterOrderArgs,
   toRegisterPointsOrderArgs,
   type OrderItemRow,
@@ -60,6 +61,15 @@ export const supabaseOrderRepository: OrderRepository = {
     const { data, error } = await supabase.rpc(
       'register_points_order',
       toRegisterPointsOrderArgs(input),
+    );
+    if (error) return fail(error);
+    return { ok: true, data: String(data) };
+  },
+
+  async registerCatalogOrder(input) {
+    const { data, error } = await supabase.rpc(
+      'register_catalog_order',
+      toRegisterCatalogOrderArgs(input),
     );
     if (error) return fail(error);
     return { ok: true, data: String(data) };

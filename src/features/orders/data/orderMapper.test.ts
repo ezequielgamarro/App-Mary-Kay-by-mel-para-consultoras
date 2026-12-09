@@ -1,6 +1,8 @@
 import { orderErrorMessage, GENERIC_ERROR } from './orderErrors';
 import {
   toOrder,
+  toOrderItem,
+  toRegisterCatalogOrderArgs,
   toRegisterOrderArgs,
   toRegisterPointsOrderArgs,
   type OrderRow,
@@ -87,5 +89,55 @@ describe('orderErrorMessage', () => {
     expect(orderErrorMessage({ code: '42501', message: 'permission denied for table x' })).toBe(
       GENERIC_ERROR,
     );
+  });
+});
+
+describe('toRegisterCatalogOrderArgs', () => {
+  it('usa los nombres de la función de la base', () => {
+    expect(
+      toRegisterCatalogOrderArgs({
+        items: [{ sku: '10234778', cantidad: 2 }],
+        descuentoPct: 35,
+        pedidoEl: '2026-12-01',
+        notas: null,
+      }),
+    ).toEqual({
+      p_items: [{ sku: '10234778', cantidad: 2 }],
+      p_descuento: 35,
+      p_pedido_el: '2026-12-01',
+      p_notas: null,
+    });
+  });
+
+  it('sin fecha ni nota manda null', () => {
+    expect(toRegisterCatalogOrderArgs({ items: [], descuentoPct: 0 })).toMatchObject({
+      p_pedido_el: null,
+      p_notas: null,
+    });
+  });
+});
+
+describe('toOrderItem', () => {
+  const base = {
+    id: 'i1',
+    product_id: 'p1',
+    nombre_producto: 'Crema',
+    cantidad: 2,
+    costo_centavos: 100,
+    precio_centavos: 200,
+  };
+
+  it('trae el SKU y los puntos del catálogo', () => {
+    expect(toOrderItem({ ...base, catalogo_sku: '10234778', puntos: 32 })).toMatchObject({
+      catalogoSku: '10234778',
+      puntos: 32,
+    });
+  });
+
+  it('en los pedidos viejos quedan en null', () => {
+    expect(toOrderItem({ ...base, catalogo_sku: null, puntos: null })).toMatchObject({
+      catalogoSku: null,
+      puntos: null,
+    });
   });
 });

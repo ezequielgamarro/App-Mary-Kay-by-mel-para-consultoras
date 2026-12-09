@@ -41,10 +41,15 @@ export function QuickOrderScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Cargar pedido" onBack={goBack} />
+      <AppTopBar title="Solo anotar puntos" onBack={goBack} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <AppButton
+          label="Armar pedido con el catálogo"
+          onPress={() => router.replace('/pedidos/catalogo')}
+          disabled={busy}
+        />
         <AppText variant="body" color="onSurfaceVariant">
-          Anotá los puntos y el descuento que te muestra la página de tu empresa.
+          O anotá los puntos y el descuento que te muestra la página de tu empresa.
         </AppText>
         <AppTextField
           label="Puntos del pedido"

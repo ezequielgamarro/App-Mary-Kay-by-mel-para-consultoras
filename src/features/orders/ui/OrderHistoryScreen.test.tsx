@@ -64,14 +64,14 @@ describe('OrderHistoryScreen', () => {
     setup([]);
     await render(<OrderHistoryScreen />);
     expect(screen.getByText(/Todavía no cargaste pedidos/)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Cargar pedido'));
-    expect(mockPush).toHaveBeenCalledWith('/pedidos/nuevo');
+    await fireEvent.press(screen.getByText('Armar pedido'));
+    expect(mockPush).toHaveBeenCalledWith('/pedidos/catalogo');
   });
 
   it('con pedidos, también ofrece cargar uno nuevo', async () => {
     setup([pedido]);
     await render(<OrderHistoryScreen />);
-    await fireEvent.press(screen.getByText('Cargar pedido'));
-    expect(mockPush).toHaveBeenCalledWith('/pedidos/nuevo');
+    await fireEvent.press(screen.getByText('Armar pedido'));
+    expect(mockPush).toHaveBeenCalledWith('/pedidos/catalogo');
   });
 });

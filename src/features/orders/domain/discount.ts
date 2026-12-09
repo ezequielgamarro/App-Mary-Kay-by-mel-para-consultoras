@@ -14,3 +14,10 @@ export function isDiscountPct(value: unknown): value is DiscountPct {
 export function discountLabel(pct: DiscountPct): string {
   return pct === 0 ? 'Sin descuento' : `${pct} %`;
 }
+
+/** El tramo válido más cercano a un porcentaje cualquiera (en un empate gana el menor). */
+export function nearestDiscountPct(value: number): DiscountPct {
+  return DISCOUNT_OPTIONS.reduce((best, option) =>
+    Math.abs(option - value) < Math.abs(best - value) ? option : best,
+  );
+}

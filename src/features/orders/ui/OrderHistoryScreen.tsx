@@ -39,8 +39,21 @@ export function OrderHistoryScreen() {
     }, [refresh]),
   );
 
+  // Armar el pedido con el catálogo es lo principal; las otras dos formas quedan como secundarias.
   const newOrderButton = (
-    <AppButton label="Cargar pedido" onPress={() => router.push('/pedidos/nuevo')} />
+    <View style={styles.actions}>
+      <AppButton label="Armar pedido" onPress={() => router.push('/pedidos/catalogo')} />
+      <AppButton
+        label="Solo anotar puntos"
+        variant="tonal"
+        onPress={() => router.push('/pedidos/nuevo')}
+      />
+      <AppButton
+        label="Pedir lo que me falta"
+        variant="text"
+        onPress={() => router.push('/reponer')}
+      />
+    </View>
   );
 
   return (
@@ -68,8 +81,8 @@ export function OrderHistoryScreen() {
       {state.status === 'ready' && state.data.length === 0 ? (
         <View style={styles.center}>
           <AppText variant="body" color="onSurfaceVariant" style={styles.centerText}>
-            Todavía no cargaste pedidos. Cuando hagas uno en la página de la empresa, anotá acá los
-            puntos.
+            Todavía no cargaste pedidos. Armá uno con el catálogo y te calculamos los puntos y lo
+            que pagás.
           </AppText>
           {newOrderButton}
         </View>
@@ -124,4 +137,5 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   header: { gap: spacing.md, marginBottom: spacing.sm },
   summary: { gap: spacing.xs },
+  actions: { alignSelf: 'stretch', gap: spacing.sm },
 });

@@ -1,5 +1,6 @@
 import { isDiscountPct } from '../domain/discount';
 import type {
+  CatalogOrderInput,
   OrderInput,
   OrderRecord,
   OrderRecordDetail,
@@ -15,6 +16,8 @@ export type OrderItemRow = {
   cantidad: number;
   costo_centavos: number;
   precio_centavos: number;
+  catalogo_sku: string | null;
+  puntos: number | null;
 };
 
 /** Fila de `public.orders` con los renglones embebidos (solo para sumar totales). */
@@ -32,7 +35,7 @@ export type OrderRow = {
 export const ORDER_COLUMNS =
   'id, pedido_el, estado, notas, puntos, descuento_pct, created_at, order_items(cantidad, costo_centavos, precio_centavos)';
 export const ORDER_ITEM_COLUMNS =
-  'id, product_id, nombre_producto, cantidad, costo_centavos, precio_centavos';
+  'id, product_id, nombre_producto, cantidad, costo_centavos, precio_centavos, catalogo_sku, puntos';
 
 export function toOrder(row: OrderRow): OrderRecord {
   return {
@@ -58,6 +61,8 @@ export function toOrderItem(row: OrderItemRow): OrderRecordItem {
     cantidad: row.cantidad,
     costoCentavos: row.costo_centavos,
     precioCentavos: row.precio_centavos,
+    catalogoSku: row.catalogo_sku ?? null,
+    puntos: row.puntos ?? null,
   };
 }
 
@@ -81,5 +86,15 @@ export function toRegisterPointsOrderArgs(input: PointsOrderInput) {
     p_pedido_el: input.pedidoEl,
     p_notas: input.notas,
     p_descuento: input.descuentoPct,
+  };
+}
+
+/** Parámetros de la función `register_catalog_order`. */
+export function toRegisterCatalogOrderArgs(input: CatalogOrderInput) {
+  return {
+    p_items: input.items.map((item) => ({ sku: item.sku, cantidad: item.cantidad })),
+    p_descuento: input.descuentoPct,
+    p_pedido_el: input.pedidoEl ?? null,
+    p_notas: input.notas ?? null,
   };
 }

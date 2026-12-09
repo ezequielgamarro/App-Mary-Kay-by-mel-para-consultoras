@@ -1,6 +1,7 @@
 import type { RepoResult } from '@/core/data/repoResult';
 
 import type {
+  CatalogOrderInput,
   OrderInput,
   OrderRecord,
   OrderRecordDetail,
@@ -18,6 +19,8 @@ export interface OrderRepository {
   register(input: OrderInput): Promise<RepoResult<string>>;
   /** Anota un pedido hecho en la página de la empresa: solo puntos, fecha y nota. Devuelve el id. */
   registerPointsOrder(input: PointsOrderInput): Promise<RepoResult<string>>;
+  /** Guarda un pedido armado con el catálogo: la base calcula puntos y costos con el descuento. Devuelve el id. */
+  registerCatalogOrder(input: CatalogOrderInput): Promise<RepoResult<string>>;
   /** Marca el pedido como recibido y suma las unidades al stock. */
   receive(id: string): Promise<RepoResult<null>>;
   /** Corrige puntos, fecha y descuento de un pedido propio, en cualquier estado. */

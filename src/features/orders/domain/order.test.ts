@@ -14,6 +14,7 @@ function product(overrides: Partial<Product> & { id: string; nombre: string }): 
     costoCentavos: 300000,
     precioCentavos: 600000,
     stock: 10,
+    valorCostoCentavos: 0,
     stockMinimo: 2,
     imagenPath: null,
     createdAt: '',

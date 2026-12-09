@@ -224,6 +224,8 @@ describe('textos del historial', () => {
         cantidad: 6,
         costoCentavos: 100000,
         precioCentavos: 600000,
+        catalogoSku: null,
+        puntos: null,
       },
     ],
   };

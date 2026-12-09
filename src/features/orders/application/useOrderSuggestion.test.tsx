@@ -18,6 +18,7 @@ const crema: Product = {
   costoCentavos: 100000,
   precioCentavos: 600000,
   stock: 0,
+  valorCostoCentavos: 0,
   stockMinimo: 3,
   imagenPath: null,
   createdAt: '',
