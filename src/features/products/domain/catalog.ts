@@ -9,6 +9,8 @@ export type CatalogProduct = {
   categoria: CatalogCategory;
   /** Precio sugerido de venta al público, en centavos. */
   precioCentavos: number;
+  /** Puntos que suma cada unidad en un pedido a la empresa; null si la página no los mostró. */
+  puntos: number | null;
   imagenUrl: string | null;
   esSet: boolean;
   nuevo: boolean;

@@ -16,6 +16,7 @@ const gel: CatalogProduct = {
   categoria: 'Cuidado de la Piel',
   precioCentavos: 3_500_000,
   imagenUrl: 'https://order.marykayintouch.com.ar/gel.png',
+  puntos: 32,
   esSet: false,
   nuevo: true,
 };

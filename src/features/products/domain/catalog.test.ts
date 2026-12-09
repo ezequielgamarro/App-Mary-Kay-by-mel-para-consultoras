@@ -14,7 +14,8 @@ function item(overrides: Partial<CatalogProduct>): CatalogProduct {
     categoria: 'Cuidado de la Piel',
     precioCentavos: 3_500_000,
     imagenUrl: null,
-    esSet: false,
+    puntos: 32,
+  esSet: false,
     nuevo: false,
     ...overrides,
   };

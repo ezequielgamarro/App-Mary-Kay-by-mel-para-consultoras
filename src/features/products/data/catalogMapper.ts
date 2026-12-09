@@ -7,13 +7,14 @@ export type CatalogRow = {
   tono: string | null;
   categoria: string;
   precio_centavos: number;
+  puntos: number | null;
   imagen_url: string | null;
   es_set: boolean;
   nuevo: boolean;
 };
 
 export const CATALOG_COLUMNS =
-  'sku, nombre, tono, categoria, precio_centavos, imagen_url, es_set, nuevo';
+  'sku, nombre, tono, categoria, precio_centavos, puntos, imagen_url, es_set, nuevo';
 
 /** Convierte una fila; si la categoría no es una de las conocidas, la fila se descarta (null). */
 export function toCatalogProduct(row: CatalogRow): CatalogProduct | null {
@@ -24,6 +25,7 @@ export function toCatalogProduct(row: CatalogRow): CatalogProduct | null {
     tono: row.tono,
     categoria: row.categoria,
     precioCentavos: row.precio_centavos,
+    puntos: row.puntos,
     imagenUrl: row.imagen_url,
     esSet: row.es_set,
     nuevo: row.nuevo,
