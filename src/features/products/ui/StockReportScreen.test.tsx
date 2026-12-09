@@ -22,6 +22,7 @@ function product(overrides: Partial<Product>): Product {
     costoCentavos: 1000000,
     precioCentavos: 1500000,
     stock: 2,
+    valorCostoCentavos: 2000000,
     stockMinimo: 1,
     imagenPath: null,
     categoria: 'Maquillaje',

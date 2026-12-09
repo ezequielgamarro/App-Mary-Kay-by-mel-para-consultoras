@@ -1,6 +1,7 @@
 import { supabase } from '@/core/supabase/client';
 
 import type { ProductRepository, RepoResult } from '../domain/productRepository';
+import type { StockCost } from '../domain/stockLot';
 import {
   PRODUCT_COLUMNS,
   toInsertRow,
@@ -8,6 +9,7 @@ import {
   toWritableRow,
   type ProductRow,
 } from './productMapper';
+import { STOCK_LOT_COLUMNS, toStockLot, type StockLotRow } from './stockLotMapper';
 
 const IMAGES_BUCKET = 'product-images';
 /** Las URLs firmadas duran 1 hora: alcanza para una sesión de uso y no queda una copia pública. */
@@ -21,7 +23,20 @@ function fail<T>(error: object): RepoResult<T> {
   console.warn('[products] error de Supabase', error);
   // 23505 = violación de unicidad: el índice (user_id, codigo).
   const code = 'code' in error ? error.code : undefined;
+  // BS* = errores propios de la base (stock por lotes), con el mensaje ya en español.
+  if (typeof code === 'string' && code.startsWith('BS') && 'message' in error) {
+    if (typeof error.message === 'string' && error.message) {
+      return { ok: false, message: error.message };
+    }
+  }
   return { ok: false, message: code === '23505' ? DUPLICATE_CODE : GENERIC_ERROR };
+}
+
+/** Argumentos del RPC según cómo se paga: con descuento o con costo escrito. */
+function costArgs(cost: StockCost) {
+  return 'costoCentavos' in cost
+    ? { p_costo_centavos: cost.costoCentavos }
+    : { p_descuento: cost.descuentoPct };
 }
 
 export const supabaseProductRepository: ProductRepository = {
@@ -82,6 +97,34 @@ export const supabaseProductRepository: ProductRepository = {
       .single<ProductRow>();
     if (error) return fail(error);
     return { ok: true, data: toProduct(data) };
+  },
+
+  async addStock(productId, cantidad, cost) {
+    const { error } = await supabase.rpc('add_stock', {
+      p_product_id: productId,
+      p_cantidad: cantidad,
+      ...costArgs(cost),
+    });
+    if (error) return fail(error);
+    return { ok: true, data: null };
+  },
+
+  async listLots(productId) {
+    const { data, error } = await supabase
+      .from('stock_lots')
+      .select(STOCK_LOT_COLUMNS)
+      .eq('product_id', productId)
+      .gt('restante', 0)
+      .order('created_at', { ascending: true })
+      .returns<StockLotRow[]>();
+    if (error) return fail(error);
+    return { ok: true, data: data.map(toStockLot) };
+  },
+
+  async setLotCost(lotId, cost) {
+    const { error } = await supabase.rpc('set_lot_cost', { p_lot_id: lotId, ...costArgs(cost) });
+    if (error) return fail(error);
+    return { ok: true, data: null };
   },
 
   async remove(id) {

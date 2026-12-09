@@ -15,7 +15,7 @@ function item(overrides: Partial<CatalogProduct>): CatalogProduct {
     precioCentavos: 3_500_000,
     imagenUrl: null,
     puntos: 32,
-  esSet: false,
+    esSet: false,
     nuevo: false,
     ...overrides,
   };

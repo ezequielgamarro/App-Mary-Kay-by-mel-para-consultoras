@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -33,6 +33,7 @@ import {
 } from '../domain/catalog';
 import type { Product } from '../domain/product';
 import { CatalogItemCard } from './CatalogItemCard';
+import { PurchaseDiscountField } from './PurchaseDiscountField';
 
 type CategoryOption = CatalogCategory | 'todas';
 
@@ -129,9 +130,8 @@ function CatalogBody({
   /** Recarga los productos sin parpadeo (para traer cambios de otro teléfono). */
   onRefresh: () => void;
 }) {
-  const router = useRouter();
   const { colors } = useTheme();
-  const { owned, busy, message, add, change, descuentoPct } = useCatalogStock(products);
+  const { owned, busy, message, add, change, descuento, setDescuento } = useCatalogStock(products);
   const [query, setQuery] = useState('');
   const [categoria, setCategoria] = useState<CategoryOption>('todas');
   const [soloMios, setSoloMios] = useState(false);
@@ -181,6 +181,11 @@ function CatalogBody({
           aunque esté abajo de todo. */}
       <View style={[styles.fixed, { borderBottomColor: colors.outlineVariant }]}>
         {message ? <AppNotice message={`${message} Probá de nuevo.`} /> : null}
+        <PurchaseDiscountField
+          value={descuento}
+          onChange={setDescuento}
+          helper="Vale para «Lo tengo» y para el +. Cada compra guarda su costo."
+        />
         <AppSearchField
           label="Buscar en el catálogo"
           value={query}
@@ -207,14 +212,9 @@ function CatalogBody({
               <AppNotice message="Sin conexión: ves lo último que se guardó y no se pueden hacer cambios." />
             ) : null}
             <AppText variant="body" color="onSurfaceVariant">
-              Tocá «Lo tengo» en los productos que tenés y ajustá cuántos con − y +. El costo se
-              calcula con tu descuento del {descuentoPct} %.
+              Elegí arriba con qué descuento lo compraste. Después tocá «Lo tengo» en los productos
+              que tenés y ajustá cuántos con − y +.
             </AppText>
-            <AppButton
-              label="Cambiar mi descuento"
-              variant="tonal"
-              onPress={() => router.push('/ajustes')}
-            />
             <AppChipGroup
               label="Categoría"
               options={CATEGORY_OPTIONS}

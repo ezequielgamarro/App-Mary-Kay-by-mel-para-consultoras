@@ -1,4 +1,5 @@
 import { centsToInput, parseArs } from '@/core/money/parseArs';
+import { DISCOUNT_OPTIONS, type DiscountPct } from '@/features/orders/domain/discount';
 
 import type { ProductFields, ProductForm } from './product';
 
@@ -22,4 +23,14 @@ export function withDefaultCosto(form: ProductForm, descuentoPct: number): Produ
 export function fieldsWithDefaultCosto(fields: ProductFields, descuentoPct: number): ProductFields {
   if (fields.costoCentavos !== 0 || fields.precioCentavos === 0) return fields;
   return { ...fields, costoCentavos: costoConDescuento(fields.precioCentavos, descuentoPct) };
+}
+
+/**
+ * El tramo de descuento de la empresa más cercano a un porcentaje cualquiera (el de Ajustes puede
+ * no ser uno de los tramos). Si hay empate, el menor: así el costo calculado no se subestima.
+ */
+export function nearestDiscount(pct: number): DiscountPct {
+  return DISCOUNT_OPTIONS.reduce((best, option) =>
+    Math.abs(option - pct) < Math.abs(best - pct) ? option : best,
+  );
 }

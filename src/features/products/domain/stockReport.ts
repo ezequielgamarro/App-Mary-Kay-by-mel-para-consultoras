@@ -16,7 +16,7 @@ export type StockValueLine = {
 };
 
 export type StockReport = {
-  /** Lo que pagaste por lo que tenés (costo × unidades). */
+  /** Lo que pagaste por lo que tenés (la suma de cada lote, con su propio descuento). */
   costoCentavos: number;
   /** Lo que cobrarías si vendés todo al precio de cada producto. */
   ventaCentavos: number;
@@ -48,7 +48,7 @@ export function stockReport(products: Product[]): StockReport {
     if (estado === 'sin_stock') sinStock += 1;
     if (estado === 'bajo') stockBajo += 1;
     if (p.stock <= 0) continue;
-    const costo = p.costoCentavos * p.stock;
+    const costo = p.valorCostoCentavos;
     costoCentavos += costo;
     ventaCentavos += p.precioCentavos * p.stock;
     unidades += p.stock;
@@ -61,12 +61,12 @@ export function stockReport(products: Product[]): StockReport {
   }
 
   const topValor = products
-    .filter((p) => p.stock > 0 && p.costoCentavos > 0)
+    .filter((p) => p.stock > 0 && p.valorCostoCentavos > 0)
     .map((p) => ({
       id: p.id,
       nombre: p.nombre,
       stock: p.stock,
-      costoCentavos: p.costoCentavos * p.stock,
+      costoCentavos: p.valorCostoCentavos,
     }))
     .sort((a, b) => b.costoCentavos - a.costoCentavos || a.nombre.localeCompare(b.nombre, 'es'))
     .slice(0, TOP_VALOR_LIMIT);

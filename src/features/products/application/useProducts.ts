@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useLoad } from '@/core/data/useLoad';
+import type { DiscountPct } from '@/features/orders/domain/discount';
 import { useDescuentoPct } from '@/features/settings/application/useDescuento';
 
 import { supabaseProductRepository } from '../data/supabaseProductRepository';
-import { fieldsWithDefaultCosto, withDefaultCosto } from '../domain/cost';
+import { fieldsWithDefaultCosto, nearestDiscount, withDefaultCosto } from '../domain/cost';
 import {
   productFormSchema,
   type ImageChange,
@@ -59,7 +60,16 @@ export function useProductImageUrls(
 }
 
 export type SaveResult =
-  { ok: true; product: Product } | { ok: false; message: string; field?: keyof ProductForm };
+  | {
+      ok: true;
+      product: Product;
+      /** El producto se creó pero no se pudieron sumar sus unidades: hay que avisarlo. */
+      notice?: string;
+    }
+  | { ok: false; message: string; field?: keyof ProductForm };
+
+const STOCK_PENDING_NOTICE =
+  'Guardamos el producto, pero no pudimos sumar las unidades. Abrilo y tocá «Sumar unidades».';
 
 export type ImageEdit = {
   /** Ruta de la foto que tiene hoy el producto (null si no tiene o es un alta). */
@@ -71,7 +81,10 @@ const KEEP: ImageEdit = { previousPath: null, change: { type: 'keep' } };
 
 /**
  * Casos de uso de escritura: validan el formulario, manejan la foto y delegan en el repositorio.
- * Si el costo quedó vacío, se calcula con el descuento de Ajustes (`descuentoPct` lo reemplaza en tests).
+ * Si el costo quedó vacío, se calcula con el descuento con que se compró (el elegido al dar de alta;
+ * si no, el de Ajustes, que `descuentoPct` reemplaza en tests).
+ * Un producto nuevo con unidades se crea sin ellas y se suman en un lote con ese descuento (o con
+ * el costo escrito): así cada lote conserva lo que se pagó.
  */
 export function useProductActions(
   repository: ProductRepository = supabaseProductRepository,
@@ -80,8 +93,13 @@ export function useProductActions(
   const storedPct = useDescuentoPct();
   const pct = descuentoPct ?? storedPct;
   const save = useCallback(
-    async (id: string | null, form: ProductForm, image: ImageEdit = KEEP): Promise<SaveResult> => {
-      const parsed = productFormSchema.safeParse(withDefaultCosto(form, pct));
+    async (
+      id: string | null,
+      form: ProductForm,
+      image: ImageEdit = KEEP,
+      purchaseDiscount?: DiscountPct,
+    ): Promise<SaveResult> => {
+      const parsed = productFormSchema.safeParse(withDefaultCosto(form, purchaseDiscount ?? pct));
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
         const field = issue?.path[0];
@@ -104,7 +122,10 @@ export function useProductActions(
       }
 
       const input = { ...parsed.data, imagenPath };
-      const result = id ? await repository.update(id, input) : await repository.create(input);
+      const initialUnits = id ? 0 : input.stock;
+      const result = id
+        ? await repository.update(id, input)
+        : await repository.create({ ...input, stock: 0 });
       if (!result.ok) {
         // No dejar un archivo huérfano si el producto no se pudo guardar.
         if (uploadedPath) await repository.removeImage(uploadedPath);
@@ -114,6 +135,16 @@ export function useProductActions(
       // La foto anterior ya no se usa: limpiarla (si falla no es grave, solo ocupa lugar).
       if (image.previousPath && image.previousPath !== imagenPath) {
         await repository.removeImage(image.previousPath);
+      }
+      if (initialUnits > 0) {
+        const cost =
+          form.costoCentavos.trim() !== ''
+            ? { costoCentavos: input.costoCentavos }
+            : { descuentoPct: purchaseDiscount ?? nearestDiscount(pct) };
+        const added = await repository.addStock(result.data.id, initialUnits, cost);
+        if (!added.ok) return { ok: true, product: result.data, notice: STOCK_PENDING_NOTICE };
+        const fresh = await repository.get(result.data.id);
+        return { ok: true, product: fresh.ok && fresh.data ? fresh.data : result.data };
       }
       return { ok: true, product: result.data };
     },

@@ -177,6 +177,7 @@ describe('useSaleEdit', () => {
     costoCentavos: 0,
     precioCentavos: 600000,
     stock: 3,
+    valorCostoCentavos: 0,
     stockMinimo: 0,
     imagenPath: null,
     createdAt: '',

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatArs } from '@/core/money/formatArs';
@@ -19,7 +19,9 @@ import {
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
+import { usePurchaseDiscount } from '../application/usePurchaseDiscount';
 import { useProduct, useProductActions, useProductImageUrls } from '../application/useProducts';
+import { useStockLots } from '../application/useStockLots';
 import {
   gananciaCentavos,
   margenSobreCostoPct,
@@ -29,6 +31,8 @@ import {
 } from '../domain/product';
 import { costoConDescuento, withDefaultCosto } from '../domain/cost';
 import { ProductImageField } from './ProductImageField';
+import { ProductLotsSection } from './ProductLotsSection';
+import { PurchaseDiscountField } from './PurchaseDiscountField';
 
 type Props = { productId?: string };
 
@@ -37,7 +41,8 @@ export function ProductFormScreen({ productId }: Props) {
   const goBack = useGoBack('/productos');
   const { colors } = useTheme();
   const router = useRouter();
-  const { state, retry } = useProduct(productId);
+  const { state, retry, refresh } = useProduct(productId);
+  const lots = useStockLots(productId);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -67,7 +72,17 @@ export function ProductFormScreen({ productId }: Props) {
       ) : null}
 
       {state.status === 'ready' && (!productId || state.data !== null) ? (
-        <FormBody key={productId ?? 'nuevo'} product={state.data} />
+        <FormBody
+          // Al sumar unidades o corregir un lote cambian el stock y el costo: el formulario se rearma.
+          key={
+            state.data
+              ? `${state.data.id}:${state.data.stock}:${state.data.costoCentavos}:${state.data.valorCostoCentavos}`
+              : 'nuevo'
+          }
+          product={state.data}
+          lots={lots}
+          onLotsChanged={refresh}
+        />
       ) : null}
     </SafeAreaView>
   );
@@ -101,9 +116,22 @@ function previewProfit(
   return { ganancia: gananciaCentavos(parts), margen: margenSobreCostoPct(parts) };
 }
 
-function FormBody({ product }: { product: Product | null }) {
+function FormBody({
+  product,
+  lots,
+  onLotsChanged,
+}: {
+  product: Product | null;
+  lots: ReturnType<typeof useStockLots>;
+  onLotsChanged: () => void;
+}) {
   const router = useRouter();
-  const { save, remove, descuentoPct } = useProductActions();
+  const { save, remove, descuentoPct: ajustesPct } = useProductActions();
+  const purchase = usePurchaseDiscount();
+  // Alta: el costo sugerido usa el descuento elegido acá. Edición: el de Ajustes, como antes.
+  const descuentoPct = product ? ajustesPct : purchase.descuento;
+  // Con lotes con unidades, cada lote guarda su costo: el campo de costo no se edita.
+  const hasLots = lots.state.status === 'ready' && lots.state.data.length > 0;
   const [form, setForm] = useState<ProductForm>(() => toForm(product));
   const [error, setError] = useState<{ field?: keyof ProductForm; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -130,10 +158,21 @@ function FormBody({ product }: { product: Product | null }) {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const result = await save(product?.id ?? null, form, {
-      previousPath: currentPath,
-      change: imageChange,
-    });
+    const result = await save(
+      product?.id ?? null,
+      form,
+      {
+        previousPath: currentPath,
+        change: imageChange,
+      },
+      product ? undefined : purchase.descuento,
+    );
+    if (result.ok && result.notice) {
+      // El producto quedó creado sin unidades: se abre para que las sume desde «Sumar unidades».
+      Alert.alert('Falta sumar las unidades', result.notice);
+      router.replace(`/productos/${result.product.id}`);
+      return;
+    }
     if (result.ok) {
       router.back();
       return;
@@ -196,19 +235,39 @@ function FormBody({ product }: { product: Product | null }) {
           error={errorFor('precioCentavos')}
           helper="El precio al que se lo vendés a tus clientas."
         />
-        <AppTextField
-          label="Costo ($, opcional)"
-          value={form.costoCentavos}
-          onChangeText={set('costoCentavos')}
-          keyboardType="decimal-pad"
-          placeholder={costoSugerido !== null ? centsToInput(costoSugerido) : undefined}
-          helper={
-            costoSugerido !== null
-              ? `Si lo dejás vacío, usamos ${formatArs(costoSugerido)}: el precio con tu ${descuentoPct} % de descuento.`
-              : `Si lo dejás vacío, lo calculamos con tu ${descuentoPct} % de descuento.`
-          }
-          error={errorFor('costoCentavos')}
-        />
+        {product === null ? (
+          <PurchaseDiscountField
+            value={purchase.descuento}
+            onChange={purchase.setDescuento}
+            disabled={busy}
+            helper="Con este descuento calculamos el costo y se guardan las unidades que cargues."
+          />
+        ) : null}
+        {hasLots && product ? (
+          <View style={styles.cost}>
+            <AppText variant="bodyStrong">
+              Costo de la próxima que vendas: {formatArs(product.costoCentavos)}
+            </AppText>
+            <AppText variant="label" color="onSurfaceVariant">
+              Cada lote guarda su costo, con el descuento de esa compra. Si querés cambiarlo, tocá
+              el lote en «Tus lotes».
+            </AppText>
+          </View>
+        ) : (
+          <AppTextField
+            label="Costo ($, opcional)"
+            value={form.costoCentavos}
+            onChangeText={set('costoCentavos')}
+            keyboardType="decimal-pad"
+            placeholder={costoSugerido !== null ? centsToInput(costoSugerido) : undefined}
+            helper={
+              costoSugerido !== null
+                ? `Si lo dejás vacío, usamos ${formatArs(costoSugerido)}: el precio con tu ${descuentoPct} % de descuento.`
+                : `Si lo dejás vacío, lo calculamos con tu ${descuentoPct} % de descuento.`
+            }
+            error={errorFor('costoCentavos')}
+          />
+        )}
 
         {profit ? (
           <AppCard tone="tonal" style={styles.profit}>
@@ -240,6 +299,10 @@ function FormBody({ product }: { product: Product | null }) {
           error={errorFor('stockMinimo')}
         />
 
+        {product ? (
+          <ProductLotsSection product={product} lots={lots} onChanged={onLotsChanged} />
+        ) : null}
+
         {error && !error.field ? (
           <AppText variant="body" color="error" accessibilityLiveRegion="polite">
             {error.message}
@@ -265,6 +328,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
   profit: { gap: spacing.xs },
+  cost: { gap: spacing.xs },
   center: {
     flex: 1,
     alignItems: 'center',

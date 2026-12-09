@@ -44,6 +44,7 @@ function product(overrides: Partial<Product> = {}): Product {
     costoCentavos: 0,
     precioCentavos: 0,
     stock: 10,
+    valorCostoCentavos: 0,
     stockMinimo: 2,
     imagenPath: null,
     createdAt: '',

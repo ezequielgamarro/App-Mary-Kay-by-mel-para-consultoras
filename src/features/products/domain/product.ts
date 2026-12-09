@@ -7,9 +7,12 @@ export type Product = {
   id: string;
   nombre: string;
   codigo: string | null;
+  /** Costo de la próxima unidad que se venda (el del lote más viejo con unidades). */
   costoCentavos: number;
   precioCentavos: number;
   stock: number;
+  /** Lo que se pagó por las unidades que quedan (suma de cada lote: restante × su costo). */
+  valorCostoCentavos: number;
   stockMinimo: number;
   /** Ruta del archivo en el bucket privado `product-images`, o null si no tiene foto. */
   imagenPath: string | null;
@@ -118,9 +121,9 @@ export function margenSobreCostoPct(product: Pick<Product, 'costoCentavos' | 'pr
   return Math.round((gananciaCentavos(product) * 100) / product.costoCentavos);
 }
 
-/** Valor del stock al costo, en centavos. */
-export function valorStockCentavos(products: Product[]): number {
-  return products.reduce((total, p) => total + p.costoCentavos * p.stock, 0);
+/** Valor del stock al costo, en centavos: lo que se pagó por lo que queda, lote por lote. */
+export function valorStockCentavos(products: Pick<Product, 'valorCostoCentavos'>[]): number {
+  return products.reduce((total, p) => total + p.valorCostoCentavos, 0);
 }
 
 /** Filtra por nombre o código, sin distinguir mayúsculas ni tildes. */

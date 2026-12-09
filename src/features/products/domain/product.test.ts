@@ -15,6 +15,7 @@ const make = (over: Partial<Product> = {}): Product => ({
   costoCentavos: 350000,
   precioCentavos: 600000,
   stock: 10,
+  valorCostoCentavos: 3500000,
   stockMinimo: 3,
   imagenPath: null,
   createdAt: '',
@@ -93,8 +94,12 @@ describe('ganancia y margen', () => {
 
 describe('valorStockCentavos', () => {
   it('suma costo por existencias', () => {
-    const items = [make(), make({ id: '2', costoCentavos: 100000, stock: 2 })];
-    expect(valorStockCentavos(items)).toBe(350000 * 10 + 100000 * 2);
+    // El valor sale de lo que se pagó por cada lote, no de costo × stock.
+    const items = [
+      make(),
+      make({ id: '2', costoCentavos: 100000, stock: 2, valorCostoCentavos: 150000 }),
+    ];
+    expect(valorStockCentavos(items)).toBe(3500000 + 150000);
     expect(valorStockCentavos([])).toBe(0);
   });
 });

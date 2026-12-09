@@ -17,7 +17,7 @@ export function buildStockPdf(products: Product[], today: string = todayIso()): 
 <td class="num">${p.stockMinimo}</td>
 <td class="num">${formatArs(p.costoCentavos)}</td>
 <td class="num">${formatArs(p.precioCentavos)}</td>
-<td class="num">${formatArs(p.costoCentavos * p.stock)}</td>
+<td class="num">${formatArs(p.valorCostoCentavos)}</td>
 </tr>`;
     })
     .join('\n');

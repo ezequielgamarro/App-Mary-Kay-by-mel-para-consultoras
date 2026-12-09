@@ -9,6 +9,7 @@ function product(overrides: Partial<Product>): Product {
     costoCentavos: 1000,
     precioCentavos: 2000,
     stock: 1,
+    valorCostoCentavos: 1000,
     stockMinimo: 1,
     imagenPath: null,
     createdAt: '2026-12-01T00:00:00Z',
@@ -20,15 +21,43 @@ function product(overrides: Partial<Product>): Product {
 describe('stockReport', () => {
   it('suma costo, venta, ganancia y unidades solo de lo que hay en stock', () => {
     const report = stockReport([
-      product({ id: 'a', costoCentavos: 1000, precioCentavos: 1500, stock: 3, stockMinimo: 0 }),
-      product({ id: 'b', costoCentavos: 2000, precioCentavos: 3000, stock: 2, stockMinimo: 0 }),
-      product({ id: 'c', costoCentavos: 9999, precioCentavos: 9999, stock: 0 }),
+      product({
+        id: 'a',
+        valorCostoCentavos: 3000,
+        precioCentavos: 1500,
+        stock: 3,
+        stockMinimo: 0,
+      }),
+      product({
+        id: 'b',
+        valorCostoCentavos: 4000,
+        precioCentavos: 3000,
+        stock: 2,
+        stockMinimo: 0,
+      }),
+      product({ id: 'c', valorCostoCentavos: 9999, precioCentavos: 9999, stock: 0 }),
     ]);
     expect(report.costoCentavos).toBe(7000);
     expect(report.ventaCentavos).toBe(10500);
     expect(report.gananciaCentavos).toBe(3500);
     expect(report.unidades).toBe(5);
     expect(report.productosConStock).toBe(2);
+  });
+
+  it('el costo es lo que se pagó lote por lote, no el costo de la próxima × unidades', () => {
+    // 2 u. a $ 1.000 (35 %) y 1 u. a $ 1.400 (25 %): se pagó 3.400, aunque «la próxima» cueste 1.000.
+    const report = stockReport([
+      product({
+        id: 'a',
+        costoCentavos: 1000,
+        valorCostoCentavos: 3400,
+        precioCentavos: 2000,
+        stock: 3,
+      }),
+    ]);
+    expect(report.costoCentavos).toBe(3400);
+    expect(report.gananciaCentavos).toBe(6000 - 3400);
+    expect(report.topValor[0].costoCentavos).toBe(3400);
   });
 
   it('cuenta sin stock y stock bajo', () => {
@@ -43,10 +72,10 @@ describe('stockReport', () => {
 
   it('agrupa por categoría del catálogo y junta los cargados a mano, de mayor a menor', () => {
     const report = stockReport([
-      product({ id: 'a', categoria: 'Maquillaje', costoCentavos: 100, stock: 2 }),
-      product({ id: 'b', categoria: 'Maquillaje', costoCentavos: 100, stock: 1 }),
-      product({ id: 'c', categoria: null, costoCentavos: 1000, stock: 1 }),
-      product({ id: 'd', categoria: 'Fragancias', costoCentavos: 50, stock: 1 }),
+      product({ id: 'a', categoria: 'Maquillaje', valorCostoCentavos: 200, stock: 2 }),
+      product({ id: 'b', categoria: 'Maquillaje', valorCostoCentavos: 100, stock: 1 }),
+      product({ id: 'c', categoria: null, valorCostoCentavos: 1000, stock: 1 }),
+      product({ id: 'd', categoria: 'Fragancias', valorCostoCentavos: 50, stock: 1 }),
     ]);
     expect(report.porCategoria).toEqual([
       { nombre: SIN_CATEGORIA, unidades: 1, costoCentavos: 1000 },
@@ -57,7 +86,7 @@ describe('stockReport', () => {
 
   it(`lista hasta ${TOP_VALOR_LIMIT} productos con más plata al costo`, () => {
     const products = Array.from({ length: 7 }, (_, i) =>
-      product({ id: String(i), nombre: `P${i}`, costoCentavos: (i + 1) * 100, stock: 1 }),
+      product({ id: String(i), nombre: `P${i}`, valorCostoCentavos: (i + 1) * 100, stock: 1 }),
     );
     const report = stockReport(products);
     expect(report.topValor.map((l) => l.id)).toEqual(['6', '5', '4', '3', '2']);

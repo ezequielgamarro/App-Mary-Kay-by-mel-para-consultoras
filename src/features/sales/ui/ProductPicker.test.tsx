@@ -23,6 +23,7 @@ function producto(parcial: Partial<Product>): Product {
     costoCentavos: 300000,
     precioCentavos: 600000,
     stock: 5,
+    valorCostoCentavos: 1500000,
     stockMinimo: 0,
     imagenPath: null,
     createdAt: '',

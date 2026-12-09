@@ -8,6 +8,8 @@ export type ProductRow = {
   costo_centavos: number;
   precio_centavos: number;
   stock: number;
+  /** Lo mantiene la base (suma de restante × costo de los lotes). */
+  valor_costo_centavos: number;
   stock_minimo: number;
   imagen_path: string | null;
   catalogo_sku: string | null;
@@ -18,7 +20,7 @@ export type ProductRow = {
 };
 
 export const PRODUCT_COLUMNS =
-  'id, nombre, codigo, costo_centavos, precio_centavos, stock, stock_minimo, imagen_path, catalogo_sku, catalogo:catalog_products(imagen_url, categoria), created_at, updated_at';
+  'id, nombre, codigo, costo_centavos, precio_centavos, stock, valor_costo_centavos, stock_minimo, imagen_path, catalogo_sku, catalogo:catalog_products(imagen_url, categoria), created_at, updated_at';
 
 export function toProduct(row: ProductRow): Product {
   return {
@@ -28,6 +30,7 @@ export function toProduct(row: ProductRow): Product {
     costoCentavos: row.costo_centavos,
     precioCentavos: row.precio_centavos,
     stock: row.stock,
+    valorCostoCentavos: row.valor_costo_centavos,
     stockMinimo: row.stock_minimo,
     imagenPath: row.imagen_path,
     catalogoSku: row.catalogo_sku,

@@ -18,10 +18,14 @@ jest.mock('../application/useProducts', () => ({ useProductList: jest.fn() }));
 
 const mockCreate = jest.fn();
 const mockSetStock = jest.fn();
+const mockAddStock = jest.fn();
+const mockGet = jest.fn();
 jest.mock('../data/supabaseProductRepository', () => ({
   supabaseProductRepository: {
     create: (...args: unknown[]) => mockCreate(...args),
     setStock: (...args: unknown[]) => mockSetStock(...args),
+    addStock: (...args: unknown[]) => mockAddStock(...args),
+    get: (...args: unknown[]) => mockGet(...args),
   } as Partial<ProductRepository>,
 }));
 jest.mock('../data/supabaseCatalogRepository', () => ({ supabaseCatalogRepository: {} }));
@@ -57,6 +61,7 @@ function owned(overrides: Partial<Product> = {}): Product {
     costoCentavos: 0,
     precioCentavos: 3_500_000,
     stock: 1,
+    valorCostoCentavos: 0,
     stockMinimo: 1,
     imagenPath: null,
     catalogoSku: base.sku,
@@ -91,36 +96,57 @@ describe('CatalogScreen', () => {
     expect(screen.getByLabelText('Lo tengo: Gel Limpiador Facial MKMen®')).toBeTruthy();
     expect(screen.getByText('Tenés 1')).toBeTruthy();
     expect(screen.getByText('Te queda poco')).toBeTruthy();
-    expect(screen.getByText(/tu descuento del 30 %/)).toBeTruthy();
+    expect(screen.getByText('¿Con qué descuento lo compraste?')).toBeTruthy();
   });
 
-  it('«Lo tengo» lo agrega con 1 unidad y aparecen − y +', async () => {
+  it('«Lo tengo» crea el producto sin unidades y suma 1 con el descuento elegido arriba', async () => {
     setup([]);
     mockCreate.mockResolvedValue({
+      ok: true,
+      data: owned({ id: 'p2', nombre: gel.nombre, catalogoSku: gel.sku, stock: 0 }),
+    });
+    mockAddStock.mockResolvedValue({ ok: true, data: null });
+    mockGet.mockResolvedValue({
       ok: true,
       data: owned({ id: 'p2', nombre: gel.nombre, catalogoSku: gel.sku, stock: 1 }),
     });
     await render(<CatalogScreen />);
+    await fireEvent.press(screen.getByLabelText('35 por ciento de descuento'));
     await fireEvent.press(screen.getByLabelText('Lo tengo: Gel Limpiador Facial MKMen®'));
     await waitFor(() =>
       expect(mockCreate).toHaveBeenCalledWith(
-        expect.objectContaining({ catalogoSku: gel.sku, stock: 1, costoCentavos: 2_450_000 }),
+        expect.objectContaining({ catalogoSku: gel.sku, stock: 0, costoCentavos: 2_275_000 }),
       ),
     );
+    await waitFor(() => expect(mockAddStock).toHaveBeenCalledWith('p2', 1, { descuentoPct: 35 }));
     expect(
       await screen.findByLabelText('Tengo uno más de Gel Limpiador Facial MKMen®'),
     ).toBeTruthy();
   });
 
-  it('+ suma una unidad y la guarda', async () => {
+  it('+ suma una unidad con el descuento elegido y la muestra', async () => {
     setup();
-    mockSetStock.mockResolvedValue({ ok: true, data: owned({ stock: 2 }) });
+    mockAddStock.mockResolvedValue({ ok: true, data: null });
+    mockGet.mockResolvedValue({ ok: true, data: owned({ stock: 2 }) });
     await render(<CatalogScreen />);
+    await fireEvent.press(screen.getByLabelText('45 por ciento de descuento'));
     await fireEvent.press(
       screen.getByLabelText('Tengo uno más de Base Mate TimeWise 3D – Medium 9'),
     );
-    await waitFor(() => expect(mockSetStock).toHaveBeenCalledWith('p1', 2));
+    await waitFor(() => expect(mockAddStock).toHaveBeenCalledWith('p1', 1, { descuentoPct: 45 }));
+    expect(mockSetStock).not.toHaveBeenCalled();
     expect(await screen.findByText('Tenés 2')).toBeTruthy();
+  });
+
+  it('− resta una unidad con setStock', async () => {
+    setup([owned({ stock: 2 })]);
+    mockSetStock.mockResolvedValue({ ok: true, data: owned({ stock: 1 }) });
+    await render(<CatalogScreen />);
+    await fireEvent.press(
+      screen.getByLabelText('Tengo uno menos de Base Mate TimeWise 3D – Medium 9'),
+    );
+    await waitFor(() => expect(mockSetStock).toHaveBeenCalledWith('p1', 1));
+    expect(await screen.findByText('Tenés 1')).toBeTruthy();
   });
 
   it('filtra por categoría y por los que tiene', async () => {
