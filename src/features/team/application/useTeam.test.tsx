@@ -1,11 +1,19 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import type { MyTeam, TeamMember } from '../domain/team';
-import type { TeamRepository } from '../domain/teamRepository';
-import { useMyTeam, useTeamActions, useTeamMembers } from './useTeam';
+import type { MyTeam, TeamActivity, TeamMember } from '../domain/team';
+import type { TeamRepository, TeamSeenStore } from '../domain/teamRepository';
+import {
+  useMarkTeamSeen,
+  useMyTeam,
+  useTeamActions,
+  useTeamActivity,
+  useTeamMembers,
+  useTeamNews,
+} from './useTeam';
 
 // Evita cargar el cliente real de Supabase (exige variables de entorno) en los tests.
 jest.mock('../data/supabaseTeamRepository', () => ({ supabaseTeamRepository: {} }));
+jest.mock('../data/kvTeamSeenStore', () => ({ kvTeamSeenStore: {} }));
 
 const mio: MyTeam = {
   codigo: 'AB12CD34EF',
@@ -21,12 +29,33 @@ const beti: TeamMember = {
   cantidadVentas: 1,
   metaVentasCentavos: null,
   puntosMes: 800,
+  nivel: 1,
+  patrocinadoraId: null,
+  pedidosMes: 1,
+  descuentoMes: 35,
+  ultimoPedidoEl: '2026-12-03',
 };
+const pedidoAna: TeamActivity = {
+  orderId: 'o1',
+  memberId: 'm1',
+  nombre: 'Ana',
+  nivel: 1,
+  pedidoEl: '2026-12-08',
+  puntos: 1200,
+  descuentoPct: 35,
+  estado: 'recibido',
+  cargadoEl: '2026-12-08T13:00:00Z',
+};
+
+function fakeStore(seen: string | null): TeamSeenStore {
+  return { get: jest.fn().mockResolvedValue(seen), set: jest.fn().mockResolvedValue(undefined) };
+}
 
 function fakeRepo(overrides: Partial<TeamRepository> = {}): TeamRepository {
   return {
     myTeam: jest.fn().mockResolvedValue({ ok: true, data: mio }),
-    members: jest.fn().mockResolvedValue({ ok: true, data: [beti] }),
+    tree: jest.fn().mockResolvedValue({ ok: true, data: [beti] }),
+    activity: jest.fn().mockResolvedValue({ ok: true, data: [pedidoAna] }),
     join: jest.fn().mockResolvedValue({ ok: true, data: null }),
     leave: jest.fn().mockResolvedValue({ ok: true, data: null }),
     setSharing: jest.fn().mockResolvedValue({ ok: true, data: null }),
@@ -62,7 +91,7 @@ describe('useTeamMembers', () => {
     const repo = fakeRepo();
     const { result } = await renderHook(() => useTeamMembers(false, repo));
     await waitFor(() => expect(result.current.state).toEqual({ status: 'ready', data: [] }));
-    expect(repo.members).not.toHaveBeenCalled();
+    expect(repo.tree).not.toHaveBeenCalled();
   });
 });
 
@@ -79,7 +108,7 @@ describe('useTeamMembers: mes', () => {
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
     expect(result.current.mes).toBe('2026-12-01');
     expect(result.current.canGoNext).toBe(false);
-    expect(repo.members).toHaveBeenLastCalledWith('2026-12-01');
+    expect(repo.tree).toHaveBeenLastCalledWith('2026-12-01');
     await act(async () => result.current.nextMonth());
     expect(result.current.mes).toBe('2026-12-01');
   });
@@ -89,12 +118,74 @@ describe('useTeamMembers: mes', () => {
     const { result } = await renderHook(() => useTeamMembers(true, repo));
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
     await act(async () => result.current.prevMonth());
-    await waitFor(() => expect(repo.members).toHaveBeenLastCalledWith('2026-11-01'));
+    await waitFor(() => expect(repo.tree).toHaveBeenLastCalledWith('2026-11-01'));
     expect(result.current.mes).toBe('2026-11-01');
     expect(result.current.canGoNext).toBe(true);
     await act(async () => result.current.nextMonth());
-    await waitFor(() => expect(repo.members).toHaveBeenLastCalledWith('2026-12-01'));
+    await waitFor(() => expect(repo.tree).toHaveBeenLastCalledWith('2026-12-01'));
     expect(result.current.canGoNext).toBe(false);
+  });
+});
+
+describe('useTeamActivity', () => {
+  it('trae las novedades de los últimos 30 días', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useTeamActivity(true, repo));
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: 'ready', data: [pedidoAna] }),
+    );
+    expect(repo.activity).toHaveBeenCalledWith(30);
+  });
+
+  it('no consulta si no está habilitado', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useTeamActivity(false, repo));
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'ready', data: [] }));
+    expect(repo.activity).not.toHaveBeenCalled();
+  });
+});
+
+describe('useMarkTeamSeen', () => {
+  it('guarda el momento del pedido más reciente', async () => {
+    const store = fakeStore('2026-12-01T00:00:00Z');
+    await renderHook(() => useMarkTeamSeen([pedidoAna], store));
+    await waitFor(() => expect(store.set).toHaveBeenCalledWith('2026-12-08T13:00:00Z'));
+  });
+
+  it('no retrocede si ya vio algo más nuevo, ni hace nada sin novedades', async () => {
+    const store = fakeStore('2026-12-09T00:00:00Z');
+    await renderHook(() => useMarkTeamSeen([pedidoAna], store));
+    await renderHook(() => useMarkTeamSeen(null, store));
+    await renderHook(() => useMarkTeamSeen([], store));
+    await waitFor(() => expect(store.get).toHaveBeenCalledTimes(1));
+    expect(store.set).not.toHaveBeenCalled();
+  });
+});
+
+describe('useTeamNews', () => {
+  it('devuelve los pedidos cargados después de lo último que vio', async () => {
+    const repo = fakeRepo();
+    const store = fakeStore('2026-12-05T00:00:00Z');
+    const { result } = await renderHook(() => useTeamNews(repo, store));
+    await waitFor(() => expect(result.current.news).not.toBeNull());
+    expect(result.current.news).toEqual({
+      cantidad: 1,
+      nombres: [{ nombre: 'Ana', puntos: 1200 }],
+    });
+  });
+
+  it('sin novedades o si falla la consulta, no hay aviso', async () => {
+    const store = fakeStore('2026-12-09T00:00:00Z');
+    // Los repositorios se crean afuera: si cambian en cada render, el hook recarga sin parar.
+    const quietRepo = fakeRepo();
+    const failingRepo = fakeRepo({
+      activity: jest.fn().mockResolvedValue({ ok: false, message: 'caído' }),
+    });
+    const quiet = await renderHook(() => useTeamNews(quietRepo, store));
+    const failing = await renderHook(() => useTeamNews(failingRepo, store));
+    await waitFor(() => expect(store.get).toHaveBeenCalledTimes(2));
+    expect(quiet.result.current.news).toBeNull();
+    expect(failing.result.current.news).toBeNull();
   });
 });
 
@@ -139,7 +230,7 @@ describe('useTeamActions', () => {
     let resolveNov: (value: { ok: true; data: TeamMember[] }) => void = () => {};
     const { result } = await renderHook(() => useTeamMembers(true, repo));
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
-    jest.mocked(repo.members).mockImplementationOnce(
+    jest.mocked(repo.tree).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           resolveNov = resolve;

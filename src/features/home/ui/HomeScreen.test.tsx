@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { useTeamNews } from '@/features/team/application/useTeam';
+
 import { useHomeSummary } from '../application/useHomeSummary';
 import type { HomeSummary } from '../domain/homeSummary';
 import { HomeScreen } from './HomeScreen';
@@ -16,6 +18,9 @@ jest.mock('@/features/programs/application/usePrograms', () => ({
   usePrograms: () => ({ state: { status: 'loading' }, retry: jest.fn(), refresh: jest.fn() }),
 }));
 
+jest.mock('@/features/team/application/useTeam', () => ({ useTeamNews: jest.fn() }));
+
+const mockedTeamNews = jest.mocked(useTeamNews);
 const mockedUseHomeSummary = jest.mocked(useHomeSummary);
 
 const summary: HomeSummary = {
@@ -54,6 +59,7 @@ function mockState(state: ReturnType<typeof useHomeSummary>['state']) {
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockedTeamNews.mockReturnValue({ news: null, refresh: jest.fn() });
 });
 
 describe('HomeScreen', () => {
@@ -163,5 +169,30 @@ describe('HomeScreen', () => {
     mockState({ status: 'ready', data: summary });
     await render(<HomeScreen />);
     expect(screen.queryByText('Cerrar sesión')).toBeNull();
+  });
+
+  it('sin novedades del equipo no muestra ningún aviso', async () => {
+    mockState({ status: 'ready', data: summary });
+    await render(<HomeScreen />);
+    expect(screen.queryByText(/Tu equipo:/)).toBeNull();
+  });
+
+  it('avisa los pedidos nuevos del equipo y lleva a Equipo', async () => {
+    mockedTeamNews.mockReturnValue({
+      news: {
+        cantidad: 2,
+        nombres: [
+          { nombre: 'Ana', puntos: 1200 },
+          { nombre: 'Luisa', puntos: null },
+        ],
+      },
+      refresh: jest.fn(),
+    });
+    mockState({ status: 'ready', data: summary });
+    await render(<HomeScreen />);
+    expect(screen.getByText('Tu equipo: 2 pedidos nuevos')).toBeTruthy();
+    expect(screen.getByText('Ana (1.200 puntos), Luisa')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Ver mi equipo ›'));
+    expect(mockPush).toHaveBeenCalledWith('/equipo');
   });
 });

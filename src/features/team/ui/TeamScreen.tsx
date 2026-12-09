@@ -11,7 +11,6 @@ import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppButton,
   AppCard,
-  AppProgress,
   AppSwitchRow,
   AppText,
   AppTextField,
@@ -25,15 +24,17 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 import { useMyTeam, useTeamActions, useTeamMembers } from '../application/useTeam';
 import {
   inviteMessage,
-  memberProgressPct,
+  orderTeamTree,
   teamHasData,
-  teamPointsTotal,
+  teamOrderSummary,
   teamSalesTotal,
   type MyTeam,
   type TeamMember,
 } from '../domain/team';
+import { TeamActivitySection } from './TeamActivitySection';
+import { TeamMemberCard } from './TeamMemberCard';
 
-/** Equipo: mi código para invitar, mi directora (con el permiso de compartir) y mis integrantes. */
+/** Equipo: mi código, mi directora (con el permiso de compartir), mi equipo en 3 niveles y sus novedades. */
 export function TeamScreen() {
   const goBack = useGoBack();
   const { colors } = useTheme();
@@ -234,6 +235,7 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
   const { removeMember } = useTeamActions();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const isCurrentMonth = !canGoNext;
 
   async function onRemove(member: TeamMember) {
     if (busy) return;
@@ -256,111 +258,107 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <View style={styles.block}>
-      <AppText variant="title">Mi equipo</AppText>
-      <MonthSelector
-        label={capitalize(monthLabel(mes))}
-        canGoNext={canGoNext}
-        onPrev={prevMonth}
-        onNext={nextMonth}
-      />
-      <AppText variant="label" color="onSurfaceVariant">
-        Puntos y ventas de cada integrante en este mes.
-      </AppText>
+    <>
+      <View style={styles.block}>
+        <AppText variant="title">Mi equipo</AppText>
+        <MonthSelector
+          label={capitalize(monthLabel(mes))}
+          canGoNext={canGoNext}
+          onPrev={prevMonth}
+          onNext={nextMonth}
+        />
+        <AppText variant="label" color="onSurfaceVariant">
+          Tus consultoras y, debajo de cada una, las que sumó ella (hasta 3 niveles).
+        </AppText>
 
-      {state.status === 'loading' ? (
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando equipo" />
-      ) : null}
-      {state.status === 'error' ? (
-        <>
-          <AppText variant="body" color="error">
-            {state.message}
-          </AppText>
-          <AppButton label="Reintentar" variant="tonal" onPress={retry} />
-        </>
-      ) : null}
-
-      {state.status === 'ready' ? (
-        <>
-          {teamHasData(state.data) ? (
-            <AppCard tone="primary" style={styles.block}>
-              <AppText variant="label" color="onPrimaryContainer">
-                Puntos del equipo (solo quienes comparten)
-              </AppText>
-              <AppText
-                variant="numeric"
-                color="onPrimaryContainer"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {formatPoints(teamPointsTotal(state.data))}
-              </AppText>
-              <AppText variant="bodyStrong" color="onPrimaryContainer">
-                Ventas: {formatArs(teamSalesTotal(state.data))}
-              </AppText>
-            </AppCard>
-          ) : (
-            <AppText variant="body" color="onSurfaceVariant">
-              Nadie compartió números de este mes.
+        {state.status === 'loading' ? (
+          <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando equipo" />
+        ) : null}
+        {state.status === 'error' ? (
+          <>
+            <AppText variant="body" color="error">
+              {state.message}
             </AppText>
-          )}
+            <AppButton label="Reintentar" variant="tonal" onPress={retry} />
+          </>
+        ) : null}
 
-          {state.data.map((member) => {
-            const pct = memberProgressPct(member);
-            return (
-              <AppCard key={member.id} tone="surface" style={styles.block}>
-                <AppText variant="bodyStrong">{member.nombre}</AppText>
-                {member.comparte && member.ventasMesCentavos !== null ? (
-                  <>
-                    <AppText variant="bodyStrong">
-                      {member.puntosMes
-                        ? `Puntos del mes: ${member.puntosMes.toLocaleString('es-AR')}`
-                        : '0 puntos este mes'}
-                    </AppText>
-                    <AppText variant="body" color="onSurfaceVariant">
-                      Ventas: {formatArs(member.ventasMesCentavos)} ·{' '}
-                      {member.cantidadVentas === 1
-                        ? '1 venta'
-                        : `${member.cantidadVentas ?? 0} ventas`}
-                    </AppText>
-                    {pct !== null && member.metaVentasCentavos !== null ? (
-                      <>
-                        <AppProgress value={pct} />
-                        <AppText variant="label" color="onSurfaceVariant">
-                          {pct} % de su meta de {formatArs(member.metaVentasCentavos)}
-                        </AppText>
-                      </>
-                    ) : (
-                      <AppText variant="label" color="onSurfaceVariant">
-                        Todavía no definió su meta del mes.
-                      </AppText>
-                    )}
-                  </>
-                ) : (
-                  <AppText variant="label" color="onSurfaceVariant">
-                    {member.comparte
-                      ? 'Sin datos de este mes (empezó a compartir después).'
-                      : 'No comparte sus números.'}
-                  </AppText>
-                )}
-                <AppButton
-                  label="Sacar del equipo"
-                  variant="text"
-                  onPress={() => void onRemove(member)}
-                  disabled={busy}
-                />
-              </AppCard>
-            );
-          })}
-        </>
-      ) : null}
+        {state.status === 'ready' ? (
+          <>
+            <TeamSummary members={state.data} isCurrentMonth={isCurrentMonth} />
+            {orderTeamTree(state.data).map((member) => (
+              <TeamMemberCard
+                key={member.id}
+                member={member}
+                isCurrentMonth={isCurrentMonth}
+                busy={busy}
+                onRemove={member.nivel === 1 ? () => void onRemove(member) : undefined}
+              />
+            ))}
+          </>
+        ) : null}
 
-      {error ? (
-        <AppText variant="body" color="error" accessibilityLiveRegion="polite">
-          {error}
+        {error ? (
+          <AppText variant="body" color="error" accessibilityLiveRegion="polite">
+            {error}
+          </AppText>
+        ) : null}
+      </View>
+
+      {state.status === 'ready' ? <TeamActivitySection members={state.data} /> : null}
+    </>
+  );
+}
+
+/** Resumen del mes: integrantes, cuántas ya pidieron, cuántas faltan y los puntos del equipo. */
+function TeamSummary({
+  members,
+  isCurrentMonth,
+}: {
+  members: TeamMember[];
+  isCurrentMonth: boolean;
+}) {
+  const summary = teamOrderSummary(members);
+  return (
+    <AppCard tone="primary" style={styles.block}>
+      <AppText variant="label" color="onPrimaryContainer">
+        {summary.integrantes === 1 ? '1 integrante' : `${summary.integrantes} integrantes`}
+      </AppText>
+      <AppText variant="bodyStrong" color="onPrimaryContainer">
+        {isCurrentMonth
+          ? `Ya pidieron este mes: ${summary.pidieron} · Todavía no: ${summary.faltan}`
+          : `Pidieron en este mes: ${summary.pidieron} · No pidieron: ${summary.faltan}`}
+      </AppText>
+      {summary.sinDatos > 0 ? (
+        <AppText variant="label" color="onPrimaryContainer">
+          {summary.sinDatos === 1
+            ? '1 no comparte sus números o no tiene datos del mes.'
+            : `${summary.sinDatos} no comparten sus números o no tienen datos del mes.`}
         </AppText>
       ) : null}
-    </View>
+      {teamHasData(members) ? (
+        <>
+          <AppText variant="label" color="onPrimaryContainer">
+            Puntos del equipo (solo quienes comparten)
+          </AppText>
+          <AppText
+            variant="numeric"
+            color="onPrimaryContainer"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatPoints(summary.puntos)}
+          </AppText>
+          <AppText variant="bodyStrong" color="onPrimaryContainer">
+            Ventas: {formatArs(teamSalesTotal(members))}
+          </AppText>
+        </>
+      ) : (
+        <AppText variant="label" color="onPrimaryContainer">
+          Nadie compartió números de este mes.
+        </AppText>
+      )}
+    </AppCard>
   );
 }
 

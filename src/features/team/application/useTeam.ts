@@ -1,12 +1,21 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { addMonths, isCurrentOrFutureMonth, monthStart, todayIso } from '@/core/date/dates';
 import { useLoad, type LoadState } from '@/core/data/useLoad';
 import type { RepoResult } from '@/core/data/repoResult';
 
+import { kvTeamSeenStore } from '../data/kvTeamSeenStore';
 import { supabaseTeamRepository } from '../data/supabaseTeamRepository';
-import { normalizeInviteCode, type MyTeam, type TeamMember } from '../domain/team';
-import type { TeamRepository } from '../domain/teamRepository';
+import {
+  latestLoadedAt,
+  normalizeInviteCode,
+  teamNews,
+  type MyTeam,
+  type TeamActivity,
+  type TeamMember,
+  type TeamNews,
+} from '../domain/team';
+import type { TeamRepository, TeamSeenStore } from '../domain/teamRepository';
 
 type MonthMembers = { mes: string; members: TeamMember[] };
 
@@ -17,7 +26,7 @@ export function useMyTeam(repository: TeamRepository = supabaseTeamRepository) {
 }
 
 /**
- * Resumen de mi equipo en un mes (el actual por defecto; se puede ir a meses anteriores).
+ * Mi equipo (hasta 3 niveles) en un mes (el actual por defecto; se puede ir a meses anteriores).
  * Solo consulta si de verdad tengo integrantes (`enabled`), para no hacer un pedido inútil a
  * quien no es directora.
  */
@@ -33,7 +42,7 @@ export function useTeamMembers(
   // anterior (useLoad conserva el estado viejo hasta que llega lo nuevo).
   const load = useCallback(async (): Promise<RepoResult<MonthMembers>> => {
     if (!enabled) return { ok: true, data: { mes, members: [] } };
-    const result = await repository.members(mes);
+    const result = await repository.tree(mes);
     return result.ok ? { ok: true, data: { mes, members: result.data } } : result;
   }, [enabled, repository, mes]);
   const { state: loadedState, retry, refresh } = useLoad<MonthMembers>(load);
@@ -55,6 +64,54 @@ export function useTeamMembers(
   );
 
   return { state, retry, refresh, mes, canGoNext, prevMonth, nextMonth };
+}
+
+/** Novedades del equipo: pedidos cargados en los últimos días (30 por defecto). */
+export function useTeamActivity(
+  enabled: boolean,
+  repository: TeamRepository = supabaseTeamRepository,
+  dias = 30,
+) {
+  const load = useCallback(async (): Promise<RepoResult<TeamActivity[]>> => {
+    if (!enabled) return { ok: true, data: [] };
+    return repository.activity(dias);
+  }, [enabled, repository, dias]);
+  return useLoad<TeamActivity[]>(load);
+}
+
+/**
+ * Marca las novedades como vistas: guarda el momento del pedido más reciente que se mostró (así no
+ * depende del reloj del teléfono). No hace nada hasta que las novedades llegaron.
+ */
+export function useMarkTeamSeen(
+  activity: TeamActivity[] | null,
+  store: TeamSeenStore = kvTeamSeenStore,
+) {
+  useEffect(() => {
+    const latest = activity ? latestLoadedAt(activity) : null;
+    if (latest === null) return;
+    void store.get().then((seen) => {
+      if (seen === null || new Date(latest) > new Date(seen)) return store.set(latest);
+    });
+  }, [activity, store]);
+}
+
+/**
+ * Aviso del inicio: pedidos del equipo cargados desde la última vez que lo vio. Si no hay equipo,
+ * si no hay nada nuevo o si algo falla, el resultado es `null` y no se muestra nada.
+ */
+export function useTeamNews(
+  repository: TeamRepository = supabaseTeamRepository,
+  store: TeamSeenStore = kvTeamSeenStore,
+  dias = 14,
+) {
+  const load = useCallback(async (): Promise<RepoResult<TeamNews | null>> => {
+    const [activity, seen] = await Promise.all([repository.activity(dias), store.get()]);
+    if (!activity.ok) return activity;
+    return { ok: true, data: teamNews(activity.data, seen) };
+  }, [repository, store, dias]);
+  const { state, refresh } = useLoad<TeamNews | null>(load);
+  return { news: state.status === 'ready' ? state.data : null, refresh };
 }
 
 export type ActionResult = { ok: true } | { ok: false; message: string };

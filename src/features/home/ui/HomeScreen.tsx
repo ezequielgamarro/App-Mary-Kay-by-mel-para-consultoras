@@ -26,6 +26,8 @@ import {
 
 import { usePrograms } from '@/features/programs/application/usePrograms';
 import { ProgramsSection } from '@/features/programs/ui/ProgramsSection';
+import { useTeamNews } from '@/features/team/application/useTeam';
+import { TeamNewsCard } from '@/features/team/ui/TeamNewsCard';
 
 import { useHomeSummary } from '../application/useHomeSummary';
 import { HOME_DEBTORS_LIMIT } from '../domain/debtors';
@@ -86,6 +88,7 @@ export function HomeScreen() {
   const router = useRouter();
   const { state, retry, refresh } = useHomeSummary();
   const { state: programs, refresh: refreshPrograms } = usePrograms();
+  const { news: teamNews, refresh: refreshTeamNews } = useTeamNews();
   const [scrolled, setScrolled] = useState(false);
 
   // Al volver de registrar una venta o un cobro, las cifras se actualizan sin parpadeo.
@@ -98,7 +101,8 @@ export function HomeScreen() {
       }
       refresh();
       refreshPrograms();
-    }, [refresh, refreshPrograms]),
+      refreshTeamNews();
+    }, [refresh, refreshPrograms, refreshTeamNews]),
   );
 
   return (
@@ -186,6 +190,9 @@ export function HomeScreen() {
             </View>
           </>
         ) : null}
+
+        {/* Solo aparece si el equipo cargó pedidos desde la última vez que lo miró. */}
+        <TeamNewsCard news={teamNews} />
 
         <View style={styles.shortcuts}>
           {shortcuts.map((item) => (

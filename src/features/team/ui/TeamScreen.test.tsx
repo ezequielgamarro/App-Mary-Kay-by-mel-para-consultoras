@@ -2,8 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { confirmDestructive } from '@/core/ui/confirm';
 
-import { useMyTeam, useTeamActions, useTeamMembers } from '../application/useTeam';
-import type { MyTeam, TeamMember } from '../domain/team';
+import {
+  useMarkTeamSeen,
+  useMyTeam,
+  useTeamActions,
+  useTeamActivity,
+  useTeamMembers,
+} from '../application/useTeam';
+import type { MyTeam, TeamActivity, TeamMember } from '../domain/team';
 import { TeamScreen } from './TeamScreen';
 
 jest.mock('expo-router', () => ({
@@ -15,11 +21,15 @@ jest.mock('../application/useTeam', () => ({
   useMyTeam: jest.fn(),
   useTeamMembers: jest.fn(),
   useTeamActions: jest.fn(),
+  useTeamActivity: jest.fn(),
+  useMarkTeamSeen: jest.fn(),
 }));
 
 const mockedMyTeam = jest.mocked(useMyTeam);
 const mockedMembers = jest.mocked(useTeamMembers);
 const mockedActions = jest.mocked(useTeamActions);
+const mockedActivity = jest.mocked(useTeamActivity);
+const mockedMarkSeen = jest.mocked(useMarkTeamSeen);
 const mockedConfirm = jest.mocked(confirmDestructive);
 
 const sinEquipo: MyTeam = {
@@ -37,6 +47,11 @@ const beti: TeamMember = {
   cantidadVentas: 2,
   metaVentasCentavos: 2000000,
   puntosMes: 12500,
+  nivel: 1,
+  patrocinadoraId: null,
+  pedidosMes: 1,
+  descuentoMes: 35,
+  ultimoPedidoEl: '2026-12-03',
 };
 const cami: TeamMember = {
   id: 'm2',
@@ -46,9 +61,19 @@ const cami: TeamMember = {
   cantidadVentas: null,
   metaVentasCentavos: null,
   puntosMes: null,
+  nivel: 1,
+  patrocinadoraId: null,
+  pedidosMes: null,
+  descuentoMes: null,
+  ultimoPedidoEl: null,
 };
 
-function setup(team: MyTeam, members: TeamMember[] = [], canGoNext = false) {
+function setup(
+  team: MyTeam,
+  members: TeamMember[] = [],
+  canGoNext = false,
+  activity: TeamActivity[] = [],
+) {
   const refresh = jest.fn();
   const month = { prevMonth: jest.fn(), nextMonth: jest.fn() };
   const actions = {
@@ -69,6 +94,11 @@ function setup(team: MyTeam, members: TeamMember[] = [], canGoNext = false) {
     mes: '2026-12-01',
     canGoNext,
     ...month,
+  });
+  mockedActivity.mockReturnValue({
+    state: { status: 'ready', data: activity },
+    retry: jest.fn(),
+    refresh: jest.fn(),
   });
   mockedActions.mockReturnValue(actions);
   return { refresh, actions, month };
@@ -213,5 +243,106 @@ describe('TeamScreen', () => {
     setup(sinEquipo);
     await render(<TeamScreen />);
     expect(screen.queryByText('Mi equipo')).toBeNull();
+  });
+
+  describe('niveles y pedidos del mes', () => {
+    const cora: TeamMember = {
+      ...beti,
+      id: 'm3',
+      nombre: 'Cora',
+      nivel: 2,
+      patrocinadoraId: 'm1',
+      puntosMes: 800,
+      pedidosMes: 0,
+      descuentoMes: null,
+    };
+    const dani: TeamMember = {
+      ...beti,
+      id: 'm4',
+      nombre: 'Dani',
+      nivel: 3,
+      patrocinadoraId: 'm3',
+      puntosMes: 0,
+      pedidosMes: 0,
+      descuentoMes: null,
+    };
+
+    it('muestra «Ya pidió» con puntos y descuento, y «Todavía no pidió» a quien falta', async () => {
+      setup({ ...sinEquipo, integrantes: 2 }, [beti, cora]);
+      await render(<TeamScreen />);
+      expect(screen.getByText('Ya pidió ✓ · 12.500 puntos · 35 %')).toBeTruthy();
+      expect(screen.getByText('Todavía no pidió este mes')).toBeTruthy();
+    });
+
+    it('resume cuántas ya pidieron y cuántas faltan, e indica los puntos del equipo', async () => {
+      setup({ ...sinEquipo, integrantes: 3 }, [beti, cora, cami]);
+      await render(<TeamScreen />);
+      expect(screen.getByText('3 integrantes')).toBeTruthy();
+      expect(screen.getByText('Ya pidieron este mes: 1 · Todavía no: 1')).toBeTruthy();
+      expect(screen.getByText('1 no comparte sus números o no tiene datos del mes.')).toBeTruthy();
+    });
+
+    it('en un mes pasado no dice «todavía»', async () => {
+      setup({ ...sinEquipo, integrantes: 2 }, [beti, cora], true);
+      await render(<TeamScreen />);
+      expect(screen.getByText('Pidió ✓ · 12.500 puntos · 35 %')).toBeTruthy();
+      expect(screen.getByText('No pidió en este mes')).toBeTruthy();
+      expect(screen.queryByText(/Todavía no pidió/)).toBeNull();
+    });
+
+    it('muestra el subequipo debajo de cada consultora, con su nivel', async () => {
+      setup({ ...sinEquipo, integrantes: 3 }, [beti, cora, dani]);
+      await render(<TeamScreen />);
+      const names = screen.getAllByText(/^(Beti|Cora|Dani)$/).map((node) => node.props.children);
+      expect(names).toEqual(['Beti', 'Cora', 'Dani']);
+      expect(screen.getByText('Nivel 2')).toBeTruthy();
+      expect(screen.getByText('Nivel 3')).toBeTruthy();
+    });
+
+    it('solo se puede sacar del equipo a las de nivel 1', async () => {
+      setup({ ...sinEquipo, integrantes: 3 }, [beti, cora, dani]);
+      await render(<TeamScreen />);
+      expect(screen.getAllByText('Sacar del equipo')).toHaveLength(1);
+    });
+  });
+
+  describe('novedades del equipo', () => {
+    const pedido: TeamActivity = {
+      orderId: 'o1',
+      memberId: 'm3',
+      nombre: 'Cora',
+      nivel: 2,
+      pedidoEl: '2026-12-08',
+      puntos: 1200,
+      descuentoPct: 35,
+      estado: 'recibido',
+      cargadoEl: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    };
+    const cora: TeamMember = { ...beti, id: 'm3', nombre: 'Cora', nivel: 2, patrocinadoraId: 'm1' };
+
+    it('lista los pedidos cargados con el equipo de quien la sumó', async () => {
+      setup({ ...sinEquipo, integrantes: 2 }, [beti, cora], false, [pedido]);
+      await render(<TeamScreen />);
+      expect(screen.getByText('Novedades del equipo')).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Cora cargó su pedido · 1.200 puntos · 35 % · hace 2 horas · del equipo de Beti',
+        ),
+      ).toBeTruthy();
+    });
+
+    it('sin pedidos nuevos lo aclara', async () => {
+      setup({ ...sinEquipo, integrantes: 1 }, [beti]);
+      await render(<TeamScreen />);
+      expect(
+        screen.getByText('Todavía no hay pedidos nuevos de tu equipo en los últimos 30 días.'),
+      ).toBeTruthy();
+    });
+
+    it('marca las novedades como vistas al abrir la pantalla', async () => {
+      setup({ ...sinEquipo, integrantes: 2 }, [beti, cora], false, [pedido]);
+      await render(<TeamScreen />);
+      expect(mockedMarkSeen).toHaveBeenCalledWith([pedido]);
+    });
   });
 });

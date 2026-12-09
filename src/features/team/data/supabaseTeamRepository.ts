@@ -3,7 +3,14 @@ import { supabase } from '@/core/supabase/client';
 
 import type { TeamRepository } from '../domain/teamRepository';
 import { teamErrorMessage } from './teamErrors';
-import { toMyTeam, toTeamMember, type MyTeamRow, type TeamMemberRow } from './teamMapper';
+import {
+  toMyTeam,
+  toTeamActivity,
+  toTeamMember,
+  type MyTeamRow,
+  type TeamActivityRow,
+  type TeamMemberRow,
+} from './teamMapper';
 
 function fail<T>(error: object): RepoResult<T> {
   // El detalle técnico va solo al log; la usuaria ve un mensaje claro.
@@ -21,10 +28,16 @@ export const supabaseTeamRepository: TeamRepository = {
     return row ? { ok: true, data: toMyTeam(row) } : { ok: false, message: NOT_FOUND };
   },
 
-  async members(mes) {
-    const { data, error } = await supabase.rpc('team_summary', mes ? { p_mes: mes } : {});
+  async tree(mes) {
+    const { data, error } = await supabase.rpc('team_tree', mes ? { p_mes: mes } : {});
     if (error) return fail(error);
     return { ok: true, data: ((data as TeamMemberRow[] | null) ?? []).map(toTeamMember) };
+  },
+
+  async activity(dias) {
+    const { data, error } = await supabase.rpc('team_activity', dias ? { p_dias: dias } : {});
+    if (error) return fail(error);
+    return { ok: true, data: ((data as TeamActivityRow[] | null) ?? []).map(toTeamActivity) };
   },
 
   async join(codigo) {

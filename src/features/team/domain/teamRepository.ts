@@ -1,6 +1,6 @@
 import type { RepoResult } from '@/core/data/repoResult';
 
-import type { MyTeam, TeamMember } from './team';
+import type { MyTeam, TeamActivity, TeamMember } from './team';
 
 export type { RepoResult };
 
@@ -8,13 +8,22 @@ export type { RepoResult };
 export interface TeamRepository {
   myTeam(): Promise<RepoResult<MyTeam>>;
   /**
-   * Integrantes directas de mi equipo (vacío si no soy directora de nadie).
+   * Mi equipo hasta 3 niveles, con sus números del mes (vacío si no soy directora de nadie).
    * `mes` es cualquier día del mes pedido (AAAA-MM-DD); sin él, el mes actual.
    */
-  members(mes?: string): Promise<RepoResult<TeamMember[]>>;
+  tree(mes?: string): Promise<RepoResult<TeamMember[]>>;
+  /** Pedidos que cargó mi equipo en los últimos `dias` días, del más nuevo al más viejo. */
+  activity(dias?: number): Promise<RepoResult<TeamActivity[]>>;
   /** Unirme al equipo de la directora dueña del código; al unirme acepto compartir. */
   join(codigo: string): Promise<RepoResult<null>>;
   leave(): Promise<RepoResult<null>>;
   setSharing(comparte: boolean): Promise<RepoResult<null>>;
   removeMember(memberId: string): Promise<RepoResult<null>>;
+}
+
+/** Guarda en este teléfono hasta cuándo vio las novedades del equipo (momento ISO). */
+export interface TeamSeenStore {
+  /** null si nunca lo vio o si no se pudo leer. */
+  get(): Promise<string | null>;
+  set(seenAt: string): Promise<void>;
 }
