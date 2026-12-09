@@ -26,9 +26,11 @@ import {
   mediumLabel,
   saleStatus,
   saleStatusText,
+  type Payment,
   type PaymentMedium,
   type SaleDetail,
 } from '../domain/sale';
+import { PaymentEditForm } from './PaymentEditForm';
 import { PaymentMediumPicker } from './PaymentMediumPicker';
 
 type Props = { saleId: string };
@@ -91,11 +93,13 @@ export function SaleDetailScreen({ saleId }: Props) {
 
 function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => void }) {
   const router = useRouter();
-  const { addPayment, removePayment, cancel, remove } = useSaleActions();
+  const { addPayment, removePayment, updatePayment, cancel, remove } = useSaleActions();
   const [amount, setAmount] = useState('');
   const [medium, setMedium] = useState<PaymentMedium>('efectivo');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const today = todayIso();
   const kind = saleStatus(sale, today);
@@ -115,6 +119,21 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
     }
   }
 
+  async function onSavePayment(payment: Payment, montoText: string, fechaText: string) {
+    const result = await updatePayment(payment.id, montoText, fechaText, {
+      totalCentavos: sale.totalCentavos,
+      pagadoCentavos: sale.pagadoCentavos,
+      montoActualCentavos: payment.montoCentavos,
+      vendidaEl: sale.vendidaEl,
+    });
+    if (result.ok) {
+      setEditingId(null);
+      setNotice('Listo, el cobro se actualizó.');
+      onChanged();
+    }
+    return result;
+  }
+
   async function onRemovePayment(paymentId: string, monto: number) {
     if (busy) return;
     const confirmed = await confirmDestructive(
@@ -125,6 +144,7 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
     if (!confirmed) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
     const result = await removePayment(paymentId);
     setBusy(false);
     if (result.ok) onChanged();
@@ -172,21 +192,21 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
     <AppKeyboardAvoider>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppCard tone={active ? 'primary' : 'tonal'} style={styles.summary}>
-          <AppText variant="label" color={active ? 'onPrimary' : 'onSurfaceVariant'}>
+          <AppText variant="label" color={active ? 'onPrimaryContainer' : 'onSurfaceVariant'}>
             {sale.clientName ?? 'Venta de mostrador'} · {formatDateAr(sale.vendidaEl)}
           </AppText>
           <AppText
             variant="numeric"
-            color={active ? 'onPrimary' : 'onSurface'}
+            color={active ? 'onPrimaryContainer' : 'onSurface'}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
             {formatArs(sale.totalCentavos)}
           </AppText>
-          <AppText variant="body" color={active ? 'onPrimary' : 'onSurface'}>
+          <AppText variant="body" color={active ? 'onPrimaryContainer' : 'onSurface'}>
             Pagado {formatArs(sale.pagadoCentavos)} · Saldo {formatArs(sale.saldoCentavos)}
           </AppText>
-          <AppText variant="bodyStrong" color={active ? 'onPrimary' : 'error'}>
+          <AppText variant="bodyStrong" color={active ? 'onPrimaryContainer' : 'error'}>
             {saleStatusText(sale, today)}
             {sale.venceEl && kind !== 'pagada' && kind !== 'anulada'
               ? ` · vence el ${formatDateAr(sale.venceEl)}`
@@ -216,24 +236,49 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
             Todavía no hay cobros registrados.
           </AppText>
         ) : null}
-        {sale.payments.map((payment) => (
-          <View key={payment.id} style={styles.row}>
-            <View style={styles.rowText}>
-              <AppText variant="body">{formatArs(payment.montoCentavos)}</AppText>
-              <AppText variant="label" color="onSurfaceVariant">
-                {formatDateAr(payment.pagadoEl)} · {mediumLabel(payment.medio)}
-              </AppText>
+        {notice ? (
+          <AppText variant="bodyStrong" color="success" accessibilityLiveRegion="polite">
+            {notice}
+          </AppText>
+        ) : null}
+        {sale.payments.map((payment) =>
+          editingId === payment.id ? (
+            <PaymentEditForm
+              key={payment.id}
+              payment={payment}
+              onSave={(montoText, fechaText) => onSavePayment(payment, montoText, fechaText)}
+              onCancel={() => setEditingId(null)}
+            />
+          ) : (
+            <View key={payment.id} style={styles.row}>
+              <View style={styles.rowText}>
+                <AppText variant="body">{formatArs(payment.montoCentavos)}</AppText>
+                <AppText variant="label" color="onSurfaceVariant">
+                  {formatDateAr(payment.pagadoEl)} · {mediumLabel(payment.medio)}
+                </AppText>
+              </View>
+              {active ? (
+                <>
+                  <AppButton
+                    label="Editar"
+                    variant="text"
+                    onPress={() => {
+                      setNotice(null);
+                      setEditingId(payment.id);
+                    }}
+                    disabled={busy}
+                  />
+                  <AppButton
+                    label="Borrar"
+                    variant="text"
+                    onPress={() => void onRemovePayment(payment.id, payment.montoCentavos)}
+                    disabled={busy}
+                  />
+                </>
+              ) : null}
             </View>
-            {active ? (
-              <AppButton
-                label="Borrar"
-                variant="text"
-                onPress={() => void onRemovePayment(payment.id, payment.montoCentavos)}
-                disabled={busy}
-              />
-            ) : null}
-          </View>
-        ))}
+          ),
+        )}
 
         {active && sale.saldoCentavos > 0 ? (
           <AppCard tone="surface" style={styles.collect}>

@@ -36,6 +36,7 @@ function fakeRepo(overrides: Partial<SaleRepository> = {}): SaleRepository {
     register: jest.fn().mockResolvedValue({ ok: true, data: 's9' }),
     addPayment: jest.fn().mockResolvedValue({ ok: true, data: null }),
     removePayment: jest.fn().mockResolvedValue({ ok: true, data: null }),
+    updatePayment: jest.fn().mockResolvedValue({ ok: true, data: null }),
     listWithBalance: jest.fn().mockResolvedValue({ ok: true, data: [] }),
     profitSince: jest.fn().mockResolvedValue({ ok: true, data: 0 }),
     soldUnitsSince: jest.fn().mockResolvedValue({ ok: true, data: {} }),
@@ -155,6 +156,57 @@ describe('useSaleActions cobros y anulación', () => {
     expect(repo.cancel).toHaveBeenCalledWith('s1');
   });
 
+  it('edita un cobro validando y pasando monto en centavos y fecha ISO', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useSaleActions(repo));
+    const context = {
+      totalCentavos: 1000000,
+      pagadoCentavos: 400000,
+      montoActualCentavos: 400000,
+      vendidaEl: '2026-11-02',
+    };
+    expect(
+      await result.current.updatePayment('pay1', '5.000', '05/11/2026', context, '2026-11-10'),
+    ).toEqual({ ok: true });
+    expect(repo.updatePayment).toHaveBeenCalledWith('pay1', 500000, '2026-11-05');
+  });
+
+  it('no llama a la base si el cobro editado es inválido', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useSaleActions(repo));
+    const context = {
+      totalCentavos: 1000000,
+      pagadoCentavos: 400000,
+      montoActualCentavos: 400000,
+      vendidaEl: '2026-11-02',
+    };
+    const r = await result.current.updatePayment(
+      'pay1',
+      '5000',
+      '20/11/2026',
+      context,
+      '2026-11-10',
+    );
+    expect(r).toMatchObject({ ok: false, field: 'fecha' });
+    expect(repo.updatePayment).not.toHaveBeenCalled();
+  });
+
+  it('devuelve el mensaje de la base al editar un cobro', async () => {
+    const repo = fakeRepo({
+      updatePayment: jest.fn().mockResolvedValue({ ok: false, message: 'Venta anulada.' }),
+    });
+    const { result } = await renderHook(() => useSaleActions(repo));
+    const context = {
+      totalCentavos: 1000000,
+      pagadoCentavos: 400000,
+      montoActualCentavos: 400000,
+      vendidaEl: '2026-11-02',
+    };
+    expect(
+      await result.current.updatePayment('pay1', '100', '05/11/2026', context, '2026-11-10'),
+    ).toEqual({ ok: false, message: 'Venta anulada.' });
+  });
+
   it('devuelve el mensaje cuando la base rechaza la anulación', async () => {
     const repo = fakeRepo({
       cancel: jest
@@ -193,6 +245,7 @@ describe('useSaleEdit', () => {
         cantidad: 2,
         precioCentavos: 600000,
         costoCentavos: 0,
+        precioListaCentavos: null,
       },
     ],
   };

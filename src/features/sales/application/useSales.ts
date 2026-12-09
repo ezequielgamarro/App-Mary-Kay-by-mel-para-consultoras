@@ -16,6 +16,11 @@ import {
   type SaleDraft,
 } from '../domain/sale';
 import {
+  buildPaymentEdit,
+  type PaymentEditContext,
+  type PaymentEditField,
+} from '../domain/paymentEdit';
+import {
   buildSaleUpdateInput,
   draftFromSale,
   type SaleEditContext,
@@ -68,6 +73,8 @@ export type RegisterResult =
   { ok: true; saleId: string } | { ok: false; message: string; field?: DraftField };
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
+export type PaymentSaveResult =
+  { ok: true } | { ok: false; message: string; field?: PaymentEditField };
 export type SaveResult = { ok: true } | { ok: false; message: string; field?: DraftField };
 
 /** Casos de uso de escritura: validan con las reglas del dominio y delegan en el repositorio. */
@@ -105,6 +112,22 @@ export function useSaleActions(repository: SaleRepository = supabaseSaleReposito
     [repository],
   );
 
+  const updatePayment = useCallback(
+    async (
+      paymentId: string,
+      montoText: string,
+      fechaText: string,
+      context: Omit<PaymentEditContext, 'today'>,
+      today: string = todayIso(),
+    ): Promise<PaymentSaveResult> => {
+      const built = buildPaymentEdit(montoText, fechaText, { ...context, today });
+      if (!built.ok) return { ok: false, message: built.message, field: built.field };
+      const result = await repository.updatePayment(paymentId, built.montoCentavos, built.pagadoEl);
+      return result.ok ? { ok: true } : { ok: false, message: result.message };
+    },
+    [repository],
+  );
+
   const cancel = useCallback(
     async (saleId: string): Promise<ActionResult> => {
       const result = await repository.cancel(saleId);
@@ -137,5 +160,5 @@ export function useSaleActions(repository: SaleRepository = supabaseSaleReposito
     [repository],
   );
 
-  return { register, addPayment, removePayment, cancel, update, remove };
+  return { register, addPayment, removePayment, updatePayment, cancel, update, remove };
 }
