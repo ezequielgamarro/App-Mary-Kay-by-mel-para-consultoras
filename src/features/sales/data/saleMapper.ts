@@ -22,6 +22,8 @@ export type SaleItemRow = {
   nombre_producto: string;
   cantidad: number;
   precio_centavos: number;
+  /** Precio de lista al vender; null en ventas anteriores a que se guardara. */
+  precio_lista_centavos: number | null;
   costo_centavos: number;
 };
 
@@ -39,7 +41,7 @@ export type ProfitRow = { cantidad: number; precio_centavos: number; costo_centa
 export const SALE_COLUMNS =
   'id, client_id, vendida_el, vence_el, notas, estado, total_centavos, pagado_centavos, saldo_centavos, created_at, clients(nombre)';
 export const SALE_ITEM_COLUMNS =
-  'id, product_id, nombre_producto, cantidad, precio_centavos, costo_centavos';
+  'id, product_id, nombre_producto, cantidad, precio_centavos, precio_lista_centavos, costo_centavos';
 export const PAYMENT_COLUMNS = 'id, monto_centavos, medio, pagado_el, created_at';
 
 export function toSale(row: SaleRow): Sale {
@@ -65,6 +67,7 @@ export function toSaleItem(row: SaleItemRow): SaleItem {
     nombreProducto: row.nombre_producto,
     cantidad: row.cantidad,
     precioCentavos: row.precio_centavos,
+    precioListaCentavos: row.precio_lista_centavos ?? null,
     costoCentavos: row.costo_centavos,
   };
 }

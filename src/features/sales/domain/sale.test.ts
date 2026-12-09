@@ -235,6 +235,7 @@ describe('totales', () => {
           cantidad: 3,
           precioCentavos: 600000,
           costoCentavos: 350000,
+          precioListaCentavos: null,
         },
         {
           id: 'i2',
@@ -243,6 +244,7 @@ describe('totales', () => {
           cantidad: 1,
           precioCentavos: 90000,
           costoCentavos: 100000,
+          precioListaCentavos: null,
         },
       ]),
     ).toBe(3 * 250000 - 10000);

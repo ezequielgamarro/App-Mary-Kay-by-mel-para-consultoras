@@ -30,7 +30,7 @@ describe('saleErrorMessage', () => {
   });
 
   it('no confía en códigos parecidos ni en errores sin código', () => {
-    expect(saleErrorMessage({ code: 'BG009', message: 'raro' })).toBe(GENERIC_ERROR);
+    expect(saleErrorMessage({ code: 'BG010', message: 'raro' })).toBe(GENERIC_ERROR);
     expect(saleErrorMessage({ message: 'sin señal' })).toBe(GENERIC_ERROR);
     expect(saleErrorMessage({})).toBe(GENERIC_ERROR);
   });

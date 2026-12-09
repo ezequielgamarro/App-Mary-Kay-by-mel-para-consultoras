@@ -107,6 +107,16 @@ export const supabaseSaleRepository: SaleRepository = {
     return { ok: true, data: null };
   },
 
+  async updatePayment(paymentId, montoCentavos, pagadoEl) {
+    const { error } = await supabase.rpc('update_payment', {
+      p_payment_id: paymentId,
+      p_monto_centavos: montoCentavos,
+      p_pagado_el: pagadoEl,
+    });
+    if (error) return fail(error);
+    return { ok: true, data: null };
+  },
+
   async profitSince(from) {
     // Se pagina porque la Data API devuelve como máximo 1000 filas por consulta.
     const PAGE = 1000;

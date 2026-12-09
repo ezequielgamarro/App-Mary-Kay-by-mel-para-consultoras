@@ -54,6 +54,7 @@ describe('saleMapper', () => {
         cantidad: 2,
         precio_centavos: 600000,
         costo_centavos: 350000,
+        precio_lista_centavos: 700000,
       }),
     ).toEqual({
       id: 'i1',
@@ -62,6 +63,7 @@ describe('saleMapper', () => {
       cantidad: 2,
       precioCentavos: 600000,
       costoCentavos: 350000,
+      precioListaCentavos: 700000,
     });
     expect(
       toPayment({

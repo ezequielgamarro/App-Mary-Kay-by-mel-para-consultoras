@@ -15,6 +15,12 @@ export interface SaleRepository {
   register(input: SaleInput): Promise<RepoResult<string>>;
   addPayment(saleId: string, input: PaymentInput): Promise<RepoResult<null>>;
   removePayment(paymentId: string): Promise<RepoResult<null>>;
+  /** Corrige monto y fecha (AAAA-MM-DD) de un cobro; la base recalcula lo pagado. */
+  updatePayment(
+    paymentId: string,
+    montoCentavos: number,
+    pagadoEl: string,
+  ): Promise<RepoResult<null>>;
   /** Ganancia (precio menos costo guardado) de lo vendido en ventas activas desde `from` (AAAA-MM-DD). */
   profitSince(from: string): Promise<RepoResult<number>>;
   /** Unidades vendidas por producto (id) en ventas activas desde `from` (AAAA-MM-DD). */

@@ -23,6 +23,7 @@ const venta: SaleDetail = {
       cantidad: 2,
       precioCentavos: 600000,
       costoCentavos: 0,
+      precioListaCentavos: null,
     },
     {
       id: 'i2',
@@ -31,6 +32,7 @@ const venta: SaleDetail = {
       cantidad: 1,
       precioCentavos: 300000,
       costoCentavos: 0,
+      precioListaCentavos: null,
     },
   ],
   payments: [],

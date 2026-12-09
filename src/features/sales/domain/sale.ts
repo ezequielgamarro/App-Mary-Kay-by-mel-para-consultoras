@@ -33,7 +33,10 @@ export type SaleItem = {
   productId: string | null;
   nombreProducto: string;
   cantidad: number;
+  /** Lo que cobró la consultora por unidad (con su descuento). */
   precioCentavos: number;
+  /** Precio de venta (lista) por unidad al vender; null si la venta es anterior a guardarlo. */
+  precioListaCentavos: number | null;
   costoCentavos: number;
 };
 
