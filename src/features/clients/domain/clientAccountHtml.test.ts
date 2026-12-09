@@ -1,4 +1,4 @@
-import type { Sale } from '@/features/sales/domain/sale';
+import type { Sale, SaleDetail } from '@/features/sales/domain/sale';
 
 import type { Client } from './client';
 import { clientAccountHtml } from './clientAccountHtml';
@@ -43,5 +43,45 @@ describe('clientAccountHtml', () => {
 
   it('avisa si no hay ventas', () => {
     expect(clientAccountHtml(client, [], '2026-11-10')).toContain('Sin ventas registradas.');
+  });
+
+  it('con detalle: productos, cobros, saldo por compra, pagadas resumidas y saldo total', () => {
+    const owed: SaleDetail = {
+      ...sale('a', 600000),
+      items: [
+        {
+          id: 'i',
+          productId: 'p',
+          nombreProducto: 'Labial <Rojo>',
+          cantidad: 2,
+          precioCentavos: 300000,
+          costoCentavos: 0,
+        },
+      ],
+      payments: [
+        {
+          id: 'p1',
+          montoCentavos: 400000,
+          medio: 'transferencia',
+          pagadoEl: '2026-11-05',
+          createdAt: '',
+        },
+      ],
+    };
+    const html = clientAccountHtml(
+      client,
+      [sale('a', 600000), { ...sale('b', 0), vendidaEl: '2026-10-01' }],
+      '2026-11-10',
+      [owed],
+    );
+    expect(html).toContain('Labial &lt;Rojo&gt;');
+    expect(html).not.toContain('Labial <Rojo>');
+    expect(html).toContain('Precio c/u');
+    expect(html).toContain('Transferencia');
+    expect(html).toContain('05/11/2026');
+    expect(html).toContain('Saldo: $ 6.000');
+    expect(html).toContain('Compras pagadas');
+    expect(html).toContain('01/10/2026');
+    expect(html).toContain('Saldo total pendiente: $ 6.000');
   });
 });

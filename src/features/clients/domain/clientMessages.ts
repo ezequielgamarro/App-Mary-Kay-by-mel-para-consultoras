@@ -1,5 +1,6 @@
 import { formatDateAr } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
+import type { SaleDetail } from '@/features/sales/domain/sale';
 
 /** Primer nombre de la clienta, para que el mensaje suene cercano. */
 export function firstName(fullName: string): string {
@@ -44,4 +45,36 @@ export function paymentReminderMessage({
   }
   const first = firstName(name);
   return `Hola${first ? ` ${first}` : ''}, ¿cómo estás? Te escribo para recordarte que tenés un saldo pendiente de ${saldo}${due}. Cualquier duda me avisás. ¡Gracias!`;
+}
+
+/** Resumen de cuenta para WhatsApp: cada compra con sus productos, cobros y saldo. */
+export function accountDetailMessage(name: string, sales: SaleDetail[], today: string): string {
+  const owed = sales.filter((sale) => sale.estado === 'activa' && sale.saldoCentavos > 0);
+  const first = firstName(name);
+  const blocks = owed.map((sale) => {
+    const lines = [`Compra del ${formatDateAr(sale.vendidaEl)}:`];
+    for (const item of sale.items) {
+      lines.push(
+        `• ${item.cantidad} × ${item.nombreProducto}: ${formatArs(item.precioCentavos)} c/u = ${formatArs(item.cantidad * item.precioCentavos)}`,
+      );
+    }
+    const pagos =
+      sale.payments.length > 0
+        ? ` (${sale.payments.map((p) => `${formatArs(p.montoCentavos)} el ${formatDateAr(p.pagadoEl)}`).join(', ')})`
+        : '';
+    lines.push(
+      `Total: ${formatArs(sale.totalCentavos)} · Pagaste: ${formatArs(sale.pagadoCentavos)}${pagos} · Te queda: ${formatArs(sale.saldoCentavos)}`,
+    );
+    if (sale.venceEl) {
+      lines.push(`${sale.venceEl < today ? 'Venció' : 'Vence'} el ${formatDateAr(sale.venceEl)}`);
+    }
+    return lines.join('\n');
+  });
+  const total = owed.reduce((sum, sale) => sum + sale.saldoCentavos, 0);
+  return [
+    `Hola${first ? ` ${first}` : ''}, ¿cómo estás? Te paso el detalle de tu cuenta:`,
+    ...blocks,
+    `Saldo total pendiente: ${formatArs(total)}`,
+    'Cualquier duda me avisás. ¡Gracias!',
+  ].join('\n\n');
 }

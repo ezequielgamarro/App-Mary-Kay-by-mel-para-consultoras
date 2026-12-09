@@ -1,4 +1,47 @@
-import { birthdayMessage, genericMessage, paymentReminderMessage } from './clientMessages';
+import type { SaleDetail } from '@/features/sales/domain/sale';
+
+import {
+  accountDetailMessage,
+  birthdayMessage,
+  genericMessage,
+  paymentReminderMessage,
+} from './clientMessages';
+
+const detail = (over: Partial<SaleDetail> = {}): SaleDetail => ({
+  id: 's1',
+  clientId: 'c1',
+  clientName: 'Marta',
+  vendidaEl: '2026-11-12',
+  venceEl: '2026-12-20',
+  notas: null,
+  estado: 'activa',
+  totalCentavos: 5600000,
+  pagadoCentavos: 1000000,
+  saldoCentavos: 4600000,
+  createdAt: '',
+  items: [
+    {
+      id: 'i1',
+      productId: 'p1',
+      nombreProducto: 'Labial Gel Semi-Mate – Rojo',
+      cantidad: 2,
+      precioCentavos: 1800000,
+      costoCentavos: 0,
+    },
+    {
+      id: 'i2',
+      productId: 'p2',
+      nombreProducto: 'Crema de manos',
+      cantidad: 1,
+      precioCentavos: 2000000,
+      costoCentavos: 0,
+    },
+  ],
+  payments: [
+    { id: 'p1', montoCentavos: 1000000, medio: 'efectivo', pagadoEl: '2026-11-15', createdAt: '' },
+  ],
+  ...over,
+});
 
 describe('clientMessages', () => {
   it('saluda por el primer nombre', () => {
@@ -32,5 +75,37 @@ describe('clientMessages', () => {
     expect(paymentReminderMessage({ ...base, today: '2026-11-25' })).toContain(
       'que venció el 20/11/2026',
     );
+  });
+});
+
+describe('accountDetailMessage', () => {
+  it('detalla productos, cobros y saldo de cada compra con deuda', () => {
+    const paid = detail({ id: 's2', saldoCentavos: 0, pagadoCentavos: 5600000 });
+    const message = accountDetailMessage('Marta Giménez', [detail(), paid], '2026-12-01');
+    expect(message).toBe(
+      [
+        'Hola Marta, ¿cómo estás? Te paso el detalle de tu cuenta:',
+        [
+          'Compra del 12/11/2026:',
+          '• 2 × Labial Gel Semi-Mate – Rojo: $ 18.000 c/u = $ 36.000',
+          '• 1 × Crema de manos: $ 20.000 c/u = $ 20.000',
+          'Total: $ 56.000 · Pagaste: $ 10.000 ($ 10.000 el 15/11/2026) · Te queda: $ 46.000',
+          'Vence el 20/12/2026',
+        ].join('\n'),
+        'Saldo total pendiente: $ 46.000',
+        'Cualquier duda me avisás. ¡Gracias!',
+      ].join('\n\n'),
+    );
+  });
+
+  it('sin cobros ni vencimiento omite esos datos y avisa si ya venció', () => {
+    const none = accountDetailMessage(
+      'Ana',
+      [detail({ payments: [], pagadoCentavos: 0, saldoCentavos: 5600000, venceEl: null })],
+      '2026-12-01',
+    );
+    expect(none).toContain('Pagaste: $ 0 · Te queda: $ 56.000');
+    expect(none).not.toContain('Vence');
+    expect(accountDetailMessage('Ana', [detail()], '2027-01-01')).toContain('Venció el 20/12/2026');
   });
 });

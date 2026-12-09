@@ -18,12 +18,18 @@ import {
   useTheme,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
-import { saleStatus, saleStatusText, totalPorCobrar } from '@/features/sales/domain/sale';
+import {
+  saleStatus,
+  saleStatusText,
+  totalPorCobrar,
+  type SaleDetail,
+} from '@/features/sales/domain/sale';
 
 import { useClientAccount } from '../application/useClientAccount';
+import { useOwedSaleDetails } from '../application/useOwedSaleDetails';
 import { birthdayToDayMonth } from '../domain/client';
 import { clientAccountHtml } from '../domain/clientAccountHtml';
-import { genericMessage, paymentReminderMessage } from '../domain/clientMessages';
+import { accountDetailMessage, genericMessage } from '../domain/clientMessages';
 
 /** Ficha de la clienta: lo que debe, sus ventas (para cobrar) y el acceso a editar sus datos. */
 export function ClientDetailScreen({ clientId }: { clientId: string | undefined }) {
@@ -36,35 +42,51 @@ export function ClientDetailScreen({ clientId }: { clientId: string | undefined 
 
   const [shareError, setShareError] = useState<string | null>(null);
 
+  const fetchOwed = useOwedSaleDetails();
+  const [sharing, setSharing] = useState<'whatsapp' | 'pdf' | null>(null);
+
   async function onWhatsapp() {
-    if (!account) return;
+    if (!account || sharing) return;
     const { client, sales } = account;
-    const saldo = totalPorCobrar(sales);
-    const owed = sales.filter((sale) => sale.estado === 'activa' && sale.saldoCentavos > 0);
-    const nextDue = owed
-      .map((sale) => sale.venceEl)
-      .filter((date): date is string => date !== null)
-      .sort()[0];
-    const message =
-      saldo > 0
-        ? paymentReminderMessage({
-            name: client.nombre,
-            saldoCentavos: saldo,
-            venceEl: nextDue,
-            today,
-          })
-        : genericMessage(client.nombre);
     setShareError(null);
-    const result = await openWhatsapp(client.telefono, message);
-    if (!result.ok) setShareError(result.message);
+    setSharing('whatsapp');
+    try {
+      let message = genericMessage(client.nombre);
+      if (totalPorCobrar(sales) > 0) {
+        const details = await fetchOwed(sales);
+        if (!details.ok) {
+          setShareError(details.message);
+          return;
+        }
+        message = accountDetailMessage(client.nombre, details.data, today);
+      }
+      const result = await openWhatsapp(client.telefono, message);
+      if (!result.ok) setShareError(result.message);
+    } finally {
+      setSharing(null);
+    }
   }
 
   async function onSharePdf() {
-    if (!account) return;
+    if (!account || sharing) return;
     setShareError(null);
-    const html = clientAccountHtml(account.client, account.sales, today);
-    const result = await sharePdf(html, `Cuenta de ${account.client.nombre}`);
-    if (!result.ok) setShareError(result.message);
+    setSharing('pdf');
+    try {
+      let details: SaleDetail[] = [];
+      if (totalPorCobrar(account.sales) > 0) {
+        const fetched = await fetchOwed(account.sales);
+        if (!fetched.ok) {
+          setShareError(fetched.message);
+          return;
+        }
+        details = fetched.data;
+      }
+      const html = clientAccountHtml(account.client, account.sales, today, details);
+      const result = await sharePdf(html, `Cuenta de ${account.client.nombre}`);
+      if (!result.ok) setShareError(result.message);
+    } finally {
+      setSharing(null);
+    }
   }
 
   // Al volver de cobrar o editar, la ficha se actualiza sin parpadeo.
@@ -150,6 +172,7 @@ export function ClientDetailScreen({ clientId }: { clientId: string | undefined 
                   : 'Escribir por WhatsApp'
               }
               variant="tonal"
+              loading={sharing === 'whatsapp'}
               onPress={() => void onWhatsapp()}
             />
           ) : (
@@ -162,6 +185,7 @@ export function ClientDetailScreen({ clientId }: { clientId: string | undefined 
           <AppButton
             label="Compartir cuenta (PDF)"
             variant="tonal"
+            loading={sharing === 'pdf'}
             onPress={() => void onSharePdf()}
           />
           {shareError ? <AppNotice message={shareError} /> : null}

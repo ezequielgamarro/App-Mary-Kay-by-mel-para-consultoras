@@ -2,9 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { sharePdf } from '@/core/share/sharePdf';
 import { openWhatsapp } from '@/core/share/whatsapp';
-import type { Sale } from '@/features/sales/domain/sale';
+import type { Sale, SaleDetail } from '@/features/sales/domain/sale';
 
 import { useClientAccount, type ClientAccount } from '../application/useClientAccount';
+import { useOwedSaleDetails } from '../application/useOwedSaleDetails';
 import { ClientDetailScreen } from './ClientDetailScreen';
 
 const mockPush = jest.fn();
@@ -20,6 +21,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('../application/useClientAccount', () => ({ useClientAccount: jest.fn() }));
+jest.mock('../application/useOwedSaleDetails', () => ({ useOwedSaleDetails: jest.fn() }));
 
 jest.mock('@/core/share/whatsapp', () => ({
   ...jest.requireActual('@/core/share/whatsapp'),
@@ -30,6 +32,25 @@ jest.mock('@/core/share/sharePdf', () => ({ sharePdf: jest.fn() }));
 const mockedWhatsapp = jest.mocked(openWhatsapp);
 const mockedPdf = jest.mocked(sharePdf);
 const mockedAccount = jest.mocked(useClientAccount);
+const mockedOwed = jest.mocked(useOwedSaleDetails);
+const fetchOwed = jest.fn();
+
+const withDetail = (s: Sale): SaleDetail => ({
+  ...s,
+  items: [
+    {
+      id: 'i1',
+      productId: 'p1',
+      nombreProducto: 'Labial Rojo',
+      cantidad: 2,
+      precioCentavos: 500000,
+      costoCentavos: 0,
+    },
+  ],
+  payments: [
+    { id: 'pg', montoCentavos: 400000, medio: 'efectivo', pagadoEl: '2026-11-05', createdAt: '' },
+  ],
+});
 
 const sale = (id: string, saldo: number, estado: Sale['estado'] = 'activa'): Sale => ({
   id,
@@ -71,6 +92,11 @@ beforeEach(() => {
   mockBack.mockClear();
   mockedWhatsapp.mockReset().mockResolvedValue({ ok: true });
   mockedPdf.mockReset().mockResolvedValue({ ok: true });
+  fetchOwed.mockReset().mockImplementation(async (list: Sale[]) => ({
+    ok: true,
+    data: list.filter((x) => x.estado === 'activa' && x.saldoCentavos > 0).map(withDetail),
+  }));
+  mockedOwed.mockReturnValue(fetchOwed);
 });
 
 describe('ClientDetailScreen', () => {
@@ -124,7 +150,11 @@ describe('ClientDetailScreen', () => {
     await waitFor(() => expect(mockedWhatsapp).toHaveBeenCalled());
     const [phone, message] = mockedWhatsapp.mock.calls[0]!;
     expect(phone).toBe('11 5555 1234');
-    expect(message).toContain('saldo pendiente de $ 6.000');
+    expect(message).toContain('Compra del 01/11/2026:');
+    expect(message).toContain('• 2 × Labial Rojo: $ 5.000 c/u = $ 10.000');
+    expect(message).toContain('Te queda: $ 6.000');
+    expect(message).toContain('Saldo total pendiente: $ 6.000');
+    expect(fetchOwed).toHaveBeenCalledTimes(1);
   });
 
   it('escribe un saludo si no debe nada', async () => {
@@ -133,6 +163,7 @@ describe('ClientDetailScreen', () => {
     await fireEvent.press(screen.getByText('Escribir por WhatsApp'));
     await waitFor(() => expect(mockedWhatsapp).toHaveBeenCalled());
     expect(mockedWhatsapp.mock.calls[0]![1]).toBe('Hola Marta, ¿cómo estás?');
+    expect(fetchOwed).not.toHaveBeenCalled();
   });
 
   it('muestra el aviso si WhatsApp falla', async () => {
@@ -162,5 +193,27 @@ describe('ClientDetailScreen', () => {
     mockedPdf.mockResolvedValue({ ok: false, message: 'No pudimos generar el PDF.' });
     await fireEvent.press(screen.getByText('Compartir cuenta (PDF)'));
     expect(await screen.findByText('No pudimos generar el PDF.')).toBeTruthy();
+  });
+
+  it('el PDF incluye el detalle de productos y cobros', async () => {
+    setup(account);
+    await render(<ClientDetailScreen clientId="c1" />);
+    await fireEvent.press(screen.getByText('Compartir cuenta (PDF)'));
+    await waitFor(() => expect(mockedPdf).toHaveBeenCalled());
+    const html = mockedPdf.mock.calls[0]![0];
+    expect(html).toContain('Labial Rojo');
+    expect(html).toContain('Saldo total pendiente');
+  });
+
+  it('si falla traer el detalle muestra el error y no comparte', async () => {
+    fetchOwed.mockResolvedValue({ ok: false, message: 'Sin conexión.' });
+    setup(account);
+    await render(<ClientDetailScreen clientId="c1" />);
+    await fireEvent.press(screen.getByText('Compartir cuenta (PDF)'));
+    expect(await screen.findByText('Sin conexión.')).toBeTruthy();
+    expect(mockedPdf).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText('Recordar cobro por WhatsApp'));
+    await waitFor(() => expect(fetchOwed).toHaveBeenCalledTimes(2));
+    expect(mockedWhatsapp).not.toHaveBeenCalled();
   });
 });
