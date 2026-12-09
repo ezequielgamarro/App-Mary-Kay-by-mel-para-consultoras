@@ -48,6 +48,14 @@ npm start
 | `npm test`                        | Pruebas con Jest                       |
 | `npx prettier --check <archivos>` | Formato de los archivos que tocaste    |
 
+### Probar en el teléfono sin recompilar
+
+1. Una sola vez (y cada vez que se agrega o actualiza una librería nativa): `npm run apk:prueba -- -Instalar` con el teléfono conectado por USB, o instalá a mano el APK que queda en `C:\bg\apks`.
+2. Día a día: `npm run dev` y abrí «Bella Gestión» en el teléfono (misma red Wi‑Fi). Cada cambio guardado se ve en segundos.
+3. Versión autónoma para usar sin la PC: `npm run apk`.
+
+`scripts/compilar-apk.ps1` compila en un clon en `C:\bg` (solo lo commiteado de la rama actual), solo para arm64 y con el ninja 1.12 de Visual Studio Build Tools: desde la carpeta del repo, Windows corta las rutas del código C++ en 260 caracteres. Si PowerShell no deja correr scripts: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
 El CI (`.github/workflows/ci.yml`) corre tipos, lint y pruebas en cada push, y el formato de los archivos cambiados en cada pull request.
 
 > Los tipos de rutas de Expo Router (`.expo/types/router.d.ts`) se regeneran al iniciar el servidor de desarrollo. Si `tsc` marca rutas nuevas como inexistentes, borrá ese archivo e iniciá `npx expo start` una vez.
