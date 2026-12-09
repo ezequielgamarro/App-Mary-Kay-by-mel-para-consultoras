@@ -102,6 +102,7 @@ describe('AjustesScreen', () => {
       avisosActivos: true,
       horaAviso: 9,
       bloqueoBiometrico: false,
+      descuentoPct: 30,
     });
     await open();
     await fireEvent.press(screen.getByLabelText('Avisar a las 18:00'));
@@ -165,6 +166,7 @@ describe('AjustesScreen', () => {
       avisosActivos: false,
       horaAviso: 9,
       bloqueoBiometrico: true,
+      descuentoPct: 30,
     });
     await open();
     await fireEvent.press(screen.getByLabelText('Bloqueo con huella o rostro'));

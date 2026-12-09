@@ -12,6 +12,8 @@ export interface ProductRepository {
   /** Alta de varios productos en una sola llamada; devuelve cuántos se crearon. */
   createMany(inputs: ProductInput[]): Promise<RepoResult<number>>;
   update(id: string, input: ProductInput): Promise<RepoResult<Product>>;
+  /** Cambia solo la cantidad en existencia (por ejemplo, con − y + desde el catálogo). */
+  setStock(id: string, stock: number): Promise<RepoResult<Product>>;
   remove(id: string): Promise<RepoResult<null>>;
   /** Sube una imagen local ya comprimida a la carpeta de la consultora y devuelve su ruta. */
   uploadImage(localUri: string): Promise<RepoResult<string>>;

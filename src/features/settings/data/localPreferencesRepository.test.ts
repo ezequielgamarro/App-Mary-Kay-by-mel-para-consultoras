@@ -12,7 +12,7 @@ describe('localPreferencesRepository', () => {
   });
 
   it('guarda y vuelve a leer las preferencias', async () => {
-    const prefs = { avisosActivos: true, horaAviso: 20, bloqueoBiometrico: true };
+    const prefs = { avisosActivos: true, horaAviso: 20, bloqueoBiometrico: true, descuentoPct: 30 };
     expect(await localPreferencesRepository.save(prefs)).toBe(true);
     expect(await localPreferencesRepository.get()).toEqual({ ok: true, data: prefs });
   });
@@ -31,7 +31,7 @@ describe('localPreferencesRepository', () => {
   it('avisa a quien escucha cuando se guardan preferencias', async () => {
     const listener = jest.fn();
     const unsubscribe = localPreferencesRepository.subscribe(listener);
-    const prefs = { avisosActivos: false, horaAviso: 8, bloqueoBiometrico: true };
+    const prefs = { avisosActivos: false, horaAviso: 8, bloqueoBiometrico: true, descuentoPct: 30 };
     await localPreferencesRepository.save(prefs);
     expect(listener).toHaveBeenCalledWith(prefs);
     unsubscribe();

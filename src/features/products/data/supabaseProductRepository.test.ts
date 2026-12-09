@@ -37,6 +37,9 @@ describe('createMany', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     mockInsert.mockResolvedValue({ error: { code: '23505' } });
     const r = await supabaseProductRepository.createMany([input]);
-    expect(r).toEqual({ ok: false, message: 'Ya tenés un producto con ese código.' });
+    expect(r).toEqual({
+      ok: false,
+      message: 'Ya tenés un producto con ese código o ya lo elegiste del catálogo.',
+    });
   });
 });

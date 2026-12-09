@@ -10,12 +10,15 @@ export type ProductRow = {
   stock: number;
   stock_minimo: number;
   imagen_path: string | null;
+  catalogo_sku: string | null;
+  /** Ficha del catálogo unida por `catalogo_sku` (null si es un producto cargado a mano). */
+  catalogo: { imagen_url: string | null } | null;
   created_at: string;
   updated_at: string;
 };
 
 export const PRODUCT_COLUMNS =
-  'id, nombre, codigo, costo_centavos, precio_centavos, stock, stock_minimo, imagen_path, created_at, updated_at';
+  'id, nombre, codigo, costo_centavos, precio_centavos, stock, stock_minimo, imagen_path, catalogo_sku, catalogo:catalog_products(imagen_url), created_at, updated_at';
 
 export function toProduct(row: ProductRow): Product {
   return {
@@ -27,12 +30,17 @@ export function toProduct(row: ProductRow): Product {
     stock: row.stock,
     stockMinimo: row.stock_minimo,
     imagenPath: row.imagen_path,
+    catalogoSku: row.catalogo_sku,
+    imagenUrl: row.catalogo?.imagen_url ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-/** Solo las columnas que la consultora puede escribir (`user_id` lo pone la base). */
+/**
+ * Columnas que la consultora puede modificar (`user_id` lo pone la base). El vínculo con el
+ * catálogo no está: se fija al crear (ver `toInsertRow`).
+ */
 export function toWritableRow(input: ProductInput) {
   return {
     nombre: input.nombre,
@@ -43,4 +51,9 @@ export function toWritableRow(input: ProductInput) {
     stock_minimo: input.stockMinimo,
     imagen_path: input.imagenPath,
   };
+}
+
+/** Fila para un alta: lo modificable más el vínculo con el catálogo. */
+export function toInsertRow(input: ProductInput) {
+  return { ...toWritableRow(input), catalogo_sku: input.catalogoSku ?? null };
 }

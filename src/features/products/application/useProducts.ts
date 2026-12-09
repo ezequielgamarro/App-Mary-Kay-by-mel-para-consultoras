@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useLoad } from '@/core/data/useLoad';
+import { useDescuentoPct } from '@/features/settings/application/useDescuento';
 
 import { supabaseProductRepository } from '../data/supabaseProductRepository';
+import { fieldsWithDefaultCosto, withDefaultCosto } from '../domain/cost';
 import {
   productFormSchema,
   type ImageChange,
@@ -67,11 +69,19 @@ export type ImageEdit = {
 
 const KEEP: ImageEdit = { previousPath: null, change: { type: 'keep' } };
 
-/** Casos de uso de escritura: validan el formulario, manejan la foto y delegan en el repositorio. */
-export function useProductActions(repository: ProductRepository = supabaseProductRepository) {
+/**
+ * Casos de uso de escritura: validan el formulario, manejan la foto y delegan en el repositorio.
+ * Si el costo quedó vacío, se calcula con el descuento de Ajustes (`descuentoPct` lo reemplaza en tests).
+ */
+export function useProductActions(
+  repository: ProductRepository = supabaseProductRepository,
+  descuentoPct?: number,
+) {
+  const storedPct = useDescuentoPct();
+  const pct = descuentoPct ?? storedPct;
   const save = useCallback(
     async (id: string | null, form: ProductForm, image: ImageEdit = KEEP): Promise<SaveResult> => {
-      const parsed = productFormSchema.safeParse(form);
+      const parsed = productFormSchema.safeParse(withDefaultCosto(form, pct));
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
         const field = issue?.path[0];
@@ -107,7 +117,7 @@ export function useProductActions(repository: ProductRepository = supabaseProduc
       }
       return { ok: true, product: result.data };
     },
-    [repository],
+    [repository, pct],
   );
 
   const remove = useCallback(
@@ -119,14 +129,24 @@ export function useProductActions(repository: ProductRepository = supabaseProduc
     [repository],
   );
 
-  return { save, remove };
+  return { save, remove, descuentoPct: pct };
 }
 
-/** Alta en lote de productos ya validados (importación desde CSV), sin fotos. */
-export function useProductImport(repository: ProductRepository = supabaseProductRepository) {
+/**
+ * Alta en lote de productos ya validados (importación desde CSV), sin fotos. Las filas sin costo
+ * lo toman del precio con el descuento de Ajustes.
+ */
+export function useProductImport(
+  repository: ProductRepository = supabaseProductRepository,
+  descuentoPct?: number,
+) {
+  const storedPct = useDescuentoPct();
+  const pct = descuentoPct ?? storedPct;
   return useCallback(
     (fields: ProductFields[]) =>
-      repository.createMany(fields.map((item) => ({ ...item, imagenPath: null }))),
-    [repository],
+      repository.createMany(
+        fields.map((item) => ({ ...fieldsWithDefaultCosto(item, pct), imagenPath: null })),
+      ),
+    [repository, pct],
   );
 }

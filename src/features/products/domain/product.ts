@@ -13,6 +13,10 @@ export type Product = {
   stockMinimo: number;
   /** Ruta del archivo en el bucket privado `product-images`, o null si no tiene foto. */
   imagenPath: string | null;
+  /** SKU del catálogo Mary Kay si se eligió de ahí; null si se cargó a mano. */
+  catalogoSku?: string | null;
+  /** Foto pública del catálogo (se usa si la consultora no subió una propia). */
+  imagenUrl?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -28,7 +32,11 @@ export type ProductFields = {
 };
 
 /** Datos que se guardan: los campos validados más la ruta de la imagen (null = sin foto). */
-export type ProductInput = ProductFields & { imagenPath: string | null };
+export type ProductInput = ProductFields & {
+  imagenPath: string | null;
+  /** Solo al crear: vincula el producto con su ficha del catálogo. */
+  catalogoSku?: string | null;
+};
 
 /** Qué hacer con la foto al guardar: dejarla como está, quitarla o reemplazarla por un archivo local. */
 export type ImageChange =

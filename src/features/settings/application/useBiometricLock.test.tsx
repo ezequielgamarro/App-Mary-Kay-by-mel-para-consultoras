@@ -21,7 +21,12 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-const LOCKED_PREFS: Preferences = { avisosActivos: false, horaAviso: 9, bloqueoBiometrico: true };
+const LOCKED_PREFS: Preferences = {
+  avisosActivos: false,
+  horaAviso: 9,
+  bloqueoBiometrico: true,
+  descuentoPct: 30,
+};
 
 function makeDeps(read: PreferencesRead = { ok: true, data: LOCKED_PREFS }) {
   const authenticate = jest.fn().mockResolvedValue(true);

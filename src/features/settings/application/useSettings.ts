@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { signOut } from '@/core/auth/actions';
+import { isValidDescuento } from '../domain/descuento';
 import { confirmDestructive } from '@/core/ui/confirm';
 
 import { expoBiometricAuth } from '../data/expoBiometricAuth';
@@ -162,6 +163,15 @@ export function useSettings(deps: SettingsDeps = DEFAULT_DEPS) {
     [deps, persist, preferences, run],
   );
 
+  const setDescuento = useCallback(
+    (pct: number) =>
+      run(async () => {
+        if (!isValidDescuento(pct)) return;
+        await persist({ ...preferences, descuentoPct: pct });
+      }),
+    [persist, preferences, run],
+  );
+
   /** Pide confirmación, cancela los avisos y cierra la sesión. */
   const logout = useCallback(async () => {
     if (
@@ -195,6 +205,7 @@ export function useSettings(deps: SettingsDeps = DEFAULT_DEPS) {
     setAvisos,
     setHora,
     setBloqueo,
+    setDescuento,
     logout,
   };
 }

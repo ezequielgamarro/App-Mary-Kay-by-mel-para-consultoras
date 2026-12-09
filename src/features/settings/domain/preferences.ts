@@ -1,14 +1,19 @@
+import { DEFAULT_DESCUENTO_PCT, isValidDescuento } from './descuento';
+
 export type Preferences = {
   avisosActivos: boolean;
   /** Hora del aviso diario, de 0 a 23. */
   horaAviso: number;
   bloqueoBiometrico: boolean;
+  /** Descuento con el que compra a Mary Kay (%): con él se calcula el costo de los productos. */
+  descuentoPct: number;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
   avisosActivos: false,
   horaAviso: 9,
   bloqueoBiometrico: false,
+  descuentoPct: DEFAULT_DESCUENTO_PCT,
 };
 
 export function isValidHour(value: unknown): value is number {
@@ -28,6 +33,9 @@ export function normalizePreferences(raw: unknown): Preferences {
       typeof source.bloqueoBiometrico === 'boolean'
         ? source.bloqueoBiometrico
         : DEFAULT_PREFERENCES.bloqueoBiometrico,
+    descuentoPct: isValidDescuento(source.descuentoPct)
+      ? source.descuentoPct
+      : DEFAULT_PREFERENCES.descuentoPct,
   };
 }
 

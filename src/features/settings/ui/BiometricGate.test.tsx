@@ -22,7 +22,12 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 function makeDeps(bloqueo: boolean, results: boolean[] = [true]) {
-  const prefs: Preferences = { avisosActivos: false, horaAviso: 9, bloqueoBiometrico: bloqueo };
+  const prefs: Preferences = {
+    avisosActivos: false,
+    horaAviso: 9,
+    bloqueoBiometrico: bloqueo,
+    descuentoPct: 30,
+  };
   const authenticate = jest.fn();
   results.forEach((r) => authenticate.mockResolvedValueOnce(r));
   authenticate.mockResolvedValue(results[results.length - 1]);
@@ -115,7 +120,7 @@ describe('BiometricGate', () => {
       .mockResolvedValueOnce({ ok: false })
       .mockResolvedValue({
         ok: true,
-        data: { avisosActivos: false, horaAviso: 9, bloqueoBiometrico: true },
+        data: { avisosActivos: false, horaAviso: 9, bloqueoBiometrico: true, descuentoPct: 30 },
       });
     await render(<BiometricGate deps={deps}>{content}</BiometricGate>);
     await waitFor(() => expect(screen.getByText(/No pudimos leer tus ajustes/)).toBeTruthy());

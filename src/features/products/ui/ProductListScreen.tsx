@@ -60,6 +60,7 @@ export function ProductListScreen() {
   const [exportError, setExportError] = useState<string | null>(null);
   const goToNew = () => router.push('/productos/nuevo');
   const goToImport = () => router.push('/productos/importar');
+  const goToCatalog = () => router.push('/productos/catalogo');
   const [exporting, setExporting] = useState(false);
   const exportPdf = async () => {
     if (state.status !== 'ready' || exporting) return;
@@ -102,9 +103,11 @@ export function ProductListScreen() {
         <View style={styles.center}>
           <AppText variant="title">Todavía no cargaste productos</AppText>
           <AppText variant="body" color="onSurfaceVariant" style={styles.centerText}>
-            Agregá tu primer producto con su costo, precio y stock para ver tu ganancia.
+            Elegí del catálogo Mary Kay los productos que tenés y cuántos. Ya vienen con foto y
+            precio.
           </AppText>
-          <AppButton label="Agregar producto" onPress={goToNew} />
+          <AppButton label="Elegir del catálogo Mary Kay" onPress={goToCatalog} />
+          <AppButton label="Agregar un producto a mano" variant="tonal" onPress={goToNew} />
           <AppButton label="Importar desde Excel" variant="tonal" onPress={goToImport} />
         </View>
       ) : null}
@@ -117,6 +120,7 @@ export function ProductListScreen() {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <View style={styles.header}>
+              <AppButton label="Elegir del catálogo Mary Kay" onPress={goToCatalog} />
               <AppCard tone="tonal" style={styles.summary}>
                 <AppText variant="label" color="onSurfaceVariant">
                   Valor del stock al costo
@@ -155,7 +159,11 @@ export function ProductListScreen() {
                 supportingColor="onSurfaceVariant"
                 badge={STATUS_BADGE[status]}
                 trailing={formatArs(item.precioCentavos)}
-                imageUri={item.imagenPath ? imageUrls[item.imagenPath] : undefined}
+                imageUri={
+                  (item.imagenPath ? imageUrls[item.imagenPath] : undefined) ??
+                  item.imagenUrl ??
+                  undefined
+                }
                 onPress={() => router.push(`/productos/${item.id}`)}
               />
             );

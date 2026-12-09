@@ -27,6 +27,7 @@ import {
   type Product,
   type ProductForm,
 } from '../domain/product';
+import { costoConDescuento, withDefaultCosto } from '../domain/cost';
 import { ProductImageField } from './ProductImageField';
 
 type Props = { productId?: string };
@@ -79,12 +80,20 @@ function toForm(product: Product | null): ProductForm {
     costoCentavos: product ? centsToInput(product.costoCentavos) : '',
     precioCentavos: product ? centsToInput(product.precioCentavos) : '',
     stock: product ? String(product.stock) : '',
-    stockMinimo: product ? String(product.stockMinimo) : '',
+    // El aviso de stock bajo arranca en 1: avisa cuando queda la última unidad.
+    stockMinimo: product ? String(product.stockMinimo) : '1',
   };
 }
 
-/** Ganancia por unidad con lo que se está escribiendo; null si algún importe aún no es válido. */
-function previewProfit(form: ProductForm): { ganancia: number; margen: number | null } | null {
+/**
+ * Ganancia por unidad con lo que se está escribiendo (con el costo calculado si lo dejó vacío);
+ * null si algún importe aún no es válido.
+ */
+function previewProfit(
+  input: ProductForm,
+  descuentoPct: number,
+): { ganancia: number; margen: number | null } | null {
+  const form = withDefaultCosto(input, descuentoPct);
   const costo = form.costoCentavos.trim() === '' ? 0 : parseArs(form.costoCentavos);
   const precio = form.precioCentavos.trim() === '' ? 0 : parseArs(form.precioCentavos);
   if (costo === null || precio === null || (costo === 0 && precio === 0)) return null;
@@ -94,7 +103,7 @@ function previewProfit(form: ProductForm): { ganancia: number; margen: number | 
 
 function FormBody({ product }: { product: Product | null }) {
   const router = useRouter();
-  const { save, remove } = useProductActions();
+  const { save, remove, descuentoPct } = useProductActions();
   const [form, setForm] = useState<ProductForm>(() => toForm(product));
   const [error, setError] = useState<{ field?: keyof ProductForm; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,7 +122,9 @@ function FormBody({ product }: { product: Product | null }) {
   const set = (field: keyof ProductForm) => (value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
   const errorFor = (field: keyof ProductForm) => (error?.field === field ? error.message : null);
-  const profit = previewProfit(form);
+  const profit = previewProfit(form, descuentoPct);
+  const precio = parseArs(form.precioCentavos);
+  const costoSugerido = precio ? costoConDescuento(precio, descuentoPct) : null;
 
   async function onSave() {
     if (busy) return;
@@ -153,7 +164,7 @@ function FormBody({ product }: { product: Product | null }) {
     <AppKeyboardAvoider>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ProductImageField
-          currentUrl={currentPath ? (imageUrls[currentPath] ?? null) : null}
+          currentUrl={currentPath ? (imageUrls[currentPath] ?? null) : (product?.imagenUrl ?? null)}
           change={imageChange}
           error={imageError}
           disabled={busy}
@@ -177,20 +188,26 @@ function FormBody({ product }: { product: Product | null }) {
           error={errorFor('codigo')}
         />
         <AppTextField
-          label="Costo ($)"
-          value={form.costoCentavos}
-          onChangeText={set('costoCentavos')}
-          keyboardType="decimal-pad"
-          placeholder="3.500"
-          error={errorFor('costoCentavos')}
-        />
-        <AppTextField
           label="Precio de venta ($)"
           value={form.precioCentavos}
           onChangeText={set('precioCentavos')}
           keyboardType="decimal-pad"
           placeholder="6.000"
           error={errorFor('precioCentavos')}
+          helper="El precio al que se lo vendés a tus clientas."
+        />
+        <AppTextField
+          label="Costo ($, opcional)"
+          value={form.costoCentavos}
+          onChangeText={set('costoCentavos')}
+          keyboardType="decimal-pad"
+          placeholder={costoSugerido !== null ? centsToInput(costoSugerido) : undefined}
+          helper={
+            costoSugerido !== null
+              ? `Si lo dejás vacío, usamos ${formatArs(costoSugerido)}: el precio con tu ${descuentoPct} % de descuento.`
+              : `Si lo dejás vacío, lo calculamos con tu ${descuentoPct} % de descuento.`
+          }
+          error={errorFor('costoCentavos')}
         />
 
         {profit ? (
@@ -215,6 +232,7 @@ function FormBody({ product }: { product: Product | null }) {
         />
         <AppTextField
           label="Avisarme cuando queden (unidades)"
+          helper="Te avisamos cuando te queden estas unidades o menos."
           value={form.stockMinimo}
           onChangeText={set('stockMinimo')}
           keyboardType="number-pad"

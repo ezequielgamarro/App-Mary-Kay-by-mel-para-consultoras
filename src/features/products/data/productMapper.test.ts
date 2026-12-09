@@ -12,6 +12,8 @@ describe('productMapper', () => {
         stock: 10,
         stock_minimo: 3,
         imagen_path: 'u1/foto.jpg',
+        catalogo_sku: '10234778',
+        catalogo: { imagen_url: 'https://order.marykayintouch.com.ar/a.png' },
         created_at: '2026-11-02T10:00:00Z',
         updated_at: '2026-11-02T11:00:00Z',
       }),
@@ -24,6 +26,8 @@ describe('productMapper', () => {
       stock: 10,
       stockMinimo: 3,
       imagenPath: 'u1/foto.jpg',
+      catalogoSku: '10234778',
+      imagenUrl: 'https://order.marykayintouch.com.ar/a.png',
       createdAt: '2026-11-02T10:00:00Z',
       updatedAt: '2026-11-02T11:00:00Z',
     });

@@ -15,7 +15,12 @@ jest.mock('@/features/orders/data/supabaseOrderRepository', () => ({
 }));
 jest.mock('../data/expoNoticeScheduler', () => ({ expoNoticeScheduler: {} }));
 
-const prefs: Preferences = { avisosActivos: true, horaAviso: 9, bloqueoBiometrico: false };
+const prefs: Preferences = {
+  avisosActivos: true,
+  horaAviso: 9,
+  bloqueoBiometrico: false,
+  descuentoPct: 30,
+};
 
 function setup(overrides: Partial<NoticeSyncDeps> = {}, granted = true) {
   const scheduler: NoticeScheduler = {

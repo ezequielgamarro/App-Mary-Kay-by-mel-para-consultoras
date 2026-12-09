@@ -27,6 +27,7 @@ function fakeRepo(overrides: Partial<ProductRepository> = {}): ProductRepository
     create: jest.fn().mockResolvedValue({ ok: true, data: crema }),
     createMany: jest.fn().mockResolvedValue({ ok: true, data: 1 }),
     update: jest.fn().mockResolvedValue({ ok: true, data: crema }),
+    setStock: jest.fn().mockResolvedValue({ ok: true, data: crema }),
     remove: jest.fn().mockResolvedValue({ ok: true, data: null }),
     uploadImage: jest.fn().mockResolvedValue({ ok: true, data: 'u1/nueva.jpg' }),
     removeImage: jest.fn().mockResolvedValue({ ok: true, data: null }),

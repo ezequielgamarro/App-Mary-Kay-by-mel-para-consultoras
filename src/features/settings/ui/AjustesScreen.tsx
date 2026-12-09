@@ -12,12 +12,18 @@ import {
   useTheme,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
+import { DEFAULT_DESCUENTO_PCT } from '../domain/descuento';
 
 import { useSettings, type SettingsDeps } from '../application/useSettings';
 import { formatHour } from '../domain/preferences';
+
+import { DescuentoSelector } from './DescuentoSelector';
 import { HourSelector } from './HourSelector';
 
-/** Ajustes: avisos diarios en el teléfono, bloqueo con huella o rostro y cierre de sesión. */
+/**
+ * Ajustes: avisos diarios en el teléfono, bloqueo con huella o rostro, descuento con el que
+ * compra a Mary Kay y cierre de sesión.
+ */
 export function AjustesScreen({ deps }: { deps?: SettingsDeps }) {
   const goBack = useGoBack();
   const { colors } = useTheme();
@@ -32,6 +38,7 @@ export function AjustesScreen({ deps }: { deps?: SettingsDeps }) {
     setAvisos,
     setHora,
     setBloqueo,
+    setDescuento,
     logout,
   } = useSettings(deps);
   const disabled = !loaded || busy || loadFailed || signingOut;
@@ -72,6 +79,21 @@ export function AjustesScreen({ deps }: { deps?: SettingsDeps }) {
             disabled={disabled}
             busy={busy}
             onChange={(value) => void setBloqueo(value)}
+          />
+        </AppCard>
+
+        <AppCard style={styles.card}>
+          <View style={styles.hourBlock}>
+            <AppText variant="title">Tu descuento de Mary Kay</AppText>
+            <AppText variant="body" color="onSurfaceVariant">
+              Con este descuento calculamos cuánto te cuesta cada producto, así no tenés que
+              escribirlo. Si no lo sabés, dejá {DEFAULT_DESCUENTO_PCT} %.
+            </AppText>
+          </View>
+          <DescuentoSelector
+            pct={preferences.descuentoPct}
+            disabled={disabled}
+            onChange={(pct) => void setDescuento(pct)}
           />
         </AppCard>
 

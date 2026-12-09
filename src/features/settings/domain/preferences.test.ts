@@ -9,9 +9,15 @@ describe('normalizePreferences', () => {
   });
 
   it('conserva los valores válidos', () => {
-    const prefs = { avisosActivos: true, horaAviso: 18, bloqueoBiometrico: true };
+    const prefs = { avisosActivos: true, horaAviso: 18, bloqueoBiometrico: true, descuentoPct: 40 };
     expect(normalizePreferences(prefs)).toEqual(prefs);
   });
+});
+
+it('el descuento inválido vuelve a 30 %', () => {
+  expect(normalizePreferences({ descuentoPct: 90 }).descuentoPct).toBe(30);
+  expect(normalizePreferences({ descuentoPct: '45' }).descuentoPct).toBe(30);
+  expect(normalizePreferences({ descuentoPct: 0 }).descuentoPct).toBe(0);
 });
 
 it('formatHour completa con ceros', () => {

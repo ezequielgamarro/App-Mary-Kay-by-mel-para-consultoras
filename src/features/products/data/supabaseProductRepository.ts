@@ -1,14 +1,20 @@
 import { supabase } from '@/core/supabase/client';
 
 import type { ProductRepository, RepoResult } from '../domain/productRepository';
-import { PRODUCT_COLUMNS, toProduct, toWritableRow, type ProductRow } from './productMapper';
+import {
+  PRODUCT_COLUMNS,
+  toInsertRow,
+  toProduct,
+  toWritableRow,
+  type ProductRow,
+} from './productMapper';
 
 const IMAGES_BUCKET = 'product-images';
 /** Las URLs firmadas duran 1 hora: alcanza para una sesión de uso y no queda una copia pública. */
 const SIGNED_URL_SECONDS = 3600;
 const IMAGE_ERROR = 'No pudimos subir la foto. Revisá tu conexión y probá de nuevo.';
 const GENERIC_ERROR = 'No pudimos completar la acción. Revisá tu conexión y probá de nuevo.';
-const DUPLICATE_CODE = 'Ya tenés un producto con ese código.';
+const DUPLICATE_CODE = 'Ya tenés un producto con ese código o ya lo elegiste del catálogo.';
 
 function fail<T>(error: object): RepoResult<T> {
   // El detalle técnico va solo al log; la usuaria ve un mensaje claro.
@@ -42,7 +48,7 @@ export const supabaseProductRepository: ProductRepository = {
   async create(input) {
     const { data, error } = await supabase
       .from('products')
-      .insert(toWritableRow(input))
+      .insert(toInsertRow(input))
       .select(PRODUCT_COLUMNS)
       .single<ProductRow>();
     if (error) return fail(error);
@@ -51,7 +57,7 @@ export const supabaseProductRepository: ProductRepository = {
 
   async createMany(inputs) {
     if (inputs.length === 0) return { ok: true, data: 0 };
-    const { error } = await supabase.from('products').insert(inputs.map(toWritableRow));
+    const { error } = await supabase.from('products').insert(inputs.map(toInsertRow));
     if (error) return fail(error);
     return { ok: true, data: inputs.length };
   },
@@ -60,6 +66,17 @@ export const supabaseProductRepository: ProductRepository = {
     const { data, error } = await supabase
       .from('products')
       .update(toWritableRow(input))
+      .eq('id', id)
+      .select(PRODUCT_COLUMNS)
+      .single<ProductRow>();
+    if (error) return fail(error);
+    return { ok: true, data: toProduct(data) };
+  },
+
+  async setStock(id, stock) {
+    const { data, error } = await supabase
+      .from('products')
+      .update({ stock })
       .eq('id', id)
       .select(PRODUCT_COLUMNS)
       .single<ProductRow>();
