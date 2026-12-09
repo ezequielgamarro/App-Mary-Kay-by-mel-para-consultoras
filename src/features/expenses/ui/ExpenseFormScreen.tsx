@@ -1,13 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { todayIso } from '@/core/date/dates';
@@ -20,6 +13,7 @@ import {
   AppTopBar,
   spacing,
   useTheme,
+  AppKeyboardAvoider,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
@@ -114,10 +108,7 @@ function FormBody({ expense, id }: { expense: Expense | null; id?: string }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <AppKeyboardAvoider>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppTextField
           label="¿En qué gastaste?"
@@ -167,7 +158,7 @@ function FormBody({ expense, id }: { expense: Expense | null; id?: string }) {
         ) : null}
         <AppButton label="Cancelar" variant="text" onPress={() => router.back()} />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AppKeyboardAvoider>
   );
 }
 

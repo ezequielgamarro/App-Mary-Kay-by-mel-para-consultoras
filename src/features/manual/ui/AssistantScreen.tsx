@@ -1,13 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGoBack } from '@/core/navigation/useGoBack';
@@ -19,10 +12,12 @@ import {
   radius,
   spacing,
   useTheme,
+  AppKeyboardAvoider,
 } from '@/design-system';
 
 import { useAssistant, type ChatMessage } from '../application/useAssistant';
 import { MANUAL_SECTIONS } from '../domain/manualContent';
+import { BellaRobot } from './BellaRobot';
 
 function Bubble({ message }: { message: ChatMessage }) {
   const { colors } = useTheme();
@@ -82,16 +77,16 @@ export function AssistantScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppTopBar title="Preguntale a Bella" onBack={goBack} />
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <AppKeyboardAvoider>
         <ScrollView
           ref={scroll}
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
         >
+          <View style={styles.hello}>
+            <BellaRobot size={56} still />
+          </View>
           {messages.map((message) => (
             <Bubble key={message.id} message={message} />
           ))}
@@ -133,7 +128,7 @@ export function AssistantScreen() {
             onPress={() => send(text)}
           />
         </View>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoider>
     </SafeAreaView>
   );
 }
@@ -161,4 +156,5 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  hello: { alignItems: 'center', paddingVertical: spacing.sm },
 });

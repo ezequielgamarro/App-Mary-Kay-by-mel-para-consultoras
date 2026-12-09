@@ -1,18 +1,19 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { addDays, formatDateAr, todayIso } from '@/core/date/dates';
 import { confirmDestructive } from '@/core/ui/confirm';
-import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import {
+  AppButton,
+  AppText,
+  AppTextField,
+  AppTopBar,
+  spacing,
+  useTheme,
+  AppKeyboardAvoider,
+} from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useTask, useTaskActions } from '../application/useAgenda';
@@ -107,10 +108,7 @@ function FormBody({ task, id }: { task: Task | null; id?: string }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <AppKeyboardAvoider>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppTextField
           label="¿Qué tenés que hacer?"
@@ -159,7 +157,7 @@ function FormBody({ task, id }: { task: Task | null; id?: string }) {
         ) : null}
         <AppButton label="Cancelar" variant="text" onPress={() => router.back()} />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AppKeyboardAvoider>
   );
 }
 

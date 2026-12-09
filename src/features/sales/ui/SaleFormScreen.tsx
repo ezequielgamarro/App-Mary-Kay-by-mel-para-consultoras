@@ -1,13 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { addDays, formatDateAr, todayIso } from '@/core/date/dates';
@@ -21,6 +14,7 @@ import {
   AppTopBar,
   spacing,
   useTheme,
+  AppKeyboardAvoider,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
@@ -34,6 +28,7 @@ import {
 } from '../domain/sale';
 import type { SaleEditContext } from '../domain/saleEdit';
 import { ClientPicker } from './ClientPicker';
+import { FormStep } from './FormStep';
 import { PaymentMediumPicker } from './PaymentMediumPicker';
 import { ProductPicker } from './ProductPicker';
 import { SaleLineEditor } from './SaleLineEditor';
@@ -133,6 +128,7 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
   const [vendidaEl, setVendidaEl] = useState(edit?.vendidaEl ?? '');
   const [error, setError] = useState<{ field?: DraftField; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const set = <K extends keyof SaleDraft>(key: K, value: SaleDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -142,6 +138,14 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
   const typedPayment = draft.pago.trim() === '' ? 0 : (parseArs(draft.pago) ?? 0);
   const paid = edit ? edit.context.pagadoCentavos : typedPayment;
   const balance = Math.max(total - paid, 0);
+  const addedQuantities = Object.fromEntries(
+    draft.lines.map((line) => [line.productId, Number(line.cantidad) || 0]),
+  );
+
+  /** Notas es lo último del formulario: al escribir, se sube para que el teclado no lo tape. */
+  function revealEnd() {
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
+  }
 
   async function onSave() {
     if (busy) return;
@@ -171,17 +175,20 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ClientPicker
-          selectedId={draft.clientId}
-          error={errorFor('cliente')}
-          disabled={busy}
-          onSelect={(clientId) => set('clientId', clientId)}
-        />
+    <AppKeyboardAvoider>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <FormStep number={1} title="¿Quién compra?">
+          <ClientPicker
+            selectedId={draft.clientId}
+            error={errorFor('cliente')}
+            disabled={busy}
+            onSelect={(clientId) => set('clientId', clientId)}
+          />
+        </FormStep>
 
         {edit ? (
           <AppTextField
@@ -196,44 +203,47 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
           />
         ) : null}
 
-        <ProductPicker
-          disabled={busy}
-          onPick={(product) =>
-            set(
-              'lines',
-              addProductToDraft(draft.lines, {
-                ...product,
-                // Al editar, lo que ya vendió esta venta vuelve al stock: se puede volver a usar.
-                stock: product.stock + (edit?.soldUnits[product.id] ?? 0),
-              }),
-            )
-          }
-        />
-
-        {draft.lines.map((line) => (
-          <SaleLineEditor
-            key={line.productId}
-            line={line}
+        <FormStep number={2} title="¿Qué lleva?">
+          <ProductPicker
             disabled={busy}
-            onChange={(next) =>
-              set(
-                'lines',
-                draft.lines.map((l) => (l.productId === next.productId ? next : l)),
-              )
-            }
-            onRemove={() =>
-              set(
-                'lines',
-                draft.lines.filter((l) => l.productId !== line.productId),
-              )
-            }
+            addedQuantities={addedQuantities}
+            // Al editar, lo que ya vendió esta venta vuelve al stock: se puede volver a usar.
+            extraStock={edit?.soldUnits}
+            onPick={(product) => set('lines', addProductToDraft(draft.lines, product))}
           />
-        ))}
-        {errorFor('lines') ? (
-          <AppText variant="label" color="error" accessibilityLiveRegion="polite">
-            {errorFor('lines')}
-          </AppText>
-        ) : null}
+
+          {draft.lines.length > 0 ? (
+            <AppText variant="bodyStrong">
+              {draft.lines.length === 1
+                ? 'En esta venta: 1 producto'
+                : `En esta venta: ${draft.lines.length} productos`}
+            </AppText>
+          ) : null}
+          {draft.lines.map((line) => (
+            <SaleLineEditor
+              key={line.productId}
+              line={line}
+              disabled={busy}
+              onChange={(next) =>
+                set(
+                  'lines',
+                  draft.lines.map((l) => (l.productId === next.productId ? next : l)),
+                )
+              }
+              onRemove={() =>
+                set(
+                  'lines',
+                  draft.lines.filter((l) => l.productId !== line.productId),
+                )
+              }
+            />
+          ))}
+          {errorFor('lines') ? (
+            <AppText variant="label" color="error" accessibilityLiveRegion="polite">
+              {errorFor('lines')}
+            </AppText>
+          ) : null}
+        </FormStep>
 
         <AppCard tone="primary" style={styles.summary}>
           <AppText variant="label" color="onPrimaryContainer">
@@ -256,7 +266,7 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
         </AppCard>
 
         {edit ? null : (
-          <>
+          <FormStep number={3} title="¿Cómo paga?">
             <AppTextField
               label="Pagó ahora ($)"
               value={draft.pago}
@@ -279,7 +289,7 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
               onChange={(medio) => set('medio', medio)}
               disabled={busy}
             />
-          </>
+          </FormStep>
         )}
 
         {total > 0 && balance > 0 ? (
@@ -311,15 +321,18 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
           </View>
         ) : null}
 
-        <AppTextField
-          label="Notas (opcional)"
-          value={draft.notas}
-          onChangeText={(notas) => set('notas', notas)}
-          multiline
-          maxLength={2000}
-          editable={!busy}
-          error={errorFor('notas')}
-        />
+        <FormStep number={edit ? 3 : 4} title="Notas (opcional)">
+          <AppTextField
+            label="Algo para acordarte de esta venta"
+            value={draft.notas}
+            onChangeText={(notas) => set('notas', notas)}
+            onFocus={revealEnd}
+            multiline
+            maxLength={2000}
+            editable={!busy}
+            error={errorFor('notas')}
+          />
+        </FormStep>
 
         {error && !error.field ? (
           <AppText variant="body" color="error" accessibilityLiveRegion="polite">
@@ -330,13 +343,13 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
         <AppButton label={saveLabel(Boolean(edit), busy)} onPress={onSave} disabled={busy} />
         <AppButton label="Cancelar" variant="text" onPress={() => router.back()} />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AppKeyboardAvoider>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
+  content: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xl * 2 },
   summary: { gap: spacing.xs },
   due: { gap: spacing.sm },
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

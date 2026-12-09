@@ -30,6 +30,7 @@ import { HOME_DEBTORS_LIMIT } from '../domain/debtors';
 import type { HomeSummary } from '../domain/homeSummary';
 import { DebtorRow } from './DebtorRow';
 import { shortcuts } from './sections';
+import { BELLA_FLOATING_SPACE, BellaFloating } from '@/features/manual/ui/BellaFloating';
 
 function isScrolled(event: NativeScrollEvent): boolean {
   return event.contentOffset.y > 0;
@@ -196,13 +197,14 @@ export function HomeScreen() {
           </>
         ) : null}
       </ScrollView>
+      <BellaFloating />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.lg },
+  content: { padding: spacing.md, gap: spacing.md, paddingBottom: BELLA_FLOATING_SPACE },
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   hero: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.md },

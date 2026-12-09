@@ -1,18 +1,18 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { confirmDestructive } from '@/core/ui/confirm';
-import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import {
+  AppButton,
+  AppText,
+  AppTextField,
+  AppTopBar,
+  spacing,
+  useTheme,
+  AppKeyboardAvoider,
+} from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useClient, useClientActions } from '../application/useClients';
@@ -124,10 +124,7 @@ function FormBody({ client }: { client: Client | null }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <AppKeyboardAvoider>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppTextField
           label="Nombre"
@@ -184,7 +181,7 @@ function FormBody({ client }: { client: Client | null }) {
         ) : null}
         <AppButton label="Cancelar" variant="text" onPress={() => router.back()} />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AppKeyboardAvoider>
   );
 }
 

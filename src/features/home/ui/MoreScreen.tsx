@@ -6,6 +6,7 @@ import { AppMenuItem, AppTopBar, spacing, useTheme } from '@/design-system';
 import { defaultLogout } from '@/features/settings/application/logout';
 
 import { moreSections } from './sections';
+import { BELLA_FLOATING_SPACE, BellaFloating } from '@/features/manual/ui/BellaFloating';
 
 async function logout() {
   try {
@@ -43,12 +44,13 @@ export function MoreScreen() {
         <View style={[styles.separator, { backgroundColor: colors.outlineVariant }]} />
         <AppMenuItem label="Cerrar sesión" icon="logout" tone="error" onPress={confirmSignOut} />
       </ScrollView>
+      <BellaFloating />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
+  content: { paddingHorizontal: spacing.md, paddingBottom: BELLA_FLOATING_SPACE },
   separator: { height: StyleSheet.hairlineWidth, marginVertical: spacing.md },
 });

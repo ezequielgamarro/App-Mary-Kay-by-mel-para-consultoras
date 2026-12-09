@@ -1,19 +1,20 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { todayIso } from '@/core/date/dates';
 import { centsToInput } from '@/core/money/parseArs';
 import { confirmDestructive } from '@/core/ui/confirm';
-import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import {
+  AppButton,
+  AppText,
+  AppTextField,
+  AppTopBar,
+  spacing,
+  useTheme,
+  AppKeyboardAvoider,
+} from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useGoal, useGoalActions } from '../application/useGoal';
@@ -100,10 +101,7 @@ function FormBody({ mes, goal }: { mes: string; goal: Goal | null }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <AppKeyboardAvoider>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppText variant="title">{monthLabel(mes)}</AppText>
         <AppTextField
@@ -137,7 +135,7 @@ function FormBody({ mes, goal }: { mes: string; goal: Goal | null }) {
         ) : null}
         <AppButton label="Cancelar" variant="text" onPress={() => router.back()} />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AppKeyboardAvoider>
   );
 }
 

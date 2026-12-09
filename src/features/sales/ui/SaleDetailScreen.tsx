@@ -1,13 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDateAr, todayIso } from '@/core/date/dates';
@@ -23,6 +16,7 @@ import {
   AppTopBar,
   spacing,
   useTheme,
+  AppKeyboardAvoider,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
@@ -175,10 +169,7 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <AppKeyboardAvoider>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppCard tone={active ? 'primary' : 'tonal'} style={styles.summary}>
           <AppText variant="label" color={active ? 'onPrimary' : 'onSurfaceVariant'}>
@@ -306,7 +297,7 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
         />
         <AppButton label="Volver" variant="text" onPress={() => router.back()} />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </AppKeyboardAvoider>
   );
 }
 

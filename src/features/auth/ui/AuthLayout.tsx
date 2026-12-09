@@ -1,9 +1,9 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, elevation, radius, spacing, useTheme } from '@/design-system';
+import { AppText, elevation, radius, spacing, useTheme, AppKeyboardAvoider } from '@/design-system';
 
 type AuthLayoutProps = {
   /** Título de la tarjeta, por ejemplo «Ingresar» o «Crear cuenta». */
@@ -32,10 +32,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
           style={[styles.blob, styles.blobPlum, { backgroundColor: colors.secondaryContainer }]}
         />
       </View>
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <AppKeyboardAvoider>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
             <View style={[styles.mark, { backgroundColor: colors.primary }]}>
@@ -69,7 +66,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
 
           <View style={styles.footer}>{footer}</View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoider>
     </SafeAreaView>
   );
 }

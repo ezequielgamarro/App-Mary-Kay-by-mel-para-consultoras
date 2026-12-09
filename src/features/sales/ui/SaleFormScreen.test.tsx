@@ -33,14 +33,25 @@ jest.mock('./ProductPicker', () => {
   const React = jest.requireActual('react');
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
+    // Como el real: al editar, el stock que entrega ya incluye lo que vendió la venta (extraStock).
     ProductPicker: ({
       onPick,
+      extraStock,
     }: {
       onPick: (p: { id: string; nombre: string; precioCentavos: number; stock: number }) => void;
+      extraStock?: Record<string, number>;
     }) =>
       React.createElement(
         Pressable,
-        { onPress: () => onPick({ id: 'p1', nombre: 'Crema', precioCentavos: 600000, stock: 5 }) },
+        {
+          onPress: () =>
+            onPick({
+              id: 'p1',
+              nombre: 'Crema',
+              precioCentavos: 600000,
+              stock: 5 + (extraStock?.p1 ?? 0),
+            }),
+        },
         React.createElement(Text, null, 'agregar-crema'),
       ),
   };
@@ -142,6 +153,22 @@ describe('SaleFormScreen', () => {
     await render(<SaleFormScreen />);
     await fireEvent.press(screen.getAllByText('Registrar venta').at(-1)!);
     expect(await screen.findByText('Agregá al menos un producto.')).toBeTruthy();
+  });
+
+  it('ordena la venta en pasos numerados', async () => {
+    setup();
+    await render(<SaleFormScreen />);
+    expect(screen.getByText('¿Quién compra?')).toBeTruthy();
+    expect(screen.getByText('¿Qué lleva?')).toBeTruthy();
+    expect(screen.getByText('¿Cómo paga?')).toBeTruthy();
+    expect(screen.getByText('Notas (opcional)')).toBeTruthy();
+  });
+
+  it('resume cuántos productos lleva la venta', async () => {
+    setup();
+    await render(<SaleFormScreen />);
+    await fireEvent.press(screen.getByText('agregar-crema'));
+    expect(screen.getByText('En esta venta: 1 producto')).toBeTruthy();
   });
 
   it('quita un producto de la venta', async () => {

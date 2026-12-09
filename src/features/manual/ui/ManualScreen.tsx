@@ -7,6 +7,7 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 import { AppCard, AppMenuItem, AppText, AppTopBar, spacing, useTheme } from '@/design-system';
 
 import { MANUAL_SECTIONS, MANUAL_VIGENCIA } from '../domain/manualContent';
+import { BellaRobot } from './BellaRobot';
 import { sectionIcon } from './sectionIcons';
 
 /** Manual: cómo funcionan los descuentos, el envío y cada programa, y acceso al chat con Bella. */
@@ -25,7 +26,7 @@ export function ManualScreen() {
           accessibilityLabel="Preguntale a Bella. Escribí tu duda y te respondo con lo que dice el Manual."
         >
           <AppCard tone="primary" style={styles.bella}>
-            <MaterialIcons name="chat" size={32} color={colors.primary} />
+            <BellaRobot size={44} still />
             <View style={styles.flex}>
               <AppText variant="title" color="onPrimaryContainer">
                 Preguntale a Bella

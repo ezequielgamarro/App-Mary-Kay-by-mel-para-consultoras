@@ -1,7 +1,8 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '../theme';
-import { minTouchTarget, spacing } from '../tokens/spacing';
+import { minTouchTarget, radius, spacing } from '../tokens/spacing';
 import { AppAvatar } from './AppAvatar';
 import { AppBadge, type BadgeTone } from './AppBadge';
 import { AppText, type AppTextColor } from './AppText';
@@ -17,6 +18,11 @@ type AppListItemProps = {
   /** Etiqueta de estado debajo del texto secundario (por ejemplo, «Stock bajo»). */
   badge?: { label: string; tone: BadgeTone };
   onPress?: () => void;
+  /**
+   * Marca la fila como elegida: fondo de color y tilde (por ejemplo, un producto ya agregado).
+   * Si se pasa (aunque sea `false`), la fila reserva el borde para no moverse al marcarse.
+   */
+  selected?: boolean;
 };
 
 /** Fila de lista de Material 3 con avatar de iniciales, dos líneas de texto y un valor a la derecha. */
@@ -29,6 +35,7 @@ export function AppListItem({
   imageUri,
   badge,
   onPress,
+  selected,
 }: AppListItemProps) {
   const { colors } = useTheme();
 
@@ -37,9 +44,14 @@ export function AppListItem({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={onPress && selected !== undefined ? { selected } : undefined}
       accessibilityLabel={[title, supporting, badge?.label, trailing].filter(Boolean).join(', ')}
       android_ripple={{ color: `${colors.primary}22` }}
-      style={styles.row}
+      style={[
+        styles.row,
+        selected !== undefined && styles.selectable,
+        selected && { backgroundColor: colors.primaryContainer, borderColor: colors.primary },
+      ]}
     >
       <AppAvatar name={title} imageUri={imageUri} size={minTouchTarget - 8} />
       <View style={styles.texts}>
@@ -61,6 +73,15 @@ export function AppListItem({
           {trailing}
         </AppText>
       ) : null}
+      {selected ? (
+        <MaterialIcons
+          name="check-circle"
+          size={28}
+          color={colors.primary}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+      ) : null}
     </Pressable>
   );
 }
@@ -72,6 +93,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  // Relleno lateral para que el color de fondo no quede pegado al avatar ni al texto.
+  selectable: {
+    borderWidth: 2,
+    borderColor: 'transparent',
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
   },
   texts: { flex: 1, gap: 2 },
   trailing: { fontVariant: ['tabular-nums'] },

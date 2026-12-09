@@ -14,7 +14,7 @@ Manual is a static reference of the company's rules (discounts, shipping, progra
 ## How to get to it (user POV)
 
 - Choose `Manual y dudas` in the `Más` tab, or deep link to `manual`.
-- Choose the card `Preguntale a Bella` on the Manual, `¿Dudas? Preguntale a Bella` on the home block, or `¿Te quedó una duda? Preguntale a Bella` inside a topic, or deep link to `manual/asistente`.
+- Tap the floating robot (content-desc `Preguntale a Bella`, bubble `¿Te ayudo?`) at the bottom right of the tabs `Inicio`, `Mis ventas` and `Más` (not on `Clientas`, which has its own FAB). Or choose the card `Preguntale a Bella` on the Manual, `¿Dudas? Preguntale a Bella` on the home block, or `¿Te quedó una duda? Preguntale a Bella` inside a topic, or deep link to `manual/asistente`.
 - Choose a topic row (for example `Círculo Rosa`) to open `manual/<id>`; ids are `como-usar`, `descuentos`, `costos`, `circulo-rosa`, `consultora-estrella`, `corte-ventas`, `promociones`, `ganancias`, `documentos`.
 
 ## Driving it with drive.sh
@@ -36,7 +36,7 @@ Preconditions:
 ## Gotchas
 
 - `Enviar pregunta` is disabled while the field is empty or blank; there is no keyboard `ENTER` need, but `key ENTER` also sends (`onSubmitEditing`).
-- `Preguntale a Bella` appears as the Manual card and as the chat's top bar title; use `Tu pregunta` to detect the chat.
+- `Preguntale a Bella` appears as the floating robot's content-desc, the Manual card and the chat's top bar title; use `Tu pregunta` to detect the chat. The robot floats and blinks (Animated, native driver); with Android «Remove animations» on it stays still. Two screenshots a second apart should differ in its vertical position.
 - The answer is chosen by keyword scoring (`UMBRAL = 3` in `manual/domain/assistant.ts`); a single loose word can yield the `no la sé` answer, so use full questions that mirror the chips.
 - The chat history is not persisted: leaving the screen resets it to the greeting.
 - Questions are cut to 300 characters.

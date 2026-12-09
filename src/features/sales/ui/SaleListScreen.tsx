@@ -18,6 +18,7 @@ import {
 
 import { useSaleList } from '../application/useSales';
 import { saleStatus, saleStatusText, totalPorCobrar } from '../domain/sale';
+import { BELLA_FLOATING_SPACE, BellaFloating } from '@/features/manual/ui/BellaFloating';
 
 export function SaleListScreen() {
   const { colors } = useTheme();
@@ -104,13 +105,15 @@ export function SaleListScreen() {
           }}
         />
       ) : null}
+      {/* Sin globito: taparía los importes de la derecha de cada venta. */}
+      <BellaFloating withBubble={false} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.xs, paddingBottom: spacing.lg },
+  content: { padding: spacing.md, gap: spacing.xs, paddingBottom: BELLA_FLOATING_SPACE },
   summary: { gap: spacing.xs, marginBottom: spacing.sm },
   center: {
     flex: 1,
