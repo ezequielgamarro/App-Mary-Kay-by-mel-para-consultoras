@@ -17,6 +17,8 @@ export type Product = {
   catalogoSku?: string | null;
   /** Foto pública del catálogo (se usa si la consultora no subió una propia). */
   imagenUrl?: string | null;
+  /** Categoría del catálogo («Maquillaje», …); null si se cargó a mano. */
+  categoria?: string | null;
   createdAt: string;
   updatedAt: string;
 };

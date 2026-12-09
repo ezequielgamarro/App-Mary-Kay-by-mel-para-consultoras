@@ -145,6 +145,18 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/productos');
     await fireEvent.press(screen.getByLabelText('Nueva clienta'));
     expect(mockPush).toHaveBeenCalledWith('/clientas/nueva');
+    await fireEvent.press(screen.getByLabelText('Equipo'));
+    expect(mockPush).toHaveBeenCalledWith('/equipo');
+  });
+
+  it('las tarjetas «Por cobrar» y «Valor de tu stock» abren su informe', async () => {
+    mockState({ status: 'ready', data: summary });
+    await render(<HomeScreen />);
+    expect(screen.queryByText(/mercadería/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Valor de tu stock: $ 1.240.000'));
+    expect(mockPush).toHaveBeenCalledWith('/productos/valor');
+    await fireEvent.press(screen.getByLabelText('Por cobrar: $ 184.500'));
+    expect(mockPush).toHaveBeenCalledWith('/cobros');
   });
 
   it('ya no ofrece cerrar sesión desde el inicio (está en «Más», con confirmación)', async () => {

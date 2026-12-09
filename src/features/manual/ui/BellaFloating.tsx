@@ -3,19 +3,21 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, elevation, radius, spacing, useTheme } from '@/design-system';
 
+import { useOccasionalBubble } from '../application/useOccasionalBubble';
 import { BellaRobot } from './BellaRobot';
 
 /** Espacio que tiene que dejar libre abajo una lista para que Bella no tape la última fila. */
 export const BELLA_FLOATING_SPACE = 132;
 
 /**
- * Bella flotando abajo a la derecha, con un globito «¿Te ayudo?» (se omite donde taparía importes).
- * Al tocarla abre el chat.
+ * Bella flotando abajo a la derecha. Cada tanto muestra un globito «¿Te ayudo?» unos segundos
+ * (se omite donde taparía importes). Al tocarla abre el chat.
  * Va en las pestañas que no tienen botón flotante propio, para no taparlo.
  */
 export function BellaFloating({ withBubble = true }: { withBubble?: boolean } = {}) {
   const router = useRouter();
   const { colors } = useTheme();
+  const bubbleVisible = useOccasionalBubble(withBubble);
 
   return (
     <View pointerEvents="box-none" style={styles.anchor}>
@@ -27,7 +29,7 @@ export function BellaFloating({ withBubble = true }: { withBubble?: boolean } = 
         hitSlop={8}
         style={({ pressed }) => [styles.touch, pressed && styles.pressed]}
       >
-        {withBubble ? (
+        {bubbleVisible ? (
           <View
             style={[
               styles.bubble,

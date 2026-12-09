@@ -1,10 +1,14 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { useTheme } from '../theme';
+import { elevation } from '../tokens/elevation';
 import { radius, spacing } from '../tokens/spacing';
 
 type AppCardProps = ViewProps & {
-  /** `primary` destaca la cifra principal (rosa claro); `tonal` es la tarjeta común; `surface` es neutra. */
+  /**
+   * `primary` destaca la cifra principal (rosa claro); `tonal` es la tarjeta común (blanca con
+   * sombra, estilo Nucleus UI); `surface` es blanca y plana, para tarjetas dentro de otra.
+   */
   tone?: 'primary' | 'tonal' | 'surface';
 };
 
@@ -12,7 +16,7 @@ export function AppCard({ tone = 'tonal', style, ...rest }: AppCardProps) {
   const { colors } = useTheme();
   const background = {
     primary: colors.primaryContainer,
-    tonal: colors.surfaceVariant,
+    tonal: colors.surface,
     surface: colors.surface,
   }[tone];
 
@@ -22,7 +26,9 @@ export function AppCard({ tone = 'tonal', style, ...rest }: AppCardProps) {
       style={[
         styles.card,
         { backgroundColor: background },
-        tone === 'surface' && { borderWidth: 1, borderColor: colors.outlineVariant },
+        tone === 'surface'
+          ? { borderWidth: 1, borderColor: colors.outlineVariant }
+          : elevation.medium,
         style,
       ]}
     />

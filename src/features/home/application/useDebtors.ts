@@ -5,7 +5,7 @@ import { todayIso } from '@/core/date/dates';
 import { supabaseSaleRepository } from '@/features/sales/data/supabaseSaleRepository';
 import type { SaleRepository } from '@/features/sales/domain/saleRepository';
 
-import { debtorsFromSales, type Debtor } from '../domain/debtors';
+import { debtorsFromSales, type DebtorDetail } from '../domain/debtors';
 
 /** Todas las clientas con saldo (pantalla «Por cobrar»), derivadas de las ventas. */
 export function useDebtors(
@@ -17,5 +17,5 @@ export function useDebtors(
     if (!result.ok) return result;
     return { ok: true as const, data: debtorsFromSales(result.data, today()) };
   }, [repository, today]);
-  return useLoad<Debtor[]>(load, 'debtors');
+  return useLoad<DebtorDetail[]>(load, 'debtors');
 }

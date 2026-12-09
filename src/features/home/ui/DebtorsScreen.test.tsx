@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useDebtors } from '../application/useDebtors';
-import type { Debtor } from '../domain/debtors';
+import type { DebtorDetail } from '../domain/debtors';
 import { DebtorsScreen } from './DebtorsScreen';
 
 const mockPush = jest.fn();
@@ -14,7 +14,7 @@ jest.mock('../application/useDebtors', () => ({ useDebtors: jest.fn() }));
 
 const mockedUseDebtors = jest.mocked(useDebtors);
 
-function debtor(overrides: Partial<Debtor> = {}): Debtor {
+function debtor(overrides: Partial<DebtorDetail> = {}): DebtorDetail {
   return {
     clientId: 'c1',
     nombre: 'Marta Giménez',
@@ -22,6 +22,8 @@ function debtor(overrides: Partial<Debtor> = {}): Debtor {
     venceEl: '2026-11-01',
     vencida: true,
     nota: 'Vencido hace 3 días',
+    vencidoCentavos: 6200000,
+    porVencerCentavos: 0,
     ...overrides,
   };
 }
@@ -46,6 +48,8 @@ describe('DebtorsScreen', () => {
           saldoCentavos: 1000000,
           vencida: false,
           nota: 'Vence en 2 días',
+          vencidoCentavos: 0,
+          porVencerCentavos: 1000000,
         }),
       ],
     });
@@ -55,6 +59,23 @@ describe('DebtorsScreen', () => {
     expect(screen.getByText('Vence en 2 días')).toBeTruthy();
     await fireEvent.press(screen.getByText('Lucía'));
     expect(mockPush).toHaveBeenCalledWith('/clientas/c2');
+  });
+
+  it('resume lo vencido, lo que vence en 7 días y el resto', async () => {
+    mockState({
+      status: 'ready',
+      data: [
+        debtor({ saldoCentavos: 5000000, vencidoCentavos: 3000000, porVencerCentavos: 500000 }),
+      ],
+    });
+    await render(<DebtorsScreen />);
+    expect(screen.getByText('1 clienta')).toBeTruthy();
+    expect(screen.getByText('Vencido (1 clienta)')).toBeTruthy();
+    expect(screen.getByText('$ 30.000')).toBeTruthy();
+    expect(screen.getByText('Vence en 7 días')).toBeTruthy();
+    expect(screen.getByText('$ 5.000')).toBeTruthy();
+    expect(screen.getByText('Más adelante o sin fecha')).toBeTruthy();
+    expect(screen.getByText('$ 15.000')).toBeTruthy();
   });
 
   it('avisa cuando nadie debe nada', async () => {

@@ -22,6 +22,13 @@ export { AppTopBar } from './components/AppTopBar';
 export { useAppFonts } from './fonts';
 export { elevation } from './tokens/elevation';
 export { lightTheme, useTheme, type Theme } from './theme';
-export { lightColors, palette, type ThemeColors } from './tokens/colors';
+export {
+  heroGradient,
+  lightColors,
+  palette,
+  shortcutTints,
+  type ShortcutTint,
+  type ThemeColors,
+} from './tokens/colors';
 export { minTouchTarget, radius, spacing } from './tokens/spacing';
 export { fontFamilies, textVariants, type TextVariant } from './tokens/typography';

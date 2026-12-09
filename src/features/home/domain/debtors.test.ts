@@ -1,6 +1,6 @@
 import type { Sale } from '@/features/sales/domain/sale';
 
-import { debtNote, debtorsFromSales, HOME_DEBTORS_LIMIT, totalDebt } from './debtors';
+import { debtNote, debtorsFromSales, debtSummary, HOME_DEBTORS_LIMIT, totalDebt } from './debtors';
 
 const TODAY = '2026-11-04';
 
@@ -130,5 +130,31 @@ describe('totalDebt', () => {
         ),
       ),
     ).toBe(350);
+  });
+});
+
+describe('debtSummary', () => {
+  it('separa lo vencido, lo que vence en 7 días y el resto', () => {
+    const debtors = debtorsFromSales(
+      [
+        sale({ id: '1', clientId: 'a', saldoCentavos: 100, venceEl: '2026-11-01' }),
+        sale({ id: '2', clientId: 'a', saldoCentavos: 50, venceEl: '2026-11-11' }),
+        sale({ id: '3', clientId: 'b', saldoCentavos: 30, venceEl: '2026-11-12' }),
+        sale({ id: '4', clientId: 'c', saldoCentavos: 20, venceEl: null }),
+      ],
+      TODAY,
+    );
+    expect(debtSummary(debtors)).toEqual({
+      totalCentavos: 200,
+      clientas: 3,
+      vencidoCentavos: 100,
+      clientasVencidas: 1,
+      porVencerCentavos: 50,
+      restoCentavos: 50,
+    });
+  });
+
+  it('sin deudoras devuelve todo en cero', () => {
+    expect(debtSummary([])).toMatchObject({ totalCentavos: 0, clientas: 0, restoCentavos: 0 });
   });
 });

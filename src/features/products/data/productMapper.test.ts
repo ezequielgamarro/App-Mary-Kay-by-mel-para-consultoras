@@ -13,7 +13,10 @@ describe('productMapper', () => {
         stock_minimo: 3,
         imagen_path: 'u1/foto.jpg',
         catalogo_sku: '10234778',
-        catalogo: { imagen_url: 'https://order.marykayintouch.com.ar/a.png' },
+        catalogo: {
+          imagen_url: 'https://order.marykayintouch.com.ar/a.png',
+          categoria: 'Cuidado de la Piel',
+        },
         created_at: '2026-11-02T10:00:00Z',
         updated_at: '2026-11-02T11:00:00Z',
       }),
@@ -28,6 +31,7 @@ describe('productMapper', () => {
       imagenPath: 'u1/foto.jpg',
       catalogoSku: '10234778',
       imagenUrl: 'https://order.marykayintouch.com.ar/a.png',
+      categoria: 'Cuidado de la Piel',
       createdAt: '2026-11-02T10:00:00Z',
       updatedAt: '2026-11-02T11:00:00Z',
     });

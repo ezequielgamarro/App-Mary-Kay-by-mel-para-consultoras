@@ -16,9 +16,58 @@ import {
 
 import { useDebtors } from '../application/useDebtors';
 import { DebtorRow } from './DebtorRow';
-import { totalDebt } from '../domain/debtors';
+import { debtSummary, PROXIMOS_DIAS, type DebtSummary } from '../domain/debtors';
 
-/** Por cobrar: todas las clientas con saldo, vencidas primero. */
+/** Resumen arriba de la lista: total, lo vencido, lo que vence pronto y el resto. */
+function DebtSummaryCard({ summary }: { summary: DebtSummary }) {
+  return (
+    <AppCard tone="tonal" style={styles.summary}>
+      <AppText variant="label" color="onSurfaceVariant">
+        Te deben en total
+      </AppText>
+      <AppText variant="numeric">{formatArs(summary.totalCentavos)}</AppText>
+      <AppText variant="body" color="onSurfaceVariant">
+        {summary.clientas === 1 ? '1 clienta' : `${summary.clientas} clientas`}
+      </AppText>
+      <View style={styles.breakdown}>
+        <SummaryLine
+          label={
+            summary.clientasVencidas === 1
+              ? 'Vencido (1 clienta)'
+              : `Vencido (${summary.clientasVencidas} clientas)`
+          }
+          value={summary.vencidoCentavos}
+          danger={summary.vencidoCentavos > 0}
+        />
+        <SummaryLine label={`Vence en ${PROXIMOS_DIAS} días`} value={summary.porVencerCentavos} />
+        <SummaryLine label="Más adelante o sin fecha" value={summary.restoCentavos} />
+      </View>
+    </AppCard>
+  );
+}
+
+function SummaryLine({
+  label,
+  value,
+  danger = false,
+}: {
+  label: string;
+  value: number;
+  danger?: boolean;
+}) {
+  return (
+    <View style={styles.line}>
+      <AppText variant="body" color={danger ? 'error' : 'onSurface'} style={styles.lineLabel}>
+        {label}
+      </AppText>
+      <AppText variant="bodyStrong" color={danger ? 'error' : 'onSurface'}>
+        {formatArs(value)}
+      </AppText>
+    </View>
+  );
+}
+
+/** Por cobrar: resumen de lo que te deben y todas las clientas con saldo, vencidas primero. */
 export function DebtorsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -72,14 +121,7 @@ export function DebtorsScreen() {
           data={state.data}
           keyExtractor={(debtor) => debtor.clientId}
           contentContainerStyle={styles.content}
-          ListHeaderComponent={
-            <AppCard tone="tonal" style={styles.summary}>
-              <AppText variant="label" color="onSurfaceVariant">
-                Te deben en total
-              </AppText>
-              <AppText variant="numeric">{formatArs(totalDebt(state.data))}</AppText>
-            </AppCard>
-          }
+          ListHeaderComponent={<DebtSummaryCard summary={debtSummary(state.data)} />}
           renderItem={({ item }) => <DebtorRow debtor={item} />}
         />
       ) : null}
@@ -91,6 +133,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.xs, paddingBottom: spacing.lg },
   summary: { gap: spacing.xs, marginBottom: spacing.sm },
+  breakdown: { gap: spacing.xs, marginTop: spacing.sm },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  lineLabel: { flex: 1 },
   center: {
     flex: 1,
     alignItems: 'center',

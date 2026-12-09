@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -18,6 +19,7 @@ import {
   AppShortcut,
   AppText,
   AppTopBar,
+  heroGradient,
   spacing,
   useTheme,
 } from '@/design-system';
@@ -41,6 +43,41 @@ function stockAlert(summary: HomeSummary): string | null {
   if (summary.productosSinStock > 0) parts.push(`${summary.productosSinStock} sin stock`);
   if (summary.productosStockBajo > 0) parts.push(`${summary.productosStockBajo} con stock bajo`);
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/** Tarjeta chica del inicio que abre su informe al tocarla. */
+function StatCard({
+  label,
+  value,
+  hint,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${formatArs(value)}`}
+      accessibilityHint={hint}
+      style={({ pressed }) => [styles.half, pressed && styles.pressed]}
+    >
+      <AppCard style={styles.stat}>
+        <AppText variant="label" color="onSurfaceVariant">
+          {label}
+        </AppText>
+        <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit>
+          {formatArs(value)}
+        </AppText>
+        <AppText variant="label" color="primary">
+          {hint} ›
+        </AppText>
+      </AppCard>
+    </Pressable>
+  );
 }
 
 /** Inicio: cifras del mes, accesos rápidos, avance en los programas, lo que falta cobrar y quién debe. */
@@ -92,33 +129,33 @@ export function HomeScreen() {
 
         {state.status === 'ready' ? (
           <>
-            <AppCard tone="primary" style={styles.hero}>
-              <AppText variant="label" color="onPrimaryContainer">
+            <AppCard tone="primary" style={[styles.hero, { backgroundImage: heroGradient }]}>
+              <AppText variant="label" color="onPrimary">
                 Vendido este mes
               </AppText>
-              <AppText variant="numeric" color="primary" numberOfLines={1} adjustsFontSizeToFit>
+              <AppText variant="numeric" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>
                 {formatArs(state.data.vendidoMesCentavos)}
               </AppText>
-              <AppText variant="body" color="onPrimaryContainer">
+              <AppText variant="body" color="onPrimary">
                 {state.data.ventasMes === 1 ? '1 venta' : `${state.data.ventasMes} ventas`} ·
                 ganancia {formatArs(state.data.gananciaMesCentavos)}
               </AppText>
               {state.data.gastosMesCentavos > 0 ? (
-                <AppText variant="body" color="onPrimaryContainer">
+                <AppText variant="body" color="onPrimary">
                   Gastos {formatArs(state.data.gastosMesCentavos)} · ganancia neta{' '}
                   {formatArs(state.data.gananciaNetaCentavos)}
                 </AppText>
               ) : null}
               {state.data.meta ? (
                 <>
-                  <AppProgress value={state.data.meta.ventasPct} />
-                  <AppText variant="body" color="onPrimaryContainer">
+                  <AppProgress value={state.data.meta.ventasPct} tone="onPrimary" />
+                  <AppText variant="body" color="onPrimary">
                     {state.data.meta.ventasPct} % de tu meta de{' '}
                     {formatArs(state.data.meta.ventasMetaCentavos)}
                   </AppText>
                   {state.data.meta.gananciaPct !== null &&
                   state.data.meta.gananciaMetaCentavos !== null ? (
-                    <AppText variant="label" color="onPrimaryContainer">
+                    <AppText variant="label" color="onPrimary">
                       Ganancia: {state.data.meta.gananciaPct} % de{' '}
                       {formatArs(state.data.meta.gananciaMetaCentavos)}
                     </AppText>
@@ -128,28 +165,24 @@ export function HomeScreen() {
               {state.data.meta ? null : (
                 <AppButton
                   label="Definir meta del mes"
-                  variant="text"
+                  variant="tonal"
                   onPress={() => router.push('/metas')}
                 />
               )}
             </AppCard>
             <View style={styles.row}>
-              <AppCard style={styles.half}>
-                <AppText variant="label" color="onSurfaceVariant">
-                  Por cobrar
-                </AppText>
-                <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit>
-                  {formatArs(state.data.porCobrarCentavos)}
-                </AppText>
-              </AppCard>
-              <AppCard style={styles.half}>
-                <AppText variant="label" color="onSurfaceVariant">
-                  Tu mercadería (al costo)
-                </AppText>
-                <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit>
-                  {formatArs(state.data.valorStockCentavos)}
-                </AppText>
-              </AppCard>
+              <StatCard
+                label="Por cobrar"
+                value={state.data.porCobrarCentavos}
+                hint="Ver quién debe"
+                onPress={() => router.push('/cobros')}
+              />
+              <StatCard
+                label="Valor de tu stock"
+                value={state.data.valorStockCentavos}
+                hint="Ver informe"
+                onPress={() => router.push('/productos/valor')}
+              />
             </View>
           </>
         ) : null}
@@ -160,6 +193,7 @@ export function HomeScreen() {
               key={item.label}
               label={item.label}
               icon={item.icon}
+              tint={item.tint}
               onPress={() => router.push(item.href)}
             />
           ))}
@@ -208,7 +242,9 @@ const styles = StyleSheet.create({
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   hero: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.md },
-  half: { flex: 1, gap: spacing.xs },
+  half: { flex: 1 },
+  stat: { flex: 1, gap: spacing.xs },
+  pressed: { opacity: 0.7 },
   center: { alignItems: 'center', padding: spacing.lg, gap: spacing.md },
   sectionHeader: {
     flexDirection: 'row',

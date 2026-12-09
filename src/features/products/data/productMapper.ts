@@ -12,13 +12,13 @@ export type ProductRow = {
   imagen_path: string | null;
   catalogo_sku: string | null;
   /** Ficha del catálogo unida por `catalogo_sku` (null si es un producto cargado a mano). */
-  catalogo: { imagen_url: string | null } | null;
+  catalogo: { imagen_url: string | null; categoria: string } | null;
   created_at: string;
   updated_at: string;
 };
 
 export const PRODUCT_COLUMNS =
-  'id, nombre, codigo, costo_centavos, precio_centavos, stock, stock_minimo, imagen_path, catalogo_sku, catalogo:catalog_products(imagen_url), created_at, updated_at';
+  'id, nombre, codigo, costo_centavos, precio_centavos, stock, stock_minimo, imagen_path, catalogo_sku, catalogo:catalog_products(imagen_url, categoria), created_at, updated_at';
 
 export function toProduct(row: ProductRow): Product {
   return {
@@ -32,6 +32,7 @@ export function toProduct(row: ProductRow): Product {
     imagenPath: row.imagen_path,
     catalogoSku: row.catalogo_sku,
     imagenUrl: row.catalogo?.imagen_url ?? null,
+    categoria: row.catalogo?.categoria ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

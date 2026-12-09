@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '../theme';
+import { shortcutTints, type ShortcutTint } from '../tokens/colors';
+import { elevation } from '../tokens/elevation';
 import { spacing } from '../tokens/spacing';
 import { AppText } from './AppText';
 
@@ -10,11 +12,14 @@ type AppShortcutProps = {
   label: string;
   icon: ComponentProps<typeof MaterialIcons>['name'];
   onPress: () => void;
+  /** Color del círculo y del ícono; rosa si no se indica. */
+  tint?: ShortcutTint;
 };
 
-/** Acceso rápido: círculo rosa claro con un ícono y el nombre debajo (grilla del inicio). */
-export function AppShortcut({ label, icon, onPress }: AppShortcutProps) {
+/** Acceso rápido: círculo de color con un ícono y el nombre debajo (grilla del inicio). */
+export function AppShortcut({ label, icon, onPress, tint = 'pink' }: AppShortcutProps) {
   const { colors } = useTheme();
+  const colorsTint = shortcutTints[tint];
 
   return (
     <Pressable
@@ -29,10 +34,12 @@ export function AppShortcut({ label, icon, onPress }: AppShortcutProps) {
           <View
             style={[
               styles.circle,
-              { backgroundColor: pressed ? colors.outlineVariant : colors.primaryContainer },
+              elevation.small,
+              { backgroundColor: colorsTint.background },
+              pressed && styles.pressed,
             ]}
           >
-            <MaterialIcons name={icon} size={28} color={colors.primary} />
+            <MaterialIcons name={icon} size={28} color={colorsTint.icon} />
           </View>
           <AppText
             variant="label"
@@ -60,4 +67,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { textAlign: 'center' },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.94 }] },
 });
