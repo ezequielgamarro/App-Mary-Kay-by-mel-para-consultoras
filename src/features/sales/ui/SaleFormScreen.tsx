@@ -9,12 +9,13 @@ import { centsToInput, parseArs } from '@/core/money/parseArs';
 import {
   AppButton,
   AppCard,
+  AppDateField,
+  AppKeyboardAvoider,
   AppText,
   AppTextField,
   AppTopBar,
   spacing,
   useTheme,
-  AppKeyboardAvoider,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
@@ -191,13 +192,10 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
         </FormStep>
 
         {edit ? (
-          <AppTextField
+          <AppDateField
             label="Fecha de la venta"
             value={vendidaEl}
             onChangeText={setVendidaEl}
-            placeholder="DD/MM/AAAA"
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
             editable={!busy}
             error={errorFor('vendidaEl')}
           />
@@ -297,15 +295,13 @@ function FormBody({ initial, edit }: { initial: SaleDraft; edit?: EditMode }) {
             <AppText variant="bodyStrong" color="error">
               Saldo pendiente: {formatArs(balance)}
             </AppText>
-            <AppTextField
+            <AppDateField
               label="Vence el (opcional)"
               value={draft.venceEl}
               onChangeText={(venceEl) => set('venceEl', venceEl)}
-              placeholder="DD/MM/AAAA"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
               editable={!busy}
               error={errorFor('venceEl')}
+              quickDays={[]}
             />
             <View style={styles.shortcuts}>
               {DUE_SHORTCUTS.map((days) => (

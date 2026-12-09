@@ -5,7 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDateAr, todayIso } from '@/core/date/dates';
 import { useGoBack } from '@/core/navigation/useGoBack';
-import { AppButton, AppText, AppTextField, AppTopBar, spacing, useTheme } from '@/design-system';
+import {
+  AppButton,
+  AppDateField,
+  AppText,
+  AppTextField,
+  AppTopBar,
+  spacing,
+  useTheme,
+} from '@/design-system';
 
 import { useOrderActions } from '../application/useOrders';
 import type { DiscountPct } from '../domain/discount';
@@ -62,13 +70,10 @@ export function QuickOrderScreen() {
           error={error?.field === 'puntos' ? error.message : null}
         />
         <DiscountPicker value={descuento} onChange={setDescuento} disabled={busy} />
-        <AppTextField
+        <AppDateField
           label="Fecha del pedido"
           value={fecha}
           onChangeText={setFecha}
-          placeholder="DD/MM/AAAA"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
           editable={!busy}
           error={error?.field === 'fecha' ? error.message : null}
         />

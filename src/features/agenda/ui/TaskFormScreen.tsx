@@ -3,27 +3,22 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { addDays, formatDateAr, todayIso } from '@/core/date/dates';
+import { todayIso } from '@/core/date/dates';
 import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppButton,
+  AppDateField,
+  AppKeyboardAvoider,
   AppText,
   AppTextField,
   AppTopBar,
   spacing,
   useTheme,
-  AppKeyboardAvoider,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useTask, useTaskActions } from '../application/useAgenda';
 import { taskToForm, type Task, type TaskForm } from '../domain/task';
-
-const SHORTCUTS: { label: string; days: number }[] = [
-  { label: 'Hoy', days: 0 },
-  { label: 'Mañana', days: 1 },
-  { label: 'En 7 días', days: 7 },
-];
 
 /** Nueva tarea de la agenda (qué hacer y para cuándo) o, si recibe `id`, editarla o borrarla. */
 export function TaskFormScreen({ id }: { id?: string } = {}) {
@@ -118,32 +113,14 @@ function FormBody({ task, id }: { task: Task | null; id?: string }) {
           editable={!busy}
           error={errorFor('titulo')}
         />
-        <AppTextField
+        <AppDateField
           label="Para el día"
           value={form.fecha}
           onChangeText={(fecha) => setForm((current) => ({ ...current, fecha }))}
-          placeholder="DD/MM/AAAA"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
           editable={!busy}
           error={errorFor('fecha')}
+          quickDays={[0, 1, 7]}
         />
-        <View style={styles.shortcuts}>
-          {SHORTCUTS.map((shortcut) => (
-            <AppButton
-              key={shortcut.label}
-              label={shortcut.label}
-              variant="outlined"
-              onPress={() =>
-                setForm((current) => ({
-                  ...current,
-                  fecha: formatDateAr(addDays(todayIso(), shortcut.days)),
-                }))
-              }
-              disabled={busy}
-            />
-          ))}
-        </View>
 
         {error && !error.field ? (
           <AppText variant="body" color="error" accessibilityLiveRegion="polite">
@@ -164,6 +141,5 @@ function FormBody({ task, id }: { task: Task | null; id?: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
-  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   center: { alignItems: 'center', padding: spacing.lg, gap: spacing.md },
 });

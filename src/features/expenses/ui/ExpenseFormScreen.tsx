@@ -8,12 +8,13 @@ import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppButton,
   AppChipGroup,
+  AppDateField,
+  AppKeyboardAvoider,
   AppText,
   AppTextField,
   AppTopBar,
   spacing,
   useTheme,
-  AppKeyboardAvoider,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
 
@@ -127,13 +128,10 @@ function FormBody({ expense, id }: { expense: Expense | null; id?: string }) {
           editable={!busy}
           error={errorFor('monto')}
         />
-        <AppTextField
+        <AppDateField
           label="Fecha"
           value={form.fecha}
           onChangeText={(fecha) => setForm((current) => ({ ...current, fecha }))}
-          placeholder="DD/MM/AAAA"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
           editable={!busy}
           error={errorFor('fecha')}
         />

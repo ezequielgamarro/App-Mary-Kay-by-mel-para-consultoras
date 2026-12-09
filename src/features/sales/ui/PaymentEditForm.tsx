@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { formatDateAr } from '@/core/date/dates';
 import { centsToInput } from '@/core/money/parseArs';
-import { AppButton, AppCard, AppText, AppTextField, spacing } from '@/design-system';
+import { AppButton, AppCard, AppDateField, AppText, AppTextField, spacing } from '@/design-system';
 
 import type { PaymentSaveResult } from '../application/useSales';
 import type { Payment } from '../domain/sale';
@@ -41,13 +41,10 @@ export function PaymentEditForm({ payment, onSave, onCancel }: Props) {
         editable={!busy}
         error={error?.field === 'monto' ? error.message : null}
       />
-      <AppTextField
+      <AppDateField
         label="Fecha del cobro"
         value={fecha}
         onChangeText={setFecha}
-        placeholder="DD/MM/AAAA"
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
         editable={!busy}
         error={error?.field === 'fecha' ? error.message : null}
       />

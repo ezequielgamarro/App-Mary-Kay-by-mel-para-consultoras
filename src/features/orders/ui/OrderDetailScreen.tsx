@@ -9,6 +9,7 @@ import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppButton,
   AppCard,
+  AppDateField,
   AppListItem,
   AppText,
   AppTextField,
@@ -189,13 +190,10 @@ function DetailBody({ order, onChanged }: { order: OrderRecordDetail; onChanged:
         error={pointsError?.field === 'puntos' ? pointsError.message : null}
       />
       <DiscountPicker value={descuento} onChange={setDescuento} disabled={busy} />
-      <AppTextField
+      <AppDateField
         label="Fecha del pedido"
         value={fecha}
         onChangeText={setFecha}
-        placeholder="DD/MM/AAAA"
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
         editable={!busy}
         error={pointsError?.field === 'fecha' ? pointsError.message : null}
       />

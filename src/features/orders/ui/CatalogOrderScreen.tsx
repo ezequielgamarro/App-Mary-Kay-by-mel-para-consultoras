@@ -7,10 +7,10 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 import {
   AppButton,
   AppChipGroup,
+  AppDateField,
   AppNotice,
   AppSearchField,
   AppText,
-  AppTextField,
   AppTopBar,
   spacing,
   useTheme,
@@ -136,13 +136,10 @@ function OrderBuilder({
             onChange={change}
             onRemove={onRemove}
           />
-          <AppTextField
+          <AppDateField
             label="Fecha del pedido"
             value={order.fecha}
             onChangeText={order.setFecha}
-            placeholder="DD/MM/AAAA"
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
             editable={!order.saving}
           />
           {order.error ? <AppNotice message={order.error} /> : null}
