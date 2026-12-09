@@ -11,7 +11,6 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/core/navigation/useGoBack', () => ({ useGoBack: () => jest.fn() }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
-jest.mock('@/features/settings/application/useDescuento', () => ({ useDescuentoPct: () => 35 }));
 jest.mock('@/features/products/application/useCatalog', () => ({ useCatalogList: jest.fn() }));
 
 const mockRegister = jest.fn();
@@ -24,7 +23,7 @@ const gel: CatalogProduct = {
   nombre: 'Gel Limpiador Facial',
   tono: null,
   categoria: 'Cuidado de la Piel',
-  precioCentavos: 3_500_000,
+  precioCentavos: 10_000_000,
   puntos: 32,
   imagenUrl: null,
   esSet: false,
@@ -58,33 +57,45 @@ async function pickTwoProducts() {
 }
 
 describe('CatalogOrderScreen', () => {
-  it('calcula puntos y lo que pagás mientras se eligen productos y se cambia el descuento', async () => {
-    await pickTwoProducts();
-    // 2 × 32 + 1 × 10 = 74 puntos; con 35 %: 2 × 22.750 + 13.000 = 58.500
-    expect(screen.getByText('3 unidades')).toBeTruthy();
-    expect(screen.getByText('74 puntos')).toBeTruthy();
-    expect(screen.getByText('Pagás con 35 %')).toBeTruthy();
-    expect(screen.getByText('$ 58.500')).toBeTruthy();
-
-    await fireEvent.press(screen.getByRole('radio', { name: '45 por ciento de descuento' }));
-    expect(screen.getByText('Pagás con 45 %')).toBeTruthy();
-    // 2 × 19.250 + 11.000 = 49.500
-    expect(screen.getByText('$ 49.500')).toBeTruthy();
-    expect(screen.getByText('74 puntos')).toBeTruthy();
+  it('sin productos no hay descuento y dice cuánto falta para el primero', async () => {
+    await render(<CatalogOrderScreen />);
+    expect(screen.getByText('Sin descuento todavía')).toBeTruthy();
+    expect(screen.getByText('Te faltan $ 215.000 para el 35 %')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /por ciento de descuento/ })).toBeNull();
   });
 
-  it('guarda con los productos y el descuento elegidos y va al detalle', async () => {
+  it('el descuento se calcula solo con el total y puntos y pagás se recalculan al instante', async () => {
+    await pickTwoProducts();
+    // 2 × 100.000 + 20.000 = 220.000 al público → 35 %; 2 × 65.000 + 13.000 = 143.000
+    expect(screen.getByText('3 unidades')).toBeTruthy();
+    expect(screen.getByText('74 puntos')).toBeTruthy();
+    expect(screen.getByText('Tu descuento: 35 %')).toBeTruthy();
+    expect(screen.getByText('Te faltan $ 150.000 para el 40 %')).toBeTruthy();
+    expect(screen.getByText('Pagás con 35 %')).toBeTruthy();
+    expect(screen.getByText('$ 143.000')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Una unidad más de Gel Limpiador Facial'));
+    await fireEvent.press(screen.getByLabelText('Una unidad más de Gel Limpiador Facial'));
+    // 4 × 100.000 + 20.000 = 420.000 → 40 %; 4 × 60.000 + 12.000 = 252.000
+    expect(screen.getByText('Tu descuento: 40 %')).toBeTruthy();
+    expect(screen.getByText('Te faltan $ 340.000 para el 45 %')).toBeTruthy();
+    expect(screen.getByText('Pagás con 40 %')).toBeTruthy();
+    expect(screen.getByText('$ 252.000')).toBeTruthy();
+  });
+
+  it('guarda con los productos y el descuento calculado y va al detalle', async () => {
     mockRegister.mockResolvedValue({ ok: true, data: 'o42' });
     await pickTwoProducts();
-    await fireEvent.press(screen.getByRole('radio', { name: '40 por ciento de descuento' }));
-    await fireEvent.press(screen.getByText('Ver mi pedido (3)'));
+    await fireEvent.press(screen.getByLabelText('Una unidad más de Gel Limpiador Facial'));
+    await fireEvent.press(screen.getByLabelText('Una unidad más de Gel Limpiador Facial'));
+    await fireEvent.press(screen.getByText('Ver mi pedido (5)'));
     expect(screen.getByText('Mi pedido')).toBeTruthy();
     await fireEvent.press(screen.getByText('Guardar pedido'));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/pedidos/o42'));
     expect(mockRegister).toHaveBeenCalledWith(
       expect.objectContaining({
         items: [
-          { sku: '10234778', cantidad: 2 },
+          { sku: '10234778', cantidad: 4 },
           { sku: '10210749', cantidad: 1 },
         ],
         descuentoPct: 40,

@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { formatDateAr, parseDateAr, todayIso } from '@/core/date/dates';
-import { useDescuentoPct } from '@/features/settings/application/useDescuento';
 import type { CatalogProduct } from '@/features/products/domain/catalog';
 
 import { supabaseOrderRepository } from '../data/supabaseOrderRepository';
@@ -12,33 +11,32 @@ import {
   setCartQuantity,
   type CatalogCart,
 } from '../domain/catalogOrder';
-import { nearestDiscountPct, type DiscountPct } from '../domain/discount';
+import { discountForOrderTotal, nextDiscountTier } from '../domain/discount';
 import type { OrderRepository } from '../domain/orderRepository';
 
 export type CatalogOrderDeps = {
   repository?: OrderRepository;
-  /** Reemplaza el descuento de Ajustes (tests). */
-  defaultDescuentoPct?: number;
 };
 
 export type SaveCatalogOrderResult = { ok: true; orderId: string } | { ok: false; message: string };
 
 /**
- * Pedido armado con el catálogo: el carrito vive en memoria, todo se recalcula con el descuento
- * de ESTE pedido (no se mezcla con los de otros) y se guarda de una con `registerCatalogOrder`.
+ * Pedido armado con el catálogo: el carrito vive en memoria y el descuento sale solo del total a
+ * precio de catálogo (tabla en `discount.ts`). Todo se recalcula al instante y se guarda de una
+ * con `registerCatalogOrder`.
  */
 export function useCatalogOrder(catalog: CatalogProduct[], deps: CatalogOrderDeps = {}) {
   const repository = deps.repository ?? supabaseOrderRepository;
-  const storedPct = useDescuentoPct();
-  const [chosenPct, setChosenPct] = useState<DiscountPct | null>(null);
-  // Mientras la usuaria no elige, vale el de Ajustes ajustado al tramo válido más cercano.
-  const descuentoPct = chosenPct ?? nearestDiscountPct(deps.defaultDescuentoPct ?? storedPct);
   const [cart, setCart] = useState<CatalogCart>(new Map());
   const [fecha, setFecha] = useState(() => formatDateAr(todayIso()));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const lines = useMemo(() => cartLines(cart, catalog), [cart, catalog]);
+  // El precio al público no depende del descuento: de ahí sale el tramo, y con el tramo el resto.
+  const publicoCentavos = useMemo(() => catalogOrderTotals(lines, 0).publicoCentavos, [lines]);
+  const descuentoPct = discountForOrderTotal(publicoCentavos);
+  const nextTier = nextDiscountTier(publicoCentavos);
   const totals = useMemo(() => catalogOrderTotals(lines, descuentoPct), [lines, descuentoPct]);
 
   const change = useCallback((sku: string, delta: number) => {
@@ -75,7 +73,7 @@ export function useCatalogOrder(catalog: CatalogProduct[], deps: CatalogOrderDep
     lines,
     totals,
     descuentoPct,
-    setDescuentoPct: setChosenPct,
+    nextTier,
     fecha,
     setFecha,
     change,

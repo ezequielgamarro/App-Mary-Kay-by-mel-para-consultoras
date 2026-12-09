@@ -7,7 +7,7 @@ import {
   catalogOrderTotals,
   setCartQuantity,
 } from './catalogOrder';
-import { nearestDiscountPct } from './discount';
+import { discountForOrderTotal, nearestDiscountPct } from './discount';
 
 function product(sku: string, precioCentavos: number, puntos: number | null): CatalogProduct {
   return {
@@ -107,5 +107,15 @@ describe('nearestDiscountPct', () => {
     expect(nearestDiscountPct(60)).toBe(45);
     expect(nearestDiscountPct(2)).toBe(0);
     expect(nearestDiscountPct(30)).toBe(25);
+  });
+});
+
+describe('descuento según el total del pedido', () => {
+  it('el total a precio de catálogo define el tramo y no depende del descuento usado', () => {
+    const lines = [{ item: product('a', 10_000_000, 5), cantidad: 4 }];
+    const { publicoCentavos } = catalogOrderTotals(lines, 0);
+    expect(publicoCentavos).toBe(40_000_000);
+    expect(discountForOrderTotal(publicoCentavos)).toBe(40);
+    expect(catalogOrderTotals(lines, 45).publicoCentavos).toBe(publicoCentavos);
   });
 });

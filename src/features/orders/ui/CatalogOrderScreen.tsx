@@ -28,7 +28,7 @@ import { discountLabel } from '../domain/discount';
 import { CatalogOrderFooter } from './CatalogOrderFooter';
 import { CatalogOrderItemRow } from './CatalogOrderItemRow';
 import { CatalogOrderSummary } from './CatalogOrderSummary';
-import { DiscountPicker } from './DiscountPicker';
+import { OrderDiscountBanner } from './OrderDiscountBanner';
 
 type CategoryOption = CatalogCategory | 'todas';
 
@@ -44,7 +44,7 @@ const NO_OWNED: ReadonlySet<string> = new Set();
 
 /**
  * Armar pedido: la consultora elige productos del catálogo y el pie calcula puntos, lo que paga y
- * su ganancia al instante, con el descuento de este pedido. Después revisa el resumen y lo guarda.
+ * su ganancia al instante, con el descuento que le toca al total. Después revisa el resumen y lo guarda.
  */
 export function CatalogOrderScreen() {
   const goBack = useGoBack('/pedidos');
@@ -171,10 +171,10 @@ function OrderBuilder({
                   <AppNotice message="Sin conexión: no vas a poder guardar el pedido hasta que vuelva." />
                 ) : null}
                 <AppText variant="body" color="onSurfaceVariant">
-                  Elegí el descuento de este pedido y tocá «Agregar» en cada producto. Abajo ves los
-                  puntos y lo que pagás, siempre al día.
+                  Tocá «Agregar» en cada producto. El descuento se calcula solo según el total del
+                  pedido; abajo ves los puntos y lo que pagás, siempre al día.
                 </AppText>
-                <DiscountPicker value={descuentoPct} onChange={order.setDescuentoPct} />
+                <OrderDiscountBanner descuentoPct={descuentoPct} nextTier={order.nextTier} />
                 <AppChipGroup
                   label="Categoría"
                   options={CATEGORY_OPTIONS}
