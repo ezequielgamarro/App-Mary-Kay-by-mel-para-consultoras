@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatArs } from '@/core/money/formatArs';
 import { pickImage, type ImageSource } from '@/core/media/pickImage';
 import { useGoBack } from '@/core/navigation/useGoBack';
+import { openWhatsapp } from '@/core/share/whatsapp';
 import {
   AppButton,
   AppCard,
@@ -22,7 +24,11 @@ import {
 import { useMyPlan, usePaySettings, usePlanActions } from '../application/usePlans';
 import {
   hasTransferData,
+  parsePaidPlan,
+  parsePayPeriod,
+  SUPPORT_WHATSAPP,
   priceFor,
+  transferRequestMessage,
   type PaidPlan,
   type PayPeriod,
   type PaySettings,
@@ -44,6 +50,8 @@ export function PayScreen() {
   const { colors } = useTheme();
   const plan = useMyPlan();
   const settings = usePaySettings();
+  const params = useLocalSearchParams<{ plan?: string | string[]; periodo?: string | string[] }>();
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
   const failed =
     plan.state.status === 'error'
@@ -83,6 +91,8 @@ export function PayScreen() {
         <PayForm
           settings={settings.state.data}
           reference={plan.state.data.referencia}
+          initialPlan={parsePaidPlan(first(params.plan)) ?? 'pro'}
+          initialPeriod={parsePayPeriod(first(params.periodo)) ?? 'mes'}
           onDone={goBack}
         />
       ) : null}
@@ -90,13 +100,19 @@ export function PayScreen() {
   );
 }
 
-type FormProps = { settings: PaySettings; reference: string; onDone: () => void };
+type FormProps = {
+  settings: PaySettings;
+  reference: string;
+  initialPlan: PaidPlan;
+  initialPeriod: PayPeriod;
+  onDone: () => void;
+};
 
-function PayForm({ settings, reference, onDone }: FormProps) {
+function PayForm({ settings, reference, initialPlan, initialPeriod, onDone }: FormProps) {
   const { colors } = useTheme();
   const { submit } = usePlanActions();
-  const [plan, setPlan] = useState<PaidPlan>('pro');
-  const [periodo, setPeriodo] = useState<PayPeriod>('mes');
+  const [plan, setPlan] = useState<PaidPlan>(initialPlan);
+  const [periodo, setPeriodo] = useState<PayPeriod>(initialPeriod);
   const [receiptUri, setReceiptUri] = useState<string | null>(null);
   const [nota, setNota] = useState('');
   const [busy, setBusy] = useState(false);
@@ -109,6 +125,12 @@ function PayForm({ settings, reference, onDone }: FormProps) {
     const picked = await pickImage(source);
     if (picked.ok) setReceiptUri(picked.uri);
     else if (picked.reason !== 'cancelled') setError(picked.message);
+  }
+
+  async function onAskWhatsapp(message: string) {
+    setError(null);
+    const result = await openWhatsapp(SUPPORT_WHATSAPP, message);
+    if (!result.ok) setError(result.message);
   }
 
   async function onSubmit() {
@@ -156,7 +178,7 @@ function PayForm({ settings, reference, onDone }: FormProps) {
           <AppCard tone="tonal" style={styles.card}>
             <AppText variant="title">Datos para transferir</AppText>
             <TransferLine label="Alias" value={settings.alias} />
-            <TransferLine label="CBU" value={settings.cbu} />
+            <TransferLine label="CBU / CVU" value={settings.cbu} />
             <TransferLine label="Titular" value={settings.titular} />
             <AppText variant="body">Poné este código en el concepto de la transferencia:</AppText>
             <AppText variant="headline" selectable accessibilityLabel={`Código ${reference}`}>
@@ -164,7 +186,14 @@ function PayForm({ settings, reference, onDone }: FormProps) {
             </AppText>
           </AppCard>
         ) : (
-          <AppNotice message="Todavía no cargamos los datos para transferir. Escribinos y te los pasamos." />
+          <>
+            <AppNotice message="Todavía no cargamos los datos para transferir. Escribinos por WhatsApp y te los pasamos." />
+            <AppButton
+              label="Pedir datos por WhatsApp"
+              variant="tonal"
+              onPress={() => onAskWhatsapp(transferRequestMessage(plan, periodo, reference))}
+            />
+          </>
         )}
 
         <View style={styles.receipt}>
@@ -208,6 +237,11 @@ function PayForm({ settings, reference, onDone }: FormProps) {
           label={busy ? 'Enviando…' : 'Ya transferí'}
           onPress={onSubmit}
           disabled={busy || !canTransfer}
+        />
+        <AppButton
+          label="¿Dudas? Escribinos por WhatsApp"
+          variant="text"
+          onPress={() => onAskWhatsapp(transferRequestMessage(plan, periodo, reference))}
         />
       </ScrollView>
     </AppKeyboardAvoider>

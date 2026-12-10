@@ -1,6 +1,15 @@
 import {
   CLIENT_LIMIT_MESSAGE,
+  currentPlanCard,
   daysLeft,
+  dailyCeilingCents,
+  freeMonthsOnYearly,
+  monthlyEquivalentCents,
+  parsePaidPlan,
+  parsePayPeriod,
+  priceHint,
+  transferRequestMessage,
+  yearlySavingsCents,
   hasLeaderTools,
   hasTransferData,
   isClientLimitError,
@@ -117,5 +126,54 @@ describe('teamLevelsFor y hasLeaderTools', () => {
     const myPlan = { ...base, plan, liderPorEquipo: lider };
     expect(teamLevelsFor(myPlan)).toBe(levels);
     expect(hasLeaderTools(myPlan)).toBe(tools);
+  });
+});
+
+describe('ahorro anual', () => {
+  it('calcula el ahorro y los meses gratis con los precios reales', () => {
+    expect(yearlySavingsCents(settings, 'pro')).toBe(1398000);
+    expect(freeMonthsOnYearly(settings, 'pro')).toBe(2);
+    expect(yearlySavingsCents(settings, 'pro_lider')).toBe(2998000);
+  });
+
+  it('nunca da ahorro negativo', () => {
+    expect(yearlySavingsCents({ ...settings, precioProAnio: 99999999 }, 'pro')).toBe(0);
+  });
+
+  it('da el precio por mes del plan anual y el tope por día del mensual', () => {
+    expect(monthlyEquivalentCents(settings, 'pro')).toBe(582500);
+    expect(dailyCeilingCents(settings, 'pro')).toBe(24000);
+  });
+
+  it('arma la frase de comparación según el período', () => {
+    expect(priceHint(settings, 'pro', 'mes')).toBe('Menos de $ 240 por día');
+    expect(priceHint(settings, 'pro', 'anio')).toBe('$ 5.825 por mes');
+  });
+});
+
+describe('parámetros de pago', () => {
+  it('acepta solo valores válidos', () => {
+    expect(parsePaidPlan('pro_lider')).toBe('pro_lider');
+    expect(parsePaidPlan('gratis')).toBeNull();
+    expect(parsePaidPlan(undefined)).toBeNull();
+    expect(parsePayPeriod('anio')).toBe('anio');
+    expect(parsePayPeriod('semana')).toBeNull();
+  });
+});
+
+describe('currentPlanCard', () => {
+  it('marca la tarjeta del plan y ninguna en la prueba', () => {
+    expect(currentPlanCard(base)).toBe('gratis');
+    expect(currentPlanCard({ ...base, plan: 'pro' })).toBe('pro');
+    expect(currentPlanCard({ ...base, plan: 'prueba' })).toBeNull();
+    expect(currentPlanCard({ ...base, liderPorEquipo: true })).toBe('pro_lider');
+  });
+});
+
+describe('transferRequestMessage', () => {
+  it('lleva plan, período y código', () => {
+    expect(transferRequestMessage('pro_lider', 'anio', 'BELLA-1')).toBe(
+      'Hola! Quiero pasarme a Pro Líder (por año) en Bella. Mi código es BELLA-1. ¿Me pasás el CBU o alias?',
+    );
   });
 });
