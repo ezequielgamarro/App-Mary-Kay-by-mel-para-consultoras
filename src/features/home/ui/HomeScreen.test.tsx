@@ -88,37 +88,11 @@ describe('HomeScreen', () => {
     expect(screen.getByText(/2 sin stock · 1 con stock bajo/)).toBeTruthy();
   });
 
-  it('lista a las clientas con saldo y abre su ficha', async () => {
+  it('ya no lista a las clientas con saldo: tienen su acceso propio', async () => {
     mockState({ status: 'ready', data: summary });
     await render(<HomeScreen />);
-    expect(screen.getByText('Vencido hace 3 días')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Marta Giménez'));
-    expect(mockPush).toHaveBeenCalledWith('/clientas/c1');
-  });
-
-  function debtors(names: string[]) {
-    return names.map((nombre, i) => ({ ...summary.deudoras[0], clientId: `c${i}`, nombre }));
-  }
-
-  it('con 3 clientas con saldo no ofrece «Ver todas»', async () => {
-    mockState({
-      status: 'ready',
-      data: { ...summary, deudoras: debtors(['Ana', 'Bea', 'Cora']) },
-    });
-    await render(<HomeScreen />);
-    expect(screen.getByText('Cora')).toBeTruthy();
-    expect(screen.queryByText('Ver todas las que te deben')).toBeNull();
-  });
-
-  it('con 4 muestra solo 3 filas y «Ver todas las que te deben» abre Por cobrar', async () => {
-    mockState({
-      status: 'ready',
-      data: { ...summary, deudoras: debtors(['Ana', 'Bea', 'Cora', 'Dani']) },
-    });
-    await render(<HomeScreen />);
-    expect(screen.getByText('Cora')).toBeTruthy();
-    expect(screen.queryByText('Dani')).toBeNull();
-    await fireEvent.press(screen.getByText('Ver todas las que te deben'));
+    expect(screen.queryByText('Marta Giménez')).toBeNull();
+    await fireEvent.press(screen.getByText('Clientas con saldo'));
     expect(mockPush).toHaveBeenCalledWith('/cobros');
   });
 
@@ -127,13 +101,6 @@ describe('HomeScreen', () => {
     await render(<HomeScreen />);
     await fireEvent.press(screen.getByText('Definir meta del mes'));
     expect(mockPush).toHaveBeenCalledWith('/metas');
-  });
-
-  it('avisa cuando nadie debe nada', async () => {
-    mockState({ status: 'ready', data: { ...summary, deudoras: [] } });
-    await render(<HomeScreen />);
-    expect(screen.getByText('Nadie te debe nada por ahora.')).toBeTruthy();
-    expect(screen.queryByText('Ver todas las que te deben')).toBeNull();
   });
 
   it('muestra el error y permite reintentar', async () => {
