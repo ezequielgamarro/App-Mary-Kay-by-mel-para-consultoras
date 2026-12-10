@@ -86,9 +86,13 @@ export function daysLeft(hasta: string, today: string): number {
   return Math.max(0, daysBetween(today, hasta) + 1);
 }
 
-/** «9 de enero». */
-export function dayAndMonth(iso: string): string {
-  return `${Number(iso.slice(8, 10))} de ${monthName(iso)}`;
+/**
+ * «9 de enero». Si falta mucho (un plan anual), lleva el año: «9 de diciembre de 2027» visto el
+ * 10 de diciembre de 2026 se leería como una fecha que ya pasó.
+ */
+export function dayAndMonth(iso: string, today: string): string {
+  const text = `${Number(iso.slice(8, 10))} de ${monthName(iso)}`;
+  return daysBetween(today, iso) >= 300 ? `${text} de ${iso.slice(0, 4)}` : text;
 }
 
 /** Una frase sobre el estado del plan, para la tarjeta «Tu plan». */
@@ -105,7 +109,7 @@ export function planSummary(myPlan: MyPlan, today: string): string {
     const days = daysLeft(myPlan.hasta, today);
     return days === 1 ? 'Te queda 1 día de prueba' : `Te quedan ${days} días de prueba`;
   }
-  return `${planLabel(myPlan.plan)} hasta el ${dayAndMonth(myPlan.hasta)}`;
+  return `${planLabel(myPlan.plan)} hasta el ${dayAndMonth(myPlan.hasta, today)}`;
 }
 
 export function priceFor(settings: PaySettings, plan: PaidPlan, periodo: PayPeriod): number {

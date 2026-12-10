@@ -150,7 +150,7 @@ function RequestCard({ request, onResolved }: CardProps) {
       </AppText>
       {request.planHasta ? (
         <AppText variant="label" color="onSurfaceVariant">
-          {`Pro hasta el ${dayAndMonth(request.planHasta)}`}
+          {`Pro hasta el ${dayAndMonth(request.planHasta, todayIso())}`}
         </AppText>
       ) : null}
       {request.nota ? <AppText variant="body">{`Nota: ${request.nota}`}</AppText> : null}
@@ -168,10 +168,16 @@ function RequestCard({ request, onResolved }: CardProps) {
 
       {pending && !rejecting ? (
         <View style={styles.actions}>
-          <AppButton label="Aprobar 30 días" onPress={() => onApprove(30)} disabled={busy} />
+          {/* El botón destacado es el del período que pagó, para no aprobar de menos por error. */}
+          <AppButton
+            label="Aprobar 30 días"
+            variant={request.periodo === 'mes' ? 'filled' : 'tonal'}
+            onPress={() => onApprove(30)}
+            disabled={busy}
+          />
           <AppButton
             label="Aprobar 365 días"
-            variant="tonal"
+            variant={request.periodo === 'anio' ? 'filled' : 'tonal'}
             onPress={() => onApprove(365)}
             disabled={busy}
           />

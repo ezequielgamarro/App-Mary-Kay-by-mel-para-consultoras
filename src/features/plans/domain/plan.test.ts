@@ -62,6 +62,11 @@ describe('planSummary', () => {
     );
   });
 
+  it('un plan anual lleva el año, para no leerse como una fecha pasada', () => {
+    const anual: MyPlan = { ...base, plan: 'pro', hasta: '2027-12-09', limiteClientas: null };
+    expect(planSummary(anual, '2026-12-10')).toBe('Pro hasta el 9 de diciembre de 2027');
+  });
+
   it('Pro Líder por equipo muestra las activas', () => {
     const lider: MyPlan = {
       ...base,
