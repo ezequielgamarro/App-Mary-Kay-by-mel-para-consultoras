@@ -145,7 +145,11 @@ function ReactivateSection({ members, today }: { members: TeamMember[]; today: s
         Las que no pidieron este mes ni el anterior. Primero las que hace más que no piden.
       </AppText>
 
-      {toReactivate.length === 0 ? (
+      {members.length === 0 ? (
+        <AppText variant="body">
+          Todavía no tenés consultoras en tu equipo. Pasales tu código de invitación.
+        </AppText>
+      ) : toReactivate.length === 0 ? (
         <AppText variant="body">Todas las que comparten sus números pidieron hace poco.</AppText>
       ) : (
         toReactivate.map((member) => (

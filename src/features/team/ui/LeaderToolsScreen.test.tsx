@@ -114,6 +114,13 @@ describe('LeaderToolsScreen', () => {
     expect(screen.getByText('Compartir informe del mes')).toBeTruthy();
   });
 
+  it('sin nadie en el equipo no dice que «todas pidieron»', async () => {
+    setup({}, []);
+    await render(<LeaderToolsScreen />);
+    expect(screen.getByText(/Todavía no tenés consultoras en tu equipo/)).toBeTruthy();
+    expect(screen.queryByText(/pidieron hace poco/)).toBeNull();
+  });
+
   it('con 20 activas o más no dice cuántas faltan', async () => {
     setup({ activas: 20 });
     await render(<LeaderToolsScreen />);
