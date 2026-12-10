@@ -29,7 +29,7 @@ Harness: `bash .claude/skills/verify-bella/bin/drive.sh <command>` (adb + uiauto
 - Jump straight to a screen with a deep link: `drive.sh open clientas/nueva` (`bellagestion://` + the Expo Router route under `src/app/`).
 - Text input: tap the field by its label, then `drive.sh type "VERIFY Ana"`. `adb input text` cannot type accents or `ñ`; use ASCII test data.
 - Biometric lock: enroll a PIN and fingerprint in the AVD (Settings > Security) once; then `drive.sh finger 1` answers the system prompt.
-- Data: the Supabase project is the app's only database (no local stack). Log in with a dedicated test account (`VERIFY_EMAIL` / `VERIFY_PASSWORD` env vars, provided by Ezequiel; never commit them). Name every record you create `VERIFY …` and delete it at the end of the journey. Never touch records you did not create.
+- Data: the Supabase project is the app's only database (no local stack). Log in with the dedicated test account (`VERIFY_EMAIL` / `VERIFY_PASSWORD`, stored outside the repo in `%USERPROFILE%\.bella\verify.env`; load them with `set -a; . "$USERPROFILE/.bella/verify.env"; set +a` and never print, commit or copy them). Name every record you create `VERIFY …` and delete it at the end of the journey. Never touch records you did not create.
 
 ## Evidence
 
