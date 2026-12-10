@@ -14,6 +14,7 @@ import {
   AppKeyboardAvoider,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
+import { isClientLimitError } from '@/features/plans/domain/plan';
 
 import { useClient, useClientActions } from '../application/useClients';
 import { birthdayToDayMonth, whatsappUrl, type Client, type ClientForm } from '../domain/client';
@@ -165,6 +166,10 @@ function FormBody({ client }: { client: Client | null }) {
           <AppText variant="body" color="error" accessibilityLiveRegion="polite">
             {error.message}
           </AppText>
+        ) : null}
+
+        {error && isClientLimitError(error.message) ? (
+          <AppButton label="Ver planes" variant="tonal" onPress={() => router.push('/plan')} />
         ) : null}
 
         <AppButton label={busy ? 'Guardando…' : 'Guardar'} onPress={onSave} disabled={busy} />
