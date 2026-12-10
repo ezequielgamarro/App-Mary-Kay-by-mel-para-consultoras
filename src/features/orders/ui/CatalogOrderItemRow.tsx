@@ -10,7 +10,7 @@ import { catalogProductName, type CatalogProduct } from '@/features/products/dom
 
 import { QuantityControl } from './QuantityControl';
 
-type Props = {
+export type CatalogOrderItemRowProps = {
   item: CatalogProduct;
   /** Cuántas lleva en el pedido (0 = todavía no lo agregó). */
   cantidad: number;
@@ -26,7 +26,7 @@ export const CatalogOrderItemRow = memo(function CatalogOrderItemRow({
   item,
   cantidad,
   onChange,
-}: Props) {
+}: CatalogOrderItemRowProps) {
   const { colors } = useTheme();
   const name = catalogProductName(item);
 

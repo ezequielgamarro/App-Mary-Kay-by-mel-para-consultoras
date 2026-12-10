@@ -126,3 +126,17 @@ describe('CatalogOrderScreen', () => {
     expect(screen.getByRole('button', { name: 'Ver mi pedido (0)' })).toBeDisabled();
   });
 });
+
+describe('CatalogOrderScreen: vista Cuadritos', () => {
+  it('«Cuadritos» muestra la grilla y se puede agregar desde la tarjeta', async () => {
+    await render(<CatalogOrderScreen />);
+    expect(screen.getByTestId('catalog-order-list')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Ver en cuadritos'));
+    expect(screen.getByTestId('catalog-order-grid')).toBeTruthy();
+    expect(screen.getAllByTestId('catalog-order-grid-card')).toHaveLength(2);
+
+    await fireEvent.press(screen.getByLabelText('Agregar Gel Limpiador Facial'));
+    expect(screen.getByLabelText('1 de Gel Limpiador Facial')).toBeTruthy();
+  });
+});

@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { memo, useRef, type ComponentRef } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { memo } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { formatArs } from '@/core/money/formatArs';
 import {
@@ -18,14 +18,15 @@ import {
 
 import { catalogProductName, type CatalogProduct } from '../domain/catalog';
 import { MAX_STOCK, stockStatus, type Product, type StockStatus } from '../domain/product';
+import { useFocusCounter } from './useFocusCounter';
 
-const STATUS_BADGE: Record<StockStatus, { label: string; tone: BadgeTone } | undefined> = {
+export const STATUS_BADGE: Record<StockStatus, { label: string; tone: BadgeTone } | undefined> = {
   sin_stock: { label: 'Sin stock', tone: 'error' },
   bajo: { label: 'Te queda poco', tone: 'warning' },
   ok: undefined,
 };
 
-type Props = {
+export type CatalogItemCardProps = {
   item: CatalogProduct;
   /** El producto propio vinculado a esta ficha, si ya dijo «Lo tengo». */
   owned: Product | undefined;
@@ -38,8 +39,6 @@ type Props = {
 };
 
 const PHOTO = 88;
-/** Espera a que el contador se dibuje antes de llevarle el foco (TalkBack lo ignora si es inmediato). */
-const FOCUS_DELAY_MS = 150;
 /** Las fotos de Mary Kay vienen sobre fondo blanco: el marco blanco las deja prolijas en tema oscuro. */
 const PHOTO_BACKGROUND = '#FFFFFF';
 
@@ -51,19 +50,12 @@ export const CatalogItemCard = memo(function CatalogItemCard({
   offline,
   onAdd,
   onChange,
-}: Props) {
+}: CatalogItemCardProps) {
   const locked = busy || offline;
   const { colors } = useTheme();
   const name = catalogProductName(item);
   const badge = owned ? STATUS_BADGE[stockStatus(owned)] : undefined;
-  // Al tocar «Lo tengo» el botón desaparece y aparece el contador: el foco del lector de pantalla
-  // pasa al contador en vez de perderse.
-  const focusCount = useRef(false);
-  const countRef = (node: ComponentRef<typeof View> | null) => {
-    if (!node || !focusCount.current) return;
-    focusCount.current = false;
-    setTimeout(() => AccessibilityInfo.sendAccessibilityEvent(node, 'focus'), FOCUS_DELAY_MS);
-  };
+  const { countRef, focusNext } = useFocusCounter();
 
   return (
     <AppCard tone={owned ? 'primary' : 'surface'} style={styles.card}>
@@ -144,7 +136,7 @@ export const CatalogItemCard = memo(function CatalogItemCard({
           variant="tonal"
           accessibilityLabel={`Lo tengo: ${name}`}
           onPress={() => {
-            focusCount.current = true;
+            focusNext();
             onAdd(item);
           }}
           disabled={locked}
