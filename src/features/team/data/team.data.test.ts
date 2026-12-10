@@ -63,6 +63,25 @@ describe('teamMapper', () => {
     expect(toTeamMember({ ...row, puntos_mes: 80 }).puntosMes).toBe(80);
   });
 
+  it('conserva niveles profundos (hasta 10) y trata uno menor a 1 como nivel 1', () => {
+    const row = {
+      member_id: 'm1',
+      patrocinadora_id: 'm0',
+      nivel: 7,
+      nombre: 'Beti',
+      comparte: true,
+      ventas_mes_centavos: 100,
+      cantidad_ventas: 1,
+      meta_ventas_centavos: null,
+      puntos_mes: 0,
+      pedidos_mes: 0,
+      descuento_mes: null,
+      ultimo_pedido_el: null,
+    };
+    expect(toTeamMember(row).nivel).toBe(7);
+    expect(toTeamMember({ ...row, nivel: 0 }).nivel).toBe(1);
+  });
+
   it('conserva nivel, patrocinadora y datos del pedido del mes', () => {
     const member = toTeamMember({
       member_id: 'm1',
@@ -87,7 +106,7 @@ describe('teamMapper', () => {
     });
   });
 
-  it('un nivel fuera de rango se trata como el último', () => {
+  it('un nivel menor a 1 se trata como nivel 1 y los profundos se conservan', () => {
     const base = {
       member_id: 'm1',
       patrocinadora_id: null,
@@ -101,7 +120,7 @@ describe('teamMapper', () => {
       descuento_mes: null,
       ultimo_pedido_el: null,
     };
-    expect(toTeamMember({ ...base, nivel: 7 }).nivel).toBe(3);
+    expect(toTeamMember({ ...base, nivel: 7 }).nivel).toBe(7);
     expect(toTeamMember({ ...base, nivel: 0 }).nivel).toBe(1);
   });
 

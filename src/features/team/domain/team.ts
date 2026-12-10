@@ -20,7 +20,7 @@ export type TeamMember = {
   metaVentasCentavos: number | null;
   /** Puntos de los pedidos del mes pedido. */
   puntosMes: number | null;
-  /** 1 = la sumé yo; 2 = la sumó una del nivel 1; 3 = la sumó una del nivel 2. */
+  /** 1 = la sumé yo; 2 = la sumó una del nivel 1; y así hasta el nivel 10 (según mi plan). */
   nivel: TeamLevel;
   /** Quién la sumó (otra integrante del árbol o yo, si es del nivel 1). */
   patrocinadoraId: string | null;
@@ -31,7 +31,16 @@ export type TeamMember = {
   ultimoPedidoEl: string | null;
 };
 
-export type TeamLevel = 1 | 2 | 3;
+/** Nivel en mi equipo: 1 en adelante (la base devuelve hasta 10 según el plan). */
+export type TeamLevel = number;
+
+/** Pasos de sangría que se dibujan; de ahí en adelante solo cambia el rótulo «Nivel N». */
+export const MAX_INDENT_STEPS = 3;
+
+/** Cuántos pasos de sangría lleva una integrante de ese nivel (nivel 1 = 0), con tope. */
+export function indentSteps(nivel: TeamLevel): number {
+  return Math.min(Math.max(nivel - 1, 0), MAX_INDENT_STEPS);
+}
 
 /** Un pedido cargado por alguien de mi equipo (las novedades). */
 export type TeamActivity = {
@@ -83,7 +92,7 @@ export function inviteMessage(codigo: string): string {
 
 /**
  * Ordena el árbol para mostrarlo: cada una de nivel 1 seguida de su subequipo (nivel 2 y, debajo
- * de cada una, su nivel 3). Si alguien no encuentra a su patrocinadora en la lista, se muestra
+ * de cada una, las que ella sumó, hasta el último nivel). Si alguien no encuentra a su patrocinadora en la lista, se muestra
  * al final como si fuera de primer nivel, para que nunca desaparezca.
  */
 export function orderTeamTree(members: TeamMember[]): TeamMember[] {

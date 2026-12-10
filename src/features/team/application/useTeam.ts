@@ -27,7 +27,7 @@ export function useMyTeam(repository: TeamRepository = supabaseTeamRepository) {
 }
 
 /**
- * Mi equipo (hasta 3 niveles) en un mes (el actual por defecto; se puede ir a meses anteriores).
+ * Mi equipo (los niveles que permite mi plan) en un mes (el actual por defecto; se puede ir a meses anteriores).
  * Solo consulta si de verdad tengo integrantes (`enabled`), para no hacer un pedido inútil a
  * quien no es directora.
  */

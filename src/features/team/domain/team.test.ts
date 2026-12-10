@@ -2,6 +2,7 @@ import {
   activityText,
   hasNotOrdered,
   hasOrdered,
+  indentSteps,
   inviteMessage,
   latestLoadedAt,
   newsDetail,
@@ -118,6 +119,27 @@ describe('orderTeamTree', () => {
     const ana = member({ id: 'a', nombre: 'Ana' });
     const sola = member({ id: 'x', nombre: 'Sola', nivel: 2, patrocinadoraId: 'no-esta' });
     expect(orderTeamTree([ana, sola]).map((m) => m.nombre)).toEqual(['Ana', 'Sola']);
+  });
+});
+
+describe('niveles profundos', () => {
+  it('ordena un equipo de 5 niveles en cadena', () => {
+    const chain = [1, 2, 3, 4, 5].map((n) =>
+      member({
+        id: `n${n}`,
+        nombre: `N${n}`,
+        nivel: n,
+        patrocinadoraId: n === 1 ? null : `n${n - 1}`,
+      }),
+    );
+    expect(orderTeamTree([...chain].reverse()).map((m) => m.nombre)).toEqual(
+      expect.arrayContaining(['N1', 'N2', 'N3', 'N4', 'N5']),
+    );
+    expect(orderTeamTree(chain).map((m) => m.nombre)).toEqual(['N1', 'N2', 'N3', 'N4', 'N5']);
+  });
+
+  it('la sangría tiene tope de 3 pasos', () => {
+    expect([1, 2, 3, 4, 5, 10].map(indentSteps)).toEqual([0, 1, 2, 3, 3, 3]);
   });
 });
 

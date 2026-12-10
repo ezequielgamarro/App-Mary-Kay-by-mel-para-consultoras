@@ -7,6 +7,7 @@ import type { MemberFollowUp } from '../application/useTeamFollowUp';
 import {
   hasNotOrdered,
   hasOrdered,
+  indentSteps,
   memberProgressPct,
   orderStatusText,
   type TeamMember,
@@ -23,7 +24,7 @@ type Props = {
   followUp?: MemberFollowUp | null;
 };
 
-/** Una integrante del equipo; las de nivel 2 y 3 se muestran sangradas y con una línea al costado. */
+/** Una integrante del equipo; las de nivel 2 en adelante se muestran sangradas (hasta 3 pasos) y con una línea al costado. */
 export function TeamMemberCard({
   member,
   isCurrentMonth,
@@ -34,7 +35,7 @@ export function TeamMemberCard({
   const { colors } = useTheme();
   const pct = memberProgressPct(member);
   const status = orderStatusText(member, isCurrentMonth);
-  const indent = (member.nivel - 1) * spacing.md;
+  const indent = indentSteps(member.nivel) * spacing.md;
 
   return (
     <View
