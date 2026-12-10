@@ -1,9 +1,6 @@
 import { daysBetween } from '@/core/date/dates';
 import type { Sale } from '@/features/sales/domain/sale';
 
-/** Cuántas clientas con saldo se muestran en el inicio; el resto se ve en «Por cobrar». */
-export const HOME_DEBTORS_LIMIT = 3;
-
 /** «Por vencer»: ventas que vencen de hoy a esta cantidad de días. */
 export const PROXIMOS_DIAS = 7;
 

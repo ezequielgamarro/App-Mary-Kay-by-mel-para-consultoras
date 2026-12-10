@@ -30,6 +30,12 @@ const sinStock: AppSection = {
   href: '/reponer',
   tint: 'amber',
 };
+const conSaldo: AppSection = {
+  label: 'Clientas con saldo',
+  icon: 'account-balance-wallet',
+  href: '/cobros',
+  tint: 'amber',
+};
 const agenda: AppSection = { label: 'Agenda', icon: 'event', href: '/agenda', tint: 'blue' };
 const gastos: AppSection = { label: 'Gastos', icon: 'payments', href: '/gastos', tint: 'amber' };
 const notas: AppSection = { label: 'Notas', icon: 'sticky-note-2', href: '/notas', tint: 'blue' };
@@ -52,6 +58,7 @@ const manual: AppSection = { label: 'Manual y dudas', icon: 'menu-book', href: '
 
 /** Accesos rápidos del inicio (grilla de 4 por fila). */
 export const shortcuts: AppSection[] = [
+  conSaldo,
   productos,
   pedido,
   equipo,
@@ -67,6 +74,7 @@ export const shortcuts: AppSection[] = [
 
 /** Todas las secciones, para la pestaña «Más» (Clientas y Mis ventas ya son pestañas). */
 export const moreSections: AppSection[] = [
+  conSaldo,
   productos,
   sinStock,
   pedido,

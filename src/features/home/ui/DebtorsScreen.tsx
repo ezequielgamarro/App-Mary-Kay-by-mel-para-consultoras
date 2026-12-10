@@ -67,7 +67,7 @@ function SummaryLine({
   );
 }
 
-/** Por cobrar: resumen de lo que te deben y todas las clientas con saldo, vencidas primero. */
+/** Clientas con saldo: resumen de lo que te deben y todas las clientas con saldo, vencidas primero. */
 export function DebtorsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -87,7 +87,7 @@ export function DebtorsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Por cobrar" onBack={() => router.back()} />
+      <AppTopBar title="Clientas con saldo" onBack={() => router.back()} />
       {state.status === 'ready' && state.stale ? (
         <AppNotice message="Sin conexión: ves lo último que se guardó en este teléfono." />
       ) : null}

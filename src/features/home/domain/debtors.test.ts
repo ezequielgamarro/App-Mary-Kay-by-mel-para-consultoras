@@ -1,6 +1,6 @@
 import type { Sale } from '@/features/sales/domain/sale';
 
-import { debtNote, debtorsFromSales, debtSummary, HOME_DEBTORS_LIMIT, totalDebt } from './debtors';
+import { debtNote, debtorsFromSales, debtSummary, totalDebt } from './debtors';
 
 const TODAY = '2026-11-04';
 
@@ -20,12 +20,6 @@ function sale(overrides: Partial<Sale> = {}): Sale {
     ...overrides,
   };
 }
-
-describe('HOME_DEBTORS_LIMIT', () => {
-  it('el inicio muestra como máximo 3 clientas', () => {
-    expect(HOME_DEBTORS_LIMIT).toBe(3);
-  });
-});
 
 describe('debtNote', () => {
   it('describe el vencimiento', () => {

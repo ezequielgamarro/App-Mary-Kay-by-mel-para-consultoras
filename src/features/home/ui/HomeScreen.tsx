@@ -30,9 +30,7 @@ import { useTeamNews } from '@/features/team/application/useTeam';
 import { TeamNewsCard } from '@/features/team/ui/TeamNewsCard';
 
 import { useHomeSummary } from '../application/useHomeSummary';
-import { HOME_DEBTORS_LIMIT } from '../domain/debtors';
 import type { HomeSummary } from '../domain/homeSummary';
-import { DebtorRow } from './DebtorRow';
 import { shortcuts } from './sections';
 import { BELLA_FLOATING_SPACE, BellaFloating } from '@/features/manual/ui/BellaFloating';
 
@@ -82,7 +80,7 @@ function StatCard({
   );
 }
 
-/** Inicio: cifras del mes, accesos rápidos, avance en los programas, lo que falta cobrar y quién debe. */
+/** Inicio: cifras del mes, accesos rápidos (entre ellos «Clientas con saldo») y avance en los programas. */
 export function HomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -216,25 +214,6 @@ export function HomeScreen() {
                 Atención en productos: {stockAlert(state.data)}
               </AppText>
             ) : null}
-
-            <View style={styles.sectionHeader}>
-              <AppText variant="title">Clientas con saldo</AppText>
-            </View>
-            {state.data.deudoras.length === 0 ? (
-              <AppText variant="body" color="onSurfaceVariant">
-                Nadie te debe nada por ahora.
-              </AppText>
-            ) : null}
-            {state.data.deudoras.slice(0, HOME_DEBTORS_LIMIT).map((debtor) => (
-              <DebtorRow key={debtor.clientId} debtor={debtor} />
-            ))}
-            {state.data.deudoras.length > HOME_DEBTORS_LIMIT ? (
-              <AppButton
-                label="Ver todas las que te deben"
-                variant="tonal"
-                onPress={() => router.push('/cobros')}
-              />
-            ) : null}
           </>
         ) : null}
       </ScrollView>
@@ -253,10 +232,4 @@ const styles = StyleSheet.create({
   stat: { flex: 1, gap: spacing.xs },
   pressed: { opacity: 0.7 },
   center: { alignItems: 'center', padding: spacing.lg, gap: spacing.md },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-  },
 });
