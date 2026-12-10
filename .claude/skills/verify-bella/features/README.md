@@ -51,5 +51,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Gastos y notas](./gastos-y-notas.md) covers the expense list and form and the notes list, search and editor.
 - [Agenda](./agenda.md) covers due collections, birthdays and tasks grouped by day.
 - [Equipo y metas](./equipo-y-metas.md) covers the monthly goal and the team (invitation code, director, members).
+- [Metas de actividad y reuniones](./metas-de-actividad-y-reuniones.md) covers activity goals (create, edit, +1, remove, midnight refresh) and the meeting hour picker.
 - [Programas](./programas.md) covers Círculo Rosa, Consultora Estrella, Corte de Ventas and the program notices on home.
 - [Manual y Bella](./manual.md) covers the Manual topics and the local chat with Bella.
