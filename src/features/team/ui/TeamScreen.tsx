@@ -9,6 +9,7 @@ import { formatArs } from '@/core/money/formatArs';
 import { formatPoints } from '@/core/number/formatPoints';
 import { confirmDestructive } from '@/core/ui/confirm';
 import {
+  AppKeyboardAvoider,
   AppButton,
   AppCard,
   AppSwitchRow,
@@ -62,13 +63,15 @@ export function TeamScreen() {
       ) : null}
 
       {state.status === 'ready' ? (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <InviteSection team={state.data} />
-          <DirectorSection team={state.data} onChanged={refresh} />
-          {state.data.integrantes > 0 ? (
-            <MembersSection key={state.data.integrantes} onChanged={refresh} />
-          ) : null}
-        </ScrollView>
+        <AppKeyboardAvoider>
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <InviteSection team={state.data} />
+            <DirectorSection team={state.data} onChanged={refresh} />
+            {state.data.integrantes > 0 ? (
+              <MembersSection key={state.data.integrantes} onChanged={refresh} />
+            ) : null}
+          </ScrollView>
+        </AppKeyboardAvoider>
       ) : null}
     </SafeAreaView>
   );
