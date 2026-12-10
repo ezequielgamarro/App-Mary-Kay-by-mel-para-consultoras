@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import { useLoad } from '@/core/data/useLoad';
+import { useLoad, type LoadState } from '@/core/data/useLoad';
 import { todayIso } from '@/core/date/dates';
+import { useToday } from '@/core/date/useToday';
 import { useTeamDirectory } from '@/features/team/application/useTeamDirectory';
 import { supabaseTeamDirectory } from '@/features/team/data/supabaseTeamDirectory';
 import { firstLine, type TeamDirectoryRepository } from '@/features/team/domain/teamDirectory';
@@ -9,6 +10,7 @@ import { firstLine, type TeamDirectoryRepository } from '@/features/team/domain/
 import { supabaseActivityGoalRepository } from '../data/supabaseActivityGoalRepository';
 import {
   buildActivityGoalInput,
+  canEditGoal,
   isLoggable,
   type ActivityGoal,
   type ActivityGoalForm,
@@ -18,18 +20,41 @@ import type { ActivityGoalRepository } from '../domain/activityGoalRepository';
 
 export { useTeamDirectory };
 
-/** Mis metas con su avance en el período actual. */
+/**
+ * Mis metas con su avance en el período actual. Pasada la medianoche se vuelven a pedir solas,
+ * para que una pantalla abierta de noche no siga midiendo el día anterior.
+ */
 export function useMyActivityGoals(
   repository: ActivityGoalRepository = supabaseActivityGoalRepository,
 ) {
-  const load = useCallback(() => repository.mine(), [repository]);
-  return useLoad<ActivityGoal[]>(load);
+  const today = useToday();
+  const load = useCallback(() => repository.mine(today), [repository, today]);
+  return { ...useLoad<ActivityGoal[]>(load), today };
+}
+
+/** Una de mis metas, para editarla (null si ya no existe). */
+export function useMyActivityGoal(
+  id: string,
+  repository: ActivityGoalRepository = supabaseActivityGoalRepository,
+) {
+  const { state: all, retry } = useMyActivityGoals(repository);
+  const state = useMemo<LoadState<ActivityGoal | null>>(
+    () =>
+      all.status === 'ready'
+        ? { ...all, data: all.data.find((goal) => goal.id === id) ?? null }
+        : all,
+    [all, id],
+  );
+  return { state, retry };
 }
 
 export type CreateActivityGoalResult =
   { ok: true; count: number } | { ok: false; message: string; field?: 'titulo' | 'objetivo' };
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
+
+export type UpdateActivityGoalResult =
+  { ok: true } | { ok: false; message: string; field?: 'titulo' | 'objetivo' };
 
 const EMPTY_TEAM_MESSAGE = 'Todavía no tenés consultoras en tu equipo para ponerles la meta.';
 
@@ -58,6 +83,24 @@ export function useActivityGoalActions(
       return result.ok ? { ok: true, count: result.data } : { ok: false, message: result.message };
     },
     [repository, directory],
+  );
+
+  const update = useCallback(
+    async (goal: ActivityGoal, form: ActivityGoalForm): Promise<UpdateActivityGoalResult> => {
+      if (!canEditGoal(goal)) {
+        return {
+          ok: false,
+          message: 'Esta meta te la puso tu directora: solo ella puede cambiarla.',
+        };
+      }
+      // El tipo no se cambia: se valida con el de la meta aunque el formulario traiga otro.
+      const built = buildActivityGoalInput({ ...form, tipo: goal.tipo });
+      if (!built.ok) return { ok: false, message: built.message, field: built.field };
+      const { titulo, periodo, objetivo } = built.input;
+      const result = await repository.update(goal.id, { titulo, periodo, objetivo });
+      return result.ok ? { ok: true } : { ok: false, message: result.message };
+    },
+    [repository],
   );
 
   const remove = useCallback((id: string) => repository.remove(id), [repository]);
@@ -89,5 +132,5 @@ export function useActivityGoalActions(
     [repository],
   );
 
-  return { create, remove, removeBatch, log, undo };
+  return { create, update, remove, removeBatch, log, undo };
 }

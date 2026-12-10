@@ -1,5 +1,5 @@
 import { formatArs } from '@/core/money/formatArs';
-import { parseArs } from '@/core/money/parseArs';
+import { centsToInput, parseArs } from '@/core/money/parseArs';
 
 /** Qué se mide. Las cinco primeras salen solas de lo que la app ya registra. */
 export type GoalKind =
@@ -117,6 +117,26 @@ export function buildActivityGoalInput(form: ActivityGoalForm): ActivityGoalBuil
       periodo: form.periodo,
       objetivo,
     },
+  };
+}
+
+/** Lo que se puede cambiar de una meta ya creada (el tipo y para quién es quedan fijos). */
+export type ActivityGoalChanges = Pick<ActivityGoalInput, 'titulo' | 'periodo' | 'objetivo'>;
+
+/** Solo se puede editar una meta que me puse yo; las de la directora las cambia ella. */
+export function canEditGoal(goal: Pick<ActivityGoal, 'creadaPorNombre'>): boolean {
+  return goal.creadaPorNombre === null;
+}
+
+/** Carga una meta en el formulario para editarla. */
+export function goalToForm(
+  goal: Pick<ActivityGoal, 'tipo' | 'titulo' | 'periodo' | 'objetivo'>,
+): ActivityGoalForm {
+  return {
+    tipo: goal.tipo,
+    titulo: goal.titulo ?? '',
+    periodo: goal.periodo,
+    objetivo: goal.tipo === 'monto' ? centsToInput(goal.objetivo) : String(goal.objetivo),
   };
 }
 

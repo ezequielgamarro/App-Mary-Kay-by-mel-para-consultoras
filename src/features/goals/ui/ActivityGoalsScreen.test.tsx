@@ -46,6 +46,7 @@ function setup(goals: ActivityGoal[]) {
   const refresh = jest.fn();
   const actions = {
     create: jest.fn(),
+    update: jest.fn(),
     remove: jest.fn().mockResolvedValue({ ok: true, data: null }),
     removeBatch: jest.fn(),
     log: jest.fn().mockResolvedValue({ ok: true }),
@@ -55,6 +56,7 @@ function setup(goals: ActivityGoal[]) {
     state: { status: 'ready', data: goals },
     retry: jest.fn(),
     refresh,
+    today: todayIso(),
   });
   mockedActions.mockReturnValue(actions as unknown as ReturnType<typeof useActivityGoalActions>);
   return { actions, refresh };
@@ -66,6 +68,22 @@ beforeEach(() => {
 });
 
 describe('ActivityGoalsScreen', () => {
+  it('«Editar» abre la edición de una meta mía', async () => {
+    setup([goal()]);
+    await render(<ActivityGoalsScreen />);
+    fireEvent.press(screen.getByText('Editar'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/objetivos/[id]/editar',
+      params: { id: 'g1' },
+    });
+  });
+
+  it('no muestra «Editar» en una meta que puso la directora', async () => {
+    setup([goal({ creadaPorNombre: 'Mel', puedeQuitar: false })]);
+    await render(<ActivityGoalsScreen />);
+    expect(screen.queryByText('Editar')).toBeNull();
+  });
+
   it('muestra la meta con su progreso', async () => {
     setup([goal()]);
     await render(<ActivityGoalsScreen />);

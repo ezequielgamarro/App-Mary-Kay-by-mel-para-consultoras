@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
-import { addDays, addMonths, monthStart, todayIso } from '@/core/date/dates';
+import { addDays, addMonths, monthStart } from '@/core/date/dates';
 import type { RepoResult } from '@/core/data/repoResult';
+import { useToday } from '@/core/date/useToday';
 import { useLoad } from '@/core/data/useLoad';
 import { supabaseActivityGoalRepository } from '@/features/goals/data/supabaseActivityGoalRepository';
 import {
@@ -58,7 +59,7 @@ export function useTeamFollowUp(
   goals: ActivityGoalRepository = supabaseActivityGoalRepository,
   meetings: MeetingRepository = supabaseMeetingRepository,
 ) {
-  const [today] = useState(() => todayIso());
+  const today = useToday();
   const load = useCallback(async (): Promise<RepoResult<TeamFollowUp>> => {
     if (!enabled) return { ok: true, data: { byMember: new Map(), conAtraso: 0 } };
     const [goalsResult, attendanceResult] = await Promise.all([

@@ -39,6 +39,7 @@ function fakeRepo(): ActivityGoalRepository {
     mine: jest.fn().mockResolvedValue({ ok: true, data: [goal('faciales')] }),
     team: jest.fn().mockResolvedValue({ ok: true, data: [] }),
     create: jest.fn().mockResolvedValue({ ok: true, data: 1 }),
+    update: jest.fn().mockResolvedValue({ ok: true, data: null }),
     remove: jest.fn().mockResolvedValue({ ok: true, data: null }),
     removeBatch: jest.fn().mockResolvedValue({ ok: true, data: null }),
     log: jest.fn().mockResolvedValue({ ok: true, data: null }),
@@ -55,6 +56,38 @@ describe('useMyActivityGoals', () => {
     const repo = fakeRepo();
     const { result } = await renderHook(() => useMyActivityGoals(repo));
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    expect(repo.mine).toHaveBeenCalledWith(result.current.today);
+  });
+});
+
+describe('useActivityGoalActions.update', () => {
+  it('guarda los cambios de una meta mía sin cambiar el tipo', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useActivityGoalActions(repo, fakeDirectory()));
+    const changed = await result.current.update(goal('faciales'), {
+      tipo: 'monto',
+      titulo: 'ignorado',
+      periodo: 'mes',
+      objetivo: '5',
+    });
+    expect(changed).toEqual({ ok: true });
+    expect(repo.update).toHaveBeenCalledWith('g1', { titulo: null, periodo: 'mes', objetivo: 5 });
+  });
+
+  it('no deja editar una meta que puso la directora', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useActivityGoalActions(repo, fakeDirectory()));
+    const theirs = { ...goal('faciales'), creadaPorNombre: 'Mel' };
+    const changed = await result.current.update(theirs, form);
+    expect(changed.ok).toBe(false);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('devuelve el error del campo si el objetivo no es válido', async () => {
+    const repo = fakeRepo();
+    const { result } = await renderHook(() => useActivityGoalActions(repo, fakeDirectory()));
+    const changed = await result.current.update(goal('faciales'), { ...form, objetivo: '0' });
+    expect(changed).toEqual(expect.objectContaining({ ok: false, field: 'objetivo' }));
   });
 });
 

@@ -5,7 +5,8 @@ import { useMyTeam } from '@/features/team/application/useTeam';
 import { useTeamDirectory } from '@/features/team/application/useTeamDirectory';
 import type { TeamPerson } from '@/features/team/domain/teamDirectory';
 
-import { useActivityGoalActions } from '../application/useActivityGoals';
+import { useActivityGoalActions, useMyActivityGoal } from '../application/useActivityGoals';
+import type { ActivityGoal } from '../domain/activityGoal';
 import { ActivityGoalFormScreen } from './ActivityGoalFormScreen';
 
 const mockBack = jest.fn();
@@ -16,17 +17,39 @@ jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('@/features/team/application/useTeam', () => ({ useMyTeam: jest.fn() }));
 jest.mock('@/features/team/application/useTeamDirectory', () => ({ useTeamDirectory: jest.fn() }));
 jest.mock('@/core/ui/confirm', () => ({ confirmAction: jest.fn() }));
-jest.mock('../application/useActivityGoals', () => ({ useActivityGoalActions: jest.fn() }));
+jest.mock('../application/useActivityGoals', () => ({
+  useActivityGoalActions: jest.fn(),
+  useMyActivityGoal: jest.fn(),
+}));
 
 const mockedTeam = jest.mocked(useMyTeam);
 const mockedActions = jest.mocked(useActivityGoalActions);
 const mockedDirectory = jest.mocked(useTeamDirectory);
 const mockedConfirm = jest.mocked(confirmAction);
+const mockedGoal = jest.mocked(useMyActivityGoal);
+
+const MINE: ActivityGoal = {
+  id: 'g1',
+  creadaPor: 'u1',
+  creadaPorNombre: null,
+  puedeQuitar: true,
+  lote: 'l1',
+  tipo: 'faciales',
+  titulo: null,
+  periodo: 'semana',
+  objetivo: 3,
+  desde: '2026-12-07',
+  hasta: '2026-12-13',
+  avance: 1,
+};
 
 const ANA: TeamPerson = { id: 'p1', nombre: 'Ana', nivel: 1, patrocinadoraId: null };
 
 function setup(integrantes: number, people: TeamPerson[] = [ANA]) {
-  const actions = { create: jest.fn().mockResolvedValue({ ok: true, count: 1 }) };
+  const actions = {
+    create: jest.fn().mockResolvedValue({ ok: true, count: 1 }),
+    update: jest.fn().mockResolvedValue({ ok: true }),
+  };
   mockedActions.mockReturnValue(actions as unknown as ReturnType<typeof useActivityGoalActions>);
   mockedTeam.mockReturnValue({
     state: { status: 'ready', data: { codigo: 'ABC', directora: null, integrantes } },
@@ -166,5 +189,32 @@ describe('ActivityGoalFormScreen', () => {
     await waitFor(() =>
       expect(actions.create.mock.calls[0][1]).toEqual({ kind: 'una', memberId: 'p1' }),
     );
+  });
+
+  it('edita una meta mía: carga los datos, no deja cambiar el tipo y guarda', async () => {
+    const actions = setup(2);
+    mockedGoal.mockReturnValue({ state: { status: 'ready', data: MINE }, retry: jest.fn() });
+    await render(<ActivityGoalFormScreen goalId="g1" />);
+    expect(screen.getByText('Editar meta')).toBeTruthy();
+    expect(screen.getByText('Qué medís (no se cambia)')).toBeTruthy();
+    expect(screen.queryByText('¿Para quién es?')).toBeNull();
+    expect(screen.getByLabelText('¿Cuántos?').props.value).toBe('3');
+    await fireEvent.changeText(screen.getByLabelText('¿Cuántos?'), '5');
+    await fireEvent.press(screen.getByText('Guardar cambios'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(actions.update).toHaveBeenCalledWith(MINE, expect.objectContaining({ objetivo: '5' }));
+  });
+
+  it('no deja editar una meta que puso la directora', async () => {
+    setup(0);
+    mockedGoal.mockReturnValue({
+      state: { status: 'ready', data: { ...MINE, creadaPorNombre: 'Mel', puedeQuitar: false } },
+      retry: jest.fn(),
+    });
+    await render(<ActivityGoalFormScreen goalId="g1" />);
+    expect(
+      screen.getByText('Esta meta te la puso tu directora: solo ella puede cambiarla.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Guardar cambios')).toBeNull();
   });
 });

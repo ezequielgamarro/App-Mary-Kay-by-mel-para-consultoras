@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGoBack } from '@/core/navigation/useGoBack';
@@ -21,11 +21,14 @@ import {
   useTheme,
 } from '@/design-system';
 
-import { useActivityGoalActions } from '../application/useActivityGoals';
+import { useActivityGoalActions, useMyActivityGoal } from '../application/useActivityGoals';
 import {
   buildActivityGoalInput,
+  canEditGoal,
   GOAL_KINDS,
   GOAL_PERIODS,
+  goalToForm,
+  type ActivityGoal,
   type ActivityGoalForm,
   type GoalKind,
   type GoalPeriod,
@@ -48,21 +51,68 @@ const TARGET_OPTIONS: { value: TargetKind; label: string }[] = [
 const KIND_OPTIONS = GOAL_KINDS.map(({ kind, label }) => ({ value: kind, label }));
 const PERIOD_OPTIONS = GOAL_PERIODS.map(({ period, label }) => ({ value: period, label }));
 
-/** Nueva meta de actividad: qué medir, cada cuánto, cuántos y, si tengo equipo, para quién. */
-export function ActivityGoalFormScreen() {
+type ActivityGoalFormScreenProps = {
+  /** Con id, edita esa meta; sin id, crea una nueva. */
+  goalId?: string;
+};
+
+/** Nueva meta de actividad o edición de una que me puse yo. */
+export function ActivityGoalFormScreen({ goalId }: ActivityGoalFormScreenProps) {
+  return goalId ? <EditGoalLoader goalId={goalId} /> : <GoalForm goal={null} />;
+}
+
+/** Busca la meta a editar y muestra el formulario cuando llega. */
+function EditGoalLoader({ goalId }: { goalId: string }) {
+  const goBack = useGoBack('/objetivos');
+  const { colors } = useTheme();
+  const { state, retry } = useMyActivityGoal(goalId);
+
+  if (state.status === 'ready' && state.data && canEditGoal(state.data)) {
+    return <GoalForm goal={state.data} />;
+  }
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+      <AppTopBar title="Editar meta" onBack={goBack} />
+      <View style={styles.center}>
+        {state.status === 'loading' ? (
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Cargando" />
+        ) : null}
+        {state.status === 'error' ? (
+          <>
+            <AppText variant="body" color="error" accessibilityLiveRegion="polite">
+              {state.message}
+            </AppText>
+            <AppButton label="Reintentar" variant="tonal" onPress={retry} />
+          </>
+        ) : null}
+        {state.status === 'ready' ? (
+          <>
+            <AppText variant="body">
+              {state.data
+                ? 'Esta meta te la puso tu directora: solo ella puede cambiarla.'
+                : 'Esta meta ya no existe.'}
+            </AppText>
+            <AppButton label="Volver a mis metas" variant="tonal" onPress={goBack} />
+          </>
+        ) : null}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+/** Qué medir, cada cuánto, cuántos y, si tengo equipo y es nueva, para quién. */
+function GoalForm({ goal }: { goal: ActivityGoal | null }) {
   const goBack = useGoBack('/objetivos');
   const router = useRouter();
   const { colors } = useTheme();
+  const editing = goal !== null;
   const team = useMyTeam();
-  const hasTeam = team.state.status === 'ready' && team.state.data.integrantes > 0;
-  const { create } = useActivityGoalActions();
+  const hasTeam = !editing && team.state.status === 'ready' && team.state.data.integrantes > 0;
+  const { create, update } = useActivityGoalActions();
 
-  const [form, setForm] = useState<ActivityGoalForm>({
-    tipo: 'faciales',
-    titulo: '',
-    periodo: 'semana',
-    objetivo: '',
-  });
+  const [form, setForm] = useState<ActivityGoalForm>(() =>
+    goal ? goalToForm(goal) : { tipo: 'faciales', titulo: '', periodo: 'semana', objetivo: '' },
+  );
   const [targetKind, setTargetKind] = useState<TargetKind>('yo');
   const [memberId, setMemberId] = useState<string | null>(null);
   const [error, setError] = useState<{ field?: ErrorField; message: string } | null>(null);
@@ -75,6 +125,18 @@ export function ActivityGoalFormScreen() {
 
   async function onSave() {
     if (busy) return;
+    if (goal) {
+      setBusy(true);
+      setError(null);
+      const result = await update(goal, form);
+      if (result.ok) {
+        router.back();
+        return;
+      }
+      setError({ field: result.field, message: result.message });
+      setBusy(false);
+      return;
+    }
     const target: GoalTarget =
       targetKind === 'una'
         ? { kind: 'una', memberId: memberId ?? '' }
@@ -116,17 +178,30 @@ export function ActivityGoalFormScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppTopBar title="Nueva meta" onBack={goBack} />
+      <AppTopBar title={editing ? 'Editar meta' : 'Nueva meta'} onBack={goBack} />
       <AppKeyboardAvoider>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <AppChipGroup<GoalKind>
-            label="¿Qué querés medir?"
-            showLabel
-            options={KIND_OPTIONS}
-            value={form.tipo}
-            onChange={(tipo) => setForm((current) => ({ ...current, tipo }))}
-            disabled={busy}
-          />
+          {goal ? (
+            <View style={styles.block}>
+              <AppText variant="label" color="onSurfaceVariant">
+                Qué medís (no se cambia)
+              </AppText>
+              <AppText variant="bodyStrong">
+                {goal.tipo === 'otra'
+                  ? 'Otra meta'
+                  : GOAL_KINDS.find((item) => item.kind === goal.tipo)?.label}
+              </AppText>
+            </View>
+          ) : (
+            <AppChipGroup<GoalKind>
+              label="¿Qué querés medir?"
+              showLabel
+              options={KIND_OPTIONS}
+              value={form.tipo}
+              onChange={(tipo) => setForm((current) => ({ ...current, tipo }))}
+              disabled={busy}
+            />
+          )}
           <AppText variant="label" color="onSurfaceVariant">
             {isAuto
               ? 'Se cuenta sola con lo que cargás en la app.'
@@ -196,7 +271,7 @@ export function ActivityGoalFormScreen() {
           ) : null}
 
           <AppButton
-            label={busy ? 'Guardando…' : 'Guardar meta'}
+            label={busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar meta'}
             onPress={onSave}
             disabled={busy}
           />
@@ -290,6 +365,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
   block: { gap: spacing.sm },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
   row: {
     minHeight: minTouchTarget,
     justifyContent: 'center',

@@ -1,6 +1,12 @@
 import type { RepoResult } from '@/core/data/repoResult';
 
-import type { ActivityGoal, ActivityGoalInput, LoggableKind, TeamGoal } from './activityGoal';
+import type {
+  ActivityGoal,
+  ActivityGoalChanges,
+  ActivityGoalInput,
+  LoggableKind,
+  TeamGoal,
+} from './activityGoal';
 
 /** Contrato de acceso a datos de las metas de actividad. */
 export interface ActivityGoalRepository {
@@ -13,6 +19,8 @@ export interface ActivityGoalRepository {
    * cuántas se crearon.
    */
   create(input: ActivityGoalInput, userIds: string[] | null): Promise<RepoResult<number>>;
+  /** Cambia nombre, período u objetivo de una meta que puse yo. */
+  update(id: string, changes: ActivityGoalChanges): Promise<RepoResult<null>>;
   /** Borra una meta. La base no deja borrar las que puso la directora. */
   remove(id: string): Promise<RepoResult<null>>;
   /** Borra todas las metas de un lote que asigné a mi equipo. */

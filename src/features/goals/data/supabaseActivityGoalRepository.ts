@@ -11,6 +11,7 @@ import {
 
 const GENERIC_ERROR = 'No pudimos completar la acción. Revisá tu conexión y probá de nuevo.';
 const NOT_ALLOWED = 'Esta meta te la puso tu directora: solo ella puede quitarla.';
+const NOT_EDITABLE = 'Esta meta te la puso tu directora: solo ella puede cambiarla.';
 
 function fail<T>(error: object): RepoResult<T> {
   // El detalle técnico va solo al log; la usuaria ve un mensaje claro.
@@ -56,6 +57,18 @@ export const supabaseActivityGoalRepository: ActivityGoalRepository = {
     const { error } = await supabase.from('activity_goals').insert(rows);
     if (error) return fail(error);
     return { ok: true, data: rows.length };
+  },
+
+  async update(id, changes) {
+    const { data, error } = await supabase
+      .from('activity_goals')
+      .update({ titulo: changes.titulo, periodo: changes.periodo, objetivo: changes.objetivo })
+      .eq('id', id)
+      .select('id');
+    if (error) return fail(error);
+    // Si la base no cambió nada, la meta la puso otra persona.
+    if (!data || data.length === 0) return { ok: false, message: NOT_EDITABLE };
+    return { ok: true, data: null };
   },
 
   async remove(id) {

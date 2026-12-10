@@ -3,7 +3,6 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { todayIso } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
 import { useGoBack } from '@/core/navigation/useGoBack';
 import { confirmDestructive } from '@/core/ui/confirm';
@@ -21,6 +20,7 @@ import {
 
 import { useActivityGoalActions, useMyActivityGoals } from '../application/useActivityGoals';
 import {
+  canEditGoal,
   GOAL_PERIODS,
   goalName,
   goalPct,
@@ -64,7 +64,7 @@ export function ActivityGoalsScreen() {
   const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
-  const { state, retry, refresh } = useMyActivityGoals();
+  const { state, retry, refresh, today } = useMyActivityGoals();
   const { remove, log, undo } = useActivityGoalActions();
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,7 +111,6 @@ export function ActivityGoalsScreen() {
   }
 
   const goals = state.status === 'ready' ? state.data : [];
-  const today = todayIso();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -177,6 +176,9 @@ export function ActivityGoalsScreen() {
                     onLog={() => run(goal, () => log(goal), LOGGED_TEXT[goal.tipo] ?? 'Sumaste 1')}
                     onUndo={() => run(goal, () => undo(goal), 'Listo, lo deshiciste')}
                     onRemove={() => onRemove(goal)}
+                    onEdit={() =>
+                      router.push({ pathname: '/objetivos/[id]/editar', params: { id: goal.id } })
+                    }
                   />
                 ))}
               </View>
@@ -200,9 +202,10 @@ type GoalCardProps = {
   onLog: () => void;
   onUndo: () => void;
   onRemove: () => void;
+  onEdit: () => void;
 };
 
-function GoalCard({ goal, today, busy, error, onLog, onUndo, onRemove }: GoalCardProps) {
+function GoalCard({ goal, today, busy, error, onLog, onUndo, onRemove, onEdit }: GoalCardProps) {
   const met = isGoalMet(goal);
   const missing = missingToday(goal, today);
   return (
@@ -253,9 +256,14 @@ function GoalCard({ goal, today, busy, error, onLog, onUndo, onRemove }: GoalCar
           </AppText>
         ) : null}
 
-        {goal.puedeQuitar ? (
+        {canEditGoal(goal) || goal.puedeQuitar ? (
           <View style={styles.remove}>
-            <AppButton label="Quitar" variant="outlined" onPress={onRemove} disabled={busy} />
+            {canEditGoal(goal) ? (
+              <AppButton label="Editar" variant="tonal" onPress={onEdit} disabled={busy} />
+            ) : null}
+            {goal.puedeQuitar ? (
+              <AppButton label="Quitar" variant="outlined" onPress={onRemove} disabled={busy} />
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -269,7 +277,7 @@ const styles = StyleSheet.create({
   group: { gap: spacing.md },
   card: { gap: spacing.sm },
   actions: { gap: spacing.xs },
-  remove: { marginTop: spacing.lg },
+  remove: { marginTop: spacing.lg, gap: spacing.sm },
   center: {
     flex: 1,
     alignItems: 'center',

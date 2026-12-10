@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { addMonths, isCurrentOrFutureMonth, monthStart, todayIso } from '@/core/date/dates';
+import { addMonths, isCurrentOrFutureMonth, monthStart } from '@/core/date/dates';
+import { useToday } from '@/core/date/useToday';
 import { useLoad, type LoadState } from '@/core/data/useLoad';
 import type { RepoResult } from '@/core/data/repoResult';
 
@@ -34,7 +35,7 @@ export function useTeamMembers(
   enabled: boolean,
   repository: TeamRepository = supabaseTeamRepository,
 ) {
-  const [today] = useState(() => todayIso());
+  const today = useToday();
   const [mes, setMes] = useState(() => monthStart(today));
   const canGoNext = !isCurrentOrFutureMonth(mes, today);
 
