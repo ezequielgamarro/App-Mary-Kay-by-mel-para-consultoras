@@ -3,9 +3,11 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useSession } from '@/core/auth/session';
 import { formatDateAr, todayIso } from '@/core/date/dates';
 import { formatArs } from '@/core/money/formatArs';
 import { centsToInput } from '@/core/money/parseArs';
+import { sharePdf } from '@/core/share/sharePdf';
 import { confirmDestructive } from '@/core/ui/confirm';
 import {
   AppNotice,
@@ -30,6 +32,7 @@ import {
   type PaymentMedium,
   type SaleDetail,
 } from '../domain/sale';
+import { saleReceiptHtml } from '../domain/saleReceiptHtml';
 import { PaymentEditForm } from './PaymentEditForm';
 import { PaymentMediumPicker } from './PaymentMediumPicker';
 
@@ -91,6 +94,15 @@ export function SaleDetailScreen({ saleId }: Props) {
   );
 }
 
+/** Nombre de la consultora: el que dio al registrarse (`nombre`) o el de su cuenta de Google. */
+function sellerName(meta: Record<string, unknown> | undefined): string | null {
+  for (const key of ['nombre', 'full_name', 'name']) {
+    const value = meta?.[key];
+    if (typeof value === 'string' && value.trim() !== '') return value;
+  }
+  return null;
+}
+
 function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => void }) {
   const router = useRouter();
   const { addPayment, removePayment, updatePayment, cancel, remove } = useSaleActions();
@@ -100,6 +112,8 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const { session } = useSession();
 
   const today = todayIso();
   const kind = saleStatus(sale, today);
@@ -149,6 +163,21 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
     setBusy(false);
     if (result.ok) onChanged();
     else setError(result.message);
+  }
+
+  async function onDownloadReceipt() {
+    if (sharing) return;
+    setSharing(true);
+    setError(null);
+    try {
+      const result = await sharePdf(
+        saleReceiptHtml(sale, sellerName(session?.user.user_metadata)),
+        'Comprobante de venta',
+      );
+      if (!result.ok) setError(result.message);
+    } finally {
+      setSharing(false);
+    }
   }
 
   async function onCancel() {
@@ -318,6 +347,12 @@ function DetailBody({ sale, onChanged }: { sale: SaleDetail; onChanged: () => vo
           </AppText>
         ) : null}
 
+        <AppButton
+          label="Descargar comprobante"
+          variant="tonal"
+          loading={sharing}
+          onPress={() => void onDownloadReceipt()}
+        />
         {active ? (
           <AppButton
             label="Editar venta"

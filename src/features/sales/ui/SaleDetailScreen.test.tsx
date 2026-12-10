@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { sharePdf } from '@/core/share/sharePdf';
 import { confirmDestructive } from '@/core/ui/confirm';
 
 import { useSale, useSaleActions } from '../application/useSales';
@@ -15,6 +16,13 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('@/core/ui/confirm', () => ({ confirmDestructive: jest.fn() }));
+jest.mock('@/core/auth/session', () => ({
+  useSession: () => ({ session: { user: { id: 'u1', user_metadata: { nombre: 'Mel' } } } }),
+}));
+jest.mock('@/core/share/sharePdf', () => ({
+  ...jest.requireActual('@/core/share/pdfHtml'),
+  sharePdf: jest.fn(),
+}));
 jest.mock('../application/useSales', () => ({ useSale: jest.fn(), useSaleActions: jest.fn() }));
 
 const mockedUseSale = jest.mocked(useSale);
@@ -82,6 +90,26 @@ beforeEach(() => {
 });
 
 describe('SaleDetailScreen', () => {
+  it('Descargar comprobante genera el PDF y comparte', async () => {
+    jest.mocked(sharePdf).mockResolvedValue({ ok: true });
+    setup();
+    await render(<SaleDetailScreen saleId="s1" />);
+    await fireEvent.press(screen.getByText('Descargar comprobante'));
+    await waitFor(() => expect(sharePdf).toHaveBeenCalled());
+    const [html, title] = jest.mocked(sharePdf).mock.calls[0];
+    expect(title).toBe('Comprobante de venta');
+    expect(html).toContain('Mel');
+    expect(html).toContain('Documento no válido como factura.');
+  });
+
+  it('si falla el PDF muestra el mensaje de error', async () => {
+    jest.mocked(sharePdf).mockResolvedValue({ ok: false, message: 'No pudimos generar el PDF.' });
+    setup();
+    await render(<SaleDetailScreen saleId="s1" />);
+    await fireEvent.press(screen.getByText('Descargar comprobante'));
+    expect(await screen.findByText('No pudimos generar el PDF.')).toBeTruthy();
+  });
+
   it('muestra el total, lo cobrado, el saldo, los productos y las notas', async () => {
     setup();
     await render(<SaleDetailScreen saleId="s1" />);
