@@ -79,5 +79,6 @@ export const moreSections: AppSection[] = [
   programas,
   manual,
   equipo,
+  { label: 'Tu plan', icon: 'workspace-premium', href: '/plan' },
   { label: 'Ajustes', icon: 'settings', href: '/ajustes' },
 ];

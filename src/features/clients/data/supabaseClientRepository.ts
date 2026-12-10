@@ -1,4 +1,5 @@
 import { supabase } from '@/core/supabase/client';
+import { CLIENT_LIMIT_MESSAGE } from '@/features/plans/domain/plan';
 
 import type { ClientRepository, RepoResult } from '../domain/clientRepository';
 import { CLIENT_COLUMNS, toClient, toWritableRow, type ClientRow } from './clientMapper';
@@ -12,6 +13,10 @@ function fail<T>(error: object): RepoResult<T> {
   console.warn('[clients] error de Supabase', error);
   // 23503 = clave foránea: la clienta está en ventas (las ventas la protegen con `restrict`).
   const code = 'code' in error ? error.code : undefined;
+  // El trigger de la base frena la clienta número 8 del plan gratis (hint LIMITE_CLIENTAS).
+  if ('hint' in error && error.hint === 'LIMITE_CLIENTAS') {
+    return { ok: false, message: CLIENT_LIMIT_MESSAGE };
+  }
   return { ok: false, message: code === '23503' ? HAS_SALES : GENERIC_ERROR };
 }
 

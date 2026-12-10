@@ -28,6 +28,7 @@ function RootStack() {
         <Stack.Screen name="notas" />
         <Stack.Screen name="programas" />
         <Stack.Screen name="manual" />
+        <Stack.Screen name="plan" />
         <Stack.Screen name="ajustes" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
