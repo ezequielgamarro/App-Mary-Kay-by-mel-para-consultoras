@@ -142,6 +142,7 @@ describe('ahorro anual', () => {
 
   it('da el precio por mes del plan anual y el tope por día del mensual', () => {
     expect(monthlyEquivalentCents(settings, 'pro')).toBe(582500);
+    expect(monthlyEquivalentCents({ ...settings, precioProAnio: 10000000 }, 'pro')).toBe(833400);
     expect(dailyCeilingCents(settings, 'pro')).toBe(24000);
   });
 

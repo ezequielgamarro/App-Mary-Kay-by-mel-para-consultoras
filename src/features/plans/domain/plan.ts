@@ -72,7 +72,7 @@ export type PaymentInput = {
 
 const PLAN_LABELS: Record<PlanKind, string> = {
   gratis: 'Gratis',
-  prueba: 'Prueba de Pro',
+  prueba: 'Prueba de Pro Líder',
   pro: 'Pro',
   pro_lider: 'Pro Líder',
 };
@@ -178,7 +178,8 @@ export function freeMonthsOnYearly(settings: PaySettings, plan: PaidPlan): numbe
 
 /** Precio por mes del plan anual, en centavos (redondeado). */
 export function monthlyEquivalentCents(settings: PaySettings, plan: PaidPlan): number {
-  return Math.round(priceFor(settings, plan, 'anio') / 12);
+  // Pesos enteros, redondeado hacia arriba: «$ 8.334», nunca «$ 8.333,33».
+  return Math.ceil(priceFor(settings, plan, 'anio') / 12 / 100) * 100;
 }
 
 /** Tope por día del plan mensual, en centavos, redondeado hacia arriba a $ 10. */
