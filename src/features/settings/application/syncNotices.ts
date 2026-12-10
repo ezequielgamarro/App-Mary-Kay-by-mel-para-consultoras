@@ -1,5 +1,7 @@
 import type { RepoResult } from '@/core/data/repoResult';
 import { todayIso } from '@/core/date/dates';
+import { supabaseActivityGoalRepository } from '@/features/goals/data/supabaseActivityGoalRepository';
+import { supabaseMeetingRepository } from '@/features/meetings/data/supabaseMeetingRepository';
 import { supabaseClientRepository } from '@/features/clients/data/supabaseClientRepository';
 import { supabaseOrderRepository } from '@/features/orders/data/supabaseOrderRepository';
 import { supabaseCirculoRepository } from '@/features/programs/data/supabaseCirculoRepository';
@@ -7,7 +9,7 @@ import { supabaseProductRepository } from '@/features/products/data/supabaseProd
 import { supabaseSaleRepository } from '@/features/sales/data/supabaseSaleRepository';
 
 import { expoNoticeScheduler } from '../data/expoNoticeScheduler';
-import { planNotices, type SummaryData } from '../domain/dailySummary';
+import { planMeetingNotices, planNotices, type SummaryData } from '../domain/dailySummary';
 import type { NoticeScheduler, ScheduledNotice } from '../domain/noticeScheduler';
 import type { Preferences } from '../domain/preferences';
 
@@ -23,12 +25,14 @@ export type NoticeSyncDeps = {
  * datos el resumen se calcula solo sobre esas primeras filas.
  */
 export async function loadSummaryData(): Promise<RepoResult<SummaryData>> {
-  const [sales, clients, products, orders, circulo] = await Promise.all([
+  const [sales, clients, products, orders, circulo, goals, meetings] = await Promise.all([
     supabaseSaleRepository.list(),
     supabaseClientRepository.list(),
     supabaseProductRepository.list(),
     supabaseOrderRepository.list(),
     supabaseCirculoRepository.get(),
+    supabaseActivityGoalRepository.mine(),
+    supabaseMeetingRepository.list(),
   ]);
   if (!sales.ok) return sales;
   if (!clients.ok) return clients;
@@ -43,6 +47,9 @@ export async function loadSummaryData(): Promise<RepoResult<SummaryData>> {
       orders: orders.ok ? orders.data : [],
       // El mes del Círculo Rosa que anotó la consultora; si no carga, se cuenta solo con pedidos.
       circuloBase: circulo.ok ? circulo.data : null,
+      // Metas y reuniones son opcionales: si no cargan, el resumen sale igual sin ellas.
+      goals: goals.ok ? goals.data : [],
+      meetings: meetings.ok ? meetings.data : [],
     },
   };
 }
@@ -54,9 +61,9 @@ export const DEFAULT_NOTICE_DEPS: NoticeSyncDeps = {
 };
 
 /** Instante del aviso de `date` (AAAA-MM-DD) a las `hour` en hora argentina (UTC-3, sin verano). */
-function noticeInstant(date: string, hour: number): Date {
+function noticeInstant(date: string, hour: number, minute = 0): Date {
   const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day, hour + 3, 0, 0));
+  return new Date(Date.UTC(year, month - 1, day, hour + 3, minute, 0));
 }
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -101,6 +108,10 @@ async function runSync(preferences: Preferences, deps: NoticeSyncDeps): Promise<
       title: n.title,
       body: n.body,
     }));
+    const localMinutes = ((now.getUTCHours() + 21) % 24) * 60 + now.getUTCMinutes();
+    for (const n of planMeetingNotices(loaded.data.meetings ?? [], todayIso(now), localMinutes)) {
+      notices.push({ at: noticeInstant(n.date, n.hour, n.minute), title: n.title, body: n.body });
+    }
     await deps.scheduler.replaceAll(notices);
     return true;
   } catch {

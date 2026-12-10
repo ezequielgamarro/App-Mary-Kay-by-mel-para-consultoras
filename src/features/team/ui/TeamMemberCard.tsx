@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { formatArs } from '@/core/money/formatArs';
 import { AppButton, AppCard, AppProgress, AppText, spacing, useTheme } from '@/design-system';
 
+import type { MemberFollowUp } from '../application/useTeamFollowUp';
 import {
   hasNotOrdered,
   hasOrdered,
@@ -18,10 +19,18 @@ type Props = {
   /** Solo se puede sacar a quien sumé yo (nivel 1). */
   onRemove?: () => void;
   busy?: boolean;
+  /** Metas y asistencia (solo en el mes actual); null si no hay nada que mostrar. */
+  followUp?: MemberFollowUp | null;
 };
 
 /** Una integrante del equipo; las de nivel 2 y 3 se muestran sangradas y con una línea al costado. */
-export function TeamMemberCard({ member, isCurrentMonth, onRemove, busy = false }: Props) {
+export function TeamMemberCard({
+  member,
+  isCurrentMonth,
+  onRemove,
+  busy = false,
+  followUp = null,
+}: Props) {
   const { colors } = useTheme();
   const pct = memberProgressPct(member);
   const status = orderStatusText(member, isCurrentMonth);
@@ -90,6 +99,16 @@ export function TeamMemberCard({ member, isCurrentMonth, onRemove, busy = false 
               : 'No comparte sus números.'}
           </AppText>
         )}
+        {followUp?.metas ? (
+          <AppText variant="body" color={followUp.atrasadas > 0 ? 'error' : 'onSurfaceVariant'}>
+            Metas: {followUp.metas}
+          </AppText>
+        ) : null}
+        {followUp?.asistencia ? (
+          <AppText variant="body" color="onSurfaceVariant">
+            Reuniones: {followUp.asistencia}
+          </AppText>
+        ) : null}
         {onRemove ? (
           <AppButton label="Sacar del equipo" variant="text" onPress={onRemove} disabled={busy} />
         ) : null}

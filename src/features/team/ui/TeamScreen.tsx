@@ -23,6 +23,7 @@ import {
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useMyTeam, useTeamActions, useTeamMembers } from '../application/useTeam';
+import { useTeamFollowUp } from '../application/useTeamFollowUp';
 import {
   inviteMessage,
   orderTeamTree,
@@ -67,6 +68,7 @@ export function TeamScreen() {
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <InviteSection team={state.data} />
             <DirectorSection team={state.data} onChanged={refresh} />
+            {state.data.integrantes > 0 ? <LeaderTools /> : null}
             {state.data.integrantes > 0 ? (
               <MembersSection key={state.data.integrantes} onChanged={refresh} />
             ) : null}
@@ -94,6 +96,26 @@ function InviteSection({ team }: { team: MyTeam }) {
         label="Compartir código"
         variant="tonal"
         onPress={() => void Share.share({ message: inviteMessage(team.codigo) })}
+      />
+    </AppCard>
+  );
+}
+
+/** Accesos de la directora: reuniones con su equipo y metas para sus consultoras. */
+function LeaderTools() {
+  const router = useRouter();
+  return (
+    <AppCard tone="surface" style={styles.block}>
+      <AppText variant="title">Para tu equipo</AppText>
+      <AppButton
+        label="Reuniones del equipo"
+        variant="tonal"
+        onPress={() => router.push('/reuniones')}
+      />
+      <AppButton
+        label="Ponerle una meta al equipo"
+        variant="tonal"
+        onPress={() => router.push('/objetivos/nueva')}
       />
     </AppCard>
   );
@@ -235,6 +257,8 @@ function capitalize(text: string): string {
 function MembersSection({ onChanged }: { onChanged: () => void }) {
   const { colors } = useTheme();
   const { state, retry, refresh, mes, canGoNext, prevMonth, nextMonth } = useTeamMembers(true);
+  const followUp = useTeamFollowUp(true);
+  const followUps = followUp.state.status === 'ready' ? followUp.state.data : null;
   const { removeMember } = useTeamActions();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -289,11 +313,19 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
         {state.status === 'ready' ? (
           <>
             <TeamSummary members={state.data} isCurrentMonth={isCurrentMonth} />
+            {isCurrentMonth && followUps && followUps.conAtraso > 0 ? (
+              <AppText variant="bodyStrong" color="error">
+                {followUps.conAtraso === 1
+                  ? '1 consultora va atrasada en sus metas.'
+                  : `${followUps.conAtraso} consultoras van atrasadas en sus metas.`}
+              </AppText>
+            ) : null}
             {orderTeamTree(state.data).map((member) => (
               <TeamMemberCard
                 key={member.id}
                 member={member}
                 isCurrentMonth={isCurrentMonth}
+                followUp={isCurrentMonth ? (followUps?.byMember.get(member.id) ?? null) : null}
                 busy={busy}
                 onRemove={member.nivel === 1 ? () => void onRemove(member) : undefined}
               />

@@ -2,7 +2,15 @@ import type { Client } from '@/features/clients/domain/client';
 import type { Product } from '@/features/products/domain/product';
 import type { Sale } from '@/features/sales/domain/sale';
 
-import { buildDailySummary, planNotices, type SummaryData } from './dailySummary';
+import type { ActivityGoal } from '@/features/goals/domain/activityGoal';
+import type { Meeting } from '@/features/meetings/domain/meeting';
+
+import {
+  buildDailySummary,
+  planMeetingNotices,
+  planNotices,
+  type SummaryData,
+} from './dailySummary';
 
 const TODAY = '2026-11-10';
 
@@ -214,5 +222,84 @@ describe('buildDailySummary: programas', () => {
     expect(buildDailySummary(data, '2026-12-26')?.body).toBe(
       'Te faltan 600 puntos para Zafiro antes del cierre del trimestre',
     );
+  });
+});
+
+describe('metas y reuniones', () => {
+  const vacio: SummaryData = { sales: [], clients: [], products: [] };
+  const goal = (overrides: Partial<ActivityGoal> = {}): ActivityGoal => ({
+    id: 'g1',
+    creadaPor: 'yo',
+    creadaPorNombre: null,
+    puedeQuitar: true,
+    lote: 'l1',
+    tipo: 'faciales',
+    titulo: null,
+    periodo: 'semana',
+    objetivo: 7,
+    // Semana del lunes 9 al domingo 15 de noviembre de 2026.
+    desde: '2026-11-09',
+    hasta: '2026-11-15',
+    avance: 0,
+    ...overrides,
+  });
+  const meeting = (overrides: Partial<Meeting> = {}): Meeting => ({
+    id: 'm1',
+    userId: 'dire',
+    titulo: 'Lanzamiento',
+    descripcion: null,
+    fecha: '2026-11-12',
+    hora: '19:30',
+    lugar: null,
+    alcance: 'todo',
+    ...overrides,
+  });
+
+  it('avisa si va atrasada en una meta, sin avisar el lunes', () => {
+    const data = { ...vacio, goals: [goal()] };
+    expect(buildDailySummary(data, '2026-11-09')).toBeNull();
+    expect(buildDailySummary(data, '2026-11-12')?.body).toBe('Vas atrasada en 1 meta');
+  });
+
+  it('en los avisos de días futuros no proyecta el avance de hoy', () => {
+    const data = { ...vacio, goals: [goal()] };
+    // Hoy (martes 10/11) ya va atrasada: avisa hoy y no repite el dato viejo los días siguientes.
+    const planned = planNotices(data, TODAY, 9, 8);
+    expect(planned.map((n) => n.date)).toEqual([TODAY]);
+    expect(planned[0]?.body).toBe('Vas atrasada en 1 meta');
+  });
+
+  it('no avisa de metas cumplidas', () => {
+    const data = { ...vacio, goals: [goal({ avance: 7 })] };
+    expect(buildDailySummary(data, '2026-11-12')).toBeNull();
+  });
+
+  it('avisa el día de la reunión sin decir el tema', () => {
+    const data = { ...vacio, meetings: [meeting()] };
+    expect(buildDailySummary(data, '2026-11-12')?.body).toBe('Hoy tenés reunión a las 19:30');
+    expect(buildDailySummary(data, '2026-11-11')).toBeNull();
+  });
+
+  it('programa un aviso 2 horas antes de cada reunión con hora', () => {
+    const notices = planMeetingNotices(
+      [meeting(), meeting({ id: 'm2', hora: null }), meeting({ id: 'm3', fecha: '2026-11-30' })],
+      TODAY,
+      9 * 60,
+    );
+    expect(notices).toEqual([
+      {
+        date: '2026-11-12',
+        hour: 17,
+        minute: 30,
+        title: 'Reunión de equipo',
+        body: 'Hoy a las 19:30 tenés reunión. ¡Te esperamos!',
+      },
+    ]);
+  });
+
+  it('no programa el aviso de hoy si ya pasó', () => {
+    const today = [meeting({ fecha: TODAY, hora: '10:00' })];
+    expect(planMeetingNotices(today, TODAY, 9 * 60)).toEqual([]);
+    expect(planMeetingNotices(today, TODAY, 7 * 60)).toHaveLength(1);
   });
 });

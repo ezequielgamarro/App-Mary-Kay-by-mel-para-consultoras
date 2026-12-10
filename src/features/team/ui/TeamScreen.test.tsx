@@ -9,6 +9,7 @@ import {
   useTeamActivity,
   useTeamMembers,
 } from '../application/useTeam';
+import { useTeamFollowUp, type MemberFollowUp } from '../application/useTeamFollowUp';
 import type { MyTeam, TeamActivity, TeamMember } from '../domain/team';
 import { TeamScreen } from './TeamScreen';
 
@@ -24,6 +25,7 @@ jest.mock('../application/useTeam', () => ({
   useTeamActivity: jest.fn(),
   useMarkTeamSeen: jest.fn(),
 }));
+jest.mock('../application/useTeamFollowUp', () => ({ useTeamFollowUp: jest.fn() }));
 
 const mockedMyTeam = jest.mocked(useMyTeam);
 const mockedMembers = jest.mocked(useTeamMembers);
@@ -31,6 +33,7 @@ const mockedActions = jest.mocked(useTeamActions);
 const mockedActivity = jest.mocked(useTeamActivity);
 const mockedMarkSeen = jest.mocked(useMarkTeamSeen);
 const mockedConfirm = jest.mocked(confirmDestructive);
+const mockedFollowUp = jest.mocked(useTeamFollowUp);
 
 const sinEquipo: MyTeam = {
   codigo: 'AB12CD34EF',
@@ -73,6 +76,7 @@ function setup(
   members: TeamMember[] = [],
   canGoNext = false,
   activity: TeamActivity[] = [],
+  followUps: Record<string, MemberFollowUp> = {},
 ) {
   const refresh = jest.fn();
   const month = { prevMonth: jest.fn(), nextMonth: jest.fn() };
@@ -101,6 +105,18 @@ function setup(
     refresh: jest.fn(),
   });
   mockedActions.mockReturnValue(actions);
+  const byMember = new Map(Object.entries(followUps));
+  mockedFollowUp.mockReturnValue({
+    state: {
+      status: 'ready',
+      data: {
+        byMember,
+        conAtraso: [...byMember.values()].filter((f) => f.atrasadas > 0).length,
+      },
+    },
+    retry: jest.fn(),
+    refresh: jest.fn(),
+  });
   return { refresh, actions, month };
 }
 
@@ -180,6 +196,28 @@ describe('TeamScreen', () => {
     expect(screen.getByText('Cami')).toBeTruthy();
     expect(screen.getByText('No comparte sus números.')).toBeTruthy();
     // Total del equipo: solo suma a quien comparte.
+  });
+
+  it('muestra metas y asistencia de cada integrante y cuántas van atrasadas', async () => {
+    setup({ ...sinEquipo, integrantes: 2 }, [beti, cami], false, [], {
+      m1: {
+        metas: '1 de 2 metas cumplidas · 1 atrasada',
+        atrasadas: 1,
+        asistencia: 'Fue a 3 de 4 reuniones',
+      },
+    });
+    await render(<TeamScreen />);
+    expect(screen.getByText('Metas: 1 de 2 metas cumplidas · 1 atrasada')).toBeTruthy();
+    expect(screen.getByText('Reuniones: Fue a 3 de 4 reuniones')).toBeTruthy();
+    expect(screen.getByText('1 consultora va atrasada en sus metas.')).toBeTruthy();
+  });
+
+  it('en un mes pasado no muestra metas (son del período actual)', async () => {
+    setup({ ...sinEquipo, integrantes: 1 }, [beti], true, [], {
+      m1: { metas: '0 de 1 meta cumplida · 1 atrasada', atrasadas: 1, asistencia: null },
+    });
+    await render(<TeamScreen />);
+    expect(screen.queryByText(/^Metas:/)).toBeNull();
   });
 
   it('muestra los puntos de cada integrante y el total del equipo', async () => {

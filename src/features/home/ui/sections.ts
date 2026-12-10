@@ -34,6 +34,18 @@ const agenda: AppSection = { label: 'Agenda', icon: 'event', href: '/agenda', ti
 const gastos: AppSection = { label: 'Gastos', icon: 'payments', href: '/gastos', tint: 'amber' };
 const notas: AppSection = { label: 'Notas', icon: 'sticky-note-2', href: '/notas', tint: 'blue' };
 const meta: AppSection = { label: 'Meta del mes', icon: 'flag', href: '/metas', tint: 'green' };
+const metas: AppSection = {
+  label: 'Metas de actividad',
+  icon: 'checklist',
+  href: '/objetivos',
+  tint: 'green',
+};
+const reuniones: AppSection = {
+  label: 'Reuniones',
+  icon: 'groups-2',
+  href: '/reuniones',
+  tint: 'blue',
+};
 const equipo: AppSection = { label: 'Equipo', icon: 'groups', href: '/equipo', tint: 'green' };
 const programas: AppSection = { label: 'Mis programas', icon: 'emoji-events', href: '/programas' };
 const manual: AppSection = { label: 'Manual y dudas', icon: 'menu-book', href: '/manual' };
@@ -48,6 +60,8 @@ export const shortcuts: AppSection[] = [
   gastos,
   notas,
   meta,
+  metas,
+  reuniones,
   sinStock,
 ];
 
@@ -60,6 +74,8 @@ export const moreSections: AppSection[] = [
   gastos,
   notas,
   meta,
+  metas,
+  reuniones,
   programas,
   manual,
   equipo,
