@@ -5,6 +5,7 @@ export { AppCard } from './components/AppCard';
 export { AppCalendar } from './components/AppCalendar';
 export { AppChip, AppChipGroup } from './components/AppChip';
 export { AppDateField } from './components/AppDateField';
+export { AppTimeField } from './components/AppTimeField';
 export { AppFab } from './components/AppFab';
 export { AppKeyboardAvoider } from './components/AppKeyboardAvoider';
 export { AppIconButton, type IconName } from './components/AppIconButton';

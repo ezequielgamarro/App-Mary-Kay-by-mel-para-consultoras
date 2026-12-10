@@ -11,6 +11,7 @@ import {
   AppKeyboardAvoider,
   AppText,
   AppTextField,
+  AppTimeField,
   AppTopBar,
   spacing,
   useTheme,
@@ -19,7 +20,6 @@ import {
 import { useMeeting, useMeetingActions } from '../application/useMeetings';
 import {
   emptyMeetingForm,
-  maskHourInput,
   MEETING_SCOPES,
   meetingToForm,
   type Meeting,
@@ -123,12 +123,10 @@ function FormBody({ meeting, id }: { meeting: Meeting | null; id?: string }) {
           error={errorFor('fecha')}
           quickDays={[0, 1, 7]}
         />
-        <AppTextField
+        <AppTimeField
           label="Hora (opcional)"
           value={form.hora}
-          onChangeText={(hora) => change({ hora: maskHourInput(hora) })}
-          keyboardType="number-pad"
-          maxLength={5}
+          onChangeText={(hora) => change({ hora })}
           helper="Por ejemplo 19:30"
           editable={!busy}
           error={errorFor('hora')}
