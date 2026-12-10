@@ -168,3 +168,31 @@ describe('CatalogScreen', () => {
     expect(jest.mocked(useProductList).mock.results[0].value.refresh).toHaveBeenCalled();
   });
 });
+
+describe('CatalogScreen: vista Cuadritos', () => {
+  it('arranca en lista y «Cuadritos» muestra la grilla con lo esencial de cada ficha', async () => {
+    setup();
+    await render(<CatalogScreen />);
+    expect(screen.getByTestId('catalog-list')).toBeTruthy();
+    expect(screen.queryAllByTestId('catalog-grid-card')).toHaveLength(0);
+
+    await fireEvent.press(screen.getByLabelText('Ver en cuadritos'));
+    expect(screen.getByTestId('catalog-grid')).toBeTruthy();
+    expect(screen.getAllByTestId('catalog-grid-card')).toHaveLength(2);
+    expect(screen.getByLabelText('Lo tengo: Gel Limpiador Facial MKMen®')).toBeTruthy();
+    expect(screen.getByLabelText('Tengo uno más de Base Mate TimeWise 3D – Medium 9')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Ver en lista'));
+    expect(screen.getByTestId('catalog-list')).toBeTruthy();
+  });
+
+  it('recuerda la vista elegida al volver a la pantalla', async () => {
+    setup();
+    const first = await render(<CatalogScreen />);
+    await fireEvent.press(screen.getByLabelText('Ver en cuadritos'));
+    first.unmount();
+
+    await render(<CatalogScreen />);
+    expect(await screen.findByTestId('catalog-grid')).toBeTruthy();
+  });
+});

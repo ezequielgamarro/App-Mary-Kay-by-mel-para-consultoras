@@ -24,6 +24,7 @@ import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useCatalogList, useCatalogStock } from '../application/useCatalog';
 import { useProductList } from '../application/useProducts';
+import { useViewMode } from '../application/useViewMode';
 import {
   CATALOG_CATEGORIES,
   catalogProductName,
@@ -33,7 +34,9 @@ import {
 } from '../domain/catalog';
 import type { Product } from '../domain/product';
 import { CatalogItemCard } from './CatalogItemCard';
+import { CatalogItemGridCard } from './CatalogItemGridCard';
 import { PurchaseDiscountField } from './PurchaseDiscountField';
+import { ViewModeToggle } from './ViewModeToggle';
 
 type CategoryOption = CatalogCategory | 'todas';
 
@@ -135,6 +138,8 @@ function CatalogBody({
   const [query, setQuery] = useState('');
   const [categoria, setCategoria] = useState<CategoryOption>('todas');
   const [soloMios, setSoloMios] = useState(false);
+  const { mode, setMode } = useViewMode('catalogo');
+  const grid = mode === 'grid';
 
   const ownedSkus = useMemo(() => new Set(owned.keys()), [owned]);
   const visible = useMemo(
@@ -195,10 +200,15 @@ function CatalogBody({
         <AppText variant="label" color="onSurfaceVariant" accessibilityLiveRegion="polite">
           {visible.length === 1 ? '1 producto' : `${visible.length} productos`}
         </AppText>
+        <ViewModeToggle value={mode} onChange={setMode} />
       </View>
       <FlatList
+        key={mode}
         data={visible}
         keyExtractor={(item) => item.sku}
+        numColumns={grid ? 2 : 1}
+        columnWrapperStyle={grid ? styles.gridRow : undefined}
+        testID={grid ? 'catalog-grid' : 'catalog-list'}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={8}
@@ -244,16 +254,19 @@ function CatalogBody({
             ) : null}
           </View>
         }
-        renderItem={({ item }) => (
-          <CatalogItemCard
-            item={item}
-            owned={owned.get(item.sku)}
-            busy={busy.has(item.sku)}
-            offline={offline}
-            onAdd={onAdd}
-            onChange={onChange}
-          />
-        )}
+        renderItem={({ item }) => {
+          const Card = grid ? CatalogItemGridCard : CatalogItemCard;
+          return (
+            <Card
+              item={item}
+              owned={owned.get(item.sku)}
+              busy={busy.has(item.sku)}
+              offline={offline}
+              onAdd={onAdd}
+              onChange={onChange}
+            />
+          );
+        }}
       />
     </View>
   );
@@ -263,6 +276,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.sm, paddingBottom: spacing.xl * 2 },
   header: { gap: spacing.md, marginBottom: spacing.sm },
+  gridRow: { gap: spacing.sm },
   center: {
     flex: 1,
     alignItems: 'center',

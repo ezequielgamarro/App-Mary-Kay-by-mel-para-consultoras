@@ -21,13 +21,17 @@ import {
 import { useGoBack } from '@/core/navigation/useGoBack';
 
 import { useProductImageUrls, useProductList } from '../application/useProducts';
+import { useViewMode } from '../application/useViewMode';
 import { buildStockPdf } from '../domain/buildStockPdf';
 import {
   filterProducts,
   stockStatus,
   valorStockCentavos,
+  type Product,
   type StockStatus,
 } from '../domain/product';
+import { ProductGridCard } from './ProductGridCard';
+import { ViewModeToggle } from './ViewModeToggle';
 
 const STATUS_BADGE: Record<StockStatus, { label: string; tone: BadgeTone } | undefined> = {
   sin_stock: { label: 'Sin stock', tone: 'error' },
@@ -41,6 +45,8 @@ export function ProductListScreen() {
   const router = useRouter();
   const { state, retry, refresh } = useProductList();
   const [query, setQuery] = useState('');
+  const { mode, setMode } = useViewMode('productos');
+  const grid = mode === 'grid';
   const imageUrls = useProductImageUrls(
     state.status === 'ready' ? state.data.flatMap((p) => (p.imagenPath ? [p.imagenPath] : [])) : [],
   );
@@ -60,6 +66,7 @@ export function ProductListScreen() {
   const [exportError, setExportError] = useState<string | null>(null);
   const goToNew = () => router.push('/productos/nuevo');
   const goToImport = () => router.push('/productos/importar');
+  const openProduct = (product: Product) => router.push(`/productos/${product.id}`);
   const goToCatalog = () => router.push('/productos/catalogo');
   const [exporting, setExporting] = useState(false);
   const exportPdf = async () => {
@@ -114,8 +121,12 @@ export function ProductListScreen() {
 
       {state.status === 'ready' && state.data.length > 0 ? (
         <FlatList
+          key={mode}
           data={filterProducts(state.data, query)}
           keyExtractor={(product) => product.id}
+          numColumns={grid ? 2 : 1}
+          columnWrapperStyle={grid ? styles.gridRow : undefined}
+          testID={grid ? 'products-grid' : 'products-list'}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
@@ -143,6 +154,7 @@ export function ProductListScreen() {
                 onChangeText={setQuery}
                 placeholder="Nombre o código"
               />
+              <ViewModeToggle value={mode} onChange={setMode} />
             </View>
           }
           ListEmptyComponent={
@@ -152,6 +164,20 @@ export function ProductListScreen() {
           }
           renderItem={({ item }) => {
             const status = stockStatus(item);
+            const imageUri =
+              (item.imagenPath ? imageUrls[item.imagenPath] : undefined) ??
+              item.imagenUrl ??
+              undefined;
+            if (grid) {
+              return (
+                <ProductGridCard
+                  product={item}
+                  imageUri={imageUri}
+                  badge={STATUS_BADGE[status]}
+                  onPress={openProduct}
+                />
+              );
+            }
             return (
               <AppListItem
                 title={item.nombre}
@@ -159,12 +185,8 @@ export function ProductListScreen() {
                 supportingColor="onSurfaceVariant"
                 badge={STATUS_BADGE[status]}
                 trailing={formatArs(item.precioCentavos)}
-                imageUri={
-                  (item.imagenPath ? imageUrls[item.imagenPath] : undefined) ??
-                  item.imagenUrl ??
-                  undefined
-                }
-                onPress={() => router.push(`/productos/${item.id}`)}
+                imageUri={imageUri}
+                onPress={() => openProduct(item)}
               />
             );
           }}
@@ -182,6 +204,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.xs, paddingBottom: 120 },
   header: { gap: spacing.md, marginBottom: spacing.sm },
+  gridRow: { gap: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   summary: { gap: spacing.xs },
   center: {

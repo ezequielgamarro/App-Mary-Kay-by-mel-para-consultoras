@@ -16,16 +16,19 @@ import {
   useTheme,
 } from '@/design-system';
 import { useCatalogList } from '@/features/products/application/useCatalog';
+import { useViewMode } from '@/features/products/application/useViewMode';
 import {
   CATALOG_CATEGORIES,
   filterCatalog,
   type CatalogCategory,
   type CatalogProduct,
 } from '@/features/products/domain/catalog';
+import { ViewModeToggle } from '@/features/products/ui/ViewModeToggle';
 
 import { useCatalogOrder } from '../application/useCatalogOrder';
 import { discountLabel } from '../domain/discount';
 import { CatalogOrderFooter } from './CatalogOrderFooter';
+import { CatalogOrderItemGridCard } from './CatalogOrderItemGridCard';
 import { CatalogOrderItemRow } from './CatalogOrderItemRow';
 import { CatalogOrderSummary } from './CatalogOrderSummary';
 import { OrderDiscountBanner } from './OrderDiscountBanner';
@@ -99,6 +102,8 @@ function OrderBuilder({
   const [reviewing, setReviewing] = useState(false);
   const [query, setQuery] = useState('');
   const [categoria, setCategoria] = useState<CategoryOption>('todas');
+  const { mode, setMode } = useViewMode('pedido-catalogo');
+  const grid = mode === 'grid';
 
   const visible = useMemo(
     () =>
@@ -154,10 +159,15 @@ function OrderBuilder({
               onChangeText={setQuery}
               placeholder="Nombre, tono o código"
             />
+            <ViewModeToggle value={mode} onChange={setMode} />
           </View>
           <FlatList
+            key={mode}
             data={visible}
             keyExtractor={(item) => item.sku}
+            numColumns={grid ? 2 : 1}
+            columnWrapperStyle={grid ? styles.gridRow : undefined}
+            testID={grid ? 'catalog-order-grid' : 'catalog-order-list'}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             initialNumToRender={8}
@@ -188,13 +198,10 @@ function OrderBuilder({
                 No hay productos con esa búsqueda.
               </AppText>
             }
-            renderItem={({ item }) => (
-              <CatalogOrderItemRow
-                item={item}
-                cantidad={cart.get(item.sku) ?? 0}
-                onChange={change}
-              />
-            )}
+            renderItem={({ item }) => {
+              const Card = grid ? CatalogOrderItemGridCard : CatalogOrderItemRow;
+              return <Card item={item} cantidad={cart.get(item.sku) ?? 0} onChange={change} />;
+            }}
           />
         </View>
       )}
@@ -220,6 +227,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.sm, paddingBottom: spacing.lg },
   header: { gap: spacing.md, marginBottom: spacing.sm },
+  gridRow: { gap: spacing.sm },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -229,6 +237,7 @@ const styles = StyleSheet.create({
   },
   centerText: { textAlign: 'center', paddingVertical: spacing.lg },
   fixed: {
+    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
