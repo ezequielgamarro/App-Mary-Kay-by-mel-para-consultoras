@@ -1,6 +1,6 @@
 import { Linking } from 'react-native';
 
-import { openWhatsapp, toWhatsappNumber, whatsappUrl } from './whatsapp';
+import { openWhatsapp, shareOnWhatsapp, toWhatsappNumber, whatsappUrl } from './whatsapp';
 
 describe('toWhatsappNumber', () => {
   it.each([
@@ -48,5 +48,26 @@ describe('openWhatsapp', () => {
     const r = await openWhatsapp('11 1234 5678', 'hola');
     expect(r).toEqual({ ok: true });
     expect(spy).toHaveBeenCalledWith('https://wa.me/5491112345678?text=hola');
+  });
+});
+
+describe('shareOnWhatsapp', () => {
+  it('abre WhatsApp con el mensaje y sin número, para elegir el contacto', async () => {
+    const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const r = await shareOnWhatsapp('Hola Ana! ¿Cómo estás?');
+    expect(r).toEqual({ ok: true });
+    expect(spy).toHaveBeenCalledWith(
+      'https://wa.me/?text=Hola%20Ana!%20%C2%BFC%C3%B3mo%20est%C3%A1s%3F',
+    );
+  });
+
+  it('avisa si no se pudo abrir', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no hay app'));
+    const r = await shareOnWhatsapp('hola');
+    expect(r).toEqual({
+      ok: false,
+      message: 'No pudimos abrir WhatsApp. Revisá que esté instalado.',
+    });
   });
 });

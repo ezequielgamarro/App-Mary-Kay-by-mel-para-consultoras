@@ -129,3 +129,24 @@ export function isClientLimitError(message: string): boolean {
 export function activesToLeader(activas: number): number {
   return Math.max(0, LEADER_ACTIVE_GOAL - activas);
 }
+
+/** Cuántos niveles de su equipo puede ver según el plan (igual que en la base): 0, 2 o 10. */
+export type TeamLevels = 0 | 2 | 10;
+
+export function teamLevelsFor(myPlan: MyPlan): TeamLevels {
+  if (myPlan.liderPorEquipo) return 10;
+  switch (myPlan.plan) {
+    case 'gratis':
+      return 0;
+    case 'pro':
+      return 2;
+    case 'prueba':
+    case 'pro_lider':
+      return 10;
+  }
+}
+
+/** Consultoras a reactivar, ranking e informe del equipo: Pro Líder y la prueba de 14 días. */
+export function hasLeaderTools(myPlan: MyPlan): boolean {
+  return teamLevelsFor(myPlan) === 10;
+}

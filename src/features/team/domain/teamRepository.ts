@@ -8,7 +8,7 @@ export type { RepoResult };
 export interface TeamRepository {
   myTeam(): Promise<RepoResult<MyTeam>>;
   /**
-   * Mi equipo hasta 3 niveles, con sus números del mes (vacío si no soy directora de nadie).
+   * Mi equipo (hasta los niveles que permite mi plan), con sus números del mes (vacío si no soy directora de nadie).
    * `mes` es cualquier día del mes pedido (AAAA-MM-DD); sin él, el mes actual.
    */
   tree(mes?: string): Promise<RepoResult<TeamMember[]>>;

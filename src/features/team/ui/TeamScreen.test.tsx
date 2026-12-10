@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { confirmDestructive } from '@/core/ui/confirm';
+import { useMyPlan } from '@/features/plans/application/usePlans';
+import type { MyPlan } from '@/features/plans/domain/plan';
 
 import {
   useMarkTeamSeen,
@@ -13,9 +15,11 @@ import { useTeamFollowUp, type MemberFollowUp } from '../application/useTeamFoll
 import type { MyTeam, TeamActivity, TeamMember } from '../domain/team';
 import { TeamScreen } from './TeamScreen';
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
 }));
+jest.mock('@/features/plans/application/usePlans', () => ({ useMyPlan: jest.fn() }));
 jest.mock('@expo/vector-icons/MaterialIcons', () => 'MaterialIcons');
 jest.mock('@/core/ui/confirm', () => ({ confirmDestructive: jest.fn() }));
 jest.mock('../application/useTeam', () => ({
@@ -34,6 +38,28 @@ const mockedActivity = jest.mocked(useTeamActivity);
 const mockedMarkSeen = jest.mocked(useMarkTeamSeen);
 const mockedConfirm = jest.mocked(confirmDestructive);
 const mockedFollowUp = jest.mocked(useTeamFollowUp);
+
+const planBase: MyPlan = {
+  plan: 'pro_lider',
+  hasta: '2027-01-10',
+  liderPorEquipo: false,
+  activas: 0,
+  referencia: 'BELLA-ABC123',
+  clientas: 3,
+  limiteClientas: null,
+  esAdmin: false,
+};
+
+function setPlan(plan: Partial<MyPlan> | 'loading') {
+  jest.mocked(useMyPlan).mockReturnValue({
+    state:
+      plan === 'loading'
+        ? { status: 'loading' }
+        : { status: 'ready', data: { ...planBase, ...plan } },
+    retry: jest.fn(),
+    refresh: jest.fn(),
+  });
+}
 
 const sinEquipo: MyTeam = {
   codigo: 'AB12CD34EF',
@@ -120,7 +146,11 @@ function setup(
   return { refresh, actions, month };
 }
 
-beforeEach(() => mockedConfirm.mockReset());
+beforeEach(() => {
+  mockedConfirm.mockReset();
+  mockPush.mockReset();
+  setPlan({});
+});
 
 describe('TeamScreen', () => {
   it('muestra el código de invitación propio', async () => {
@@ -381,6 +411,84 @@ describe('TeamScreen', () => {
       setup({ ...sinEquipo, integrantes: 2 }, [beti, cora], false, [pedido]);
       await render(<TeamScreen />);
       expect(mockedMarkSeen).toHaveBeenCalledWith([pedido]);
+    });
+  });
+
+  describe('según el plan', () => {
+    it('gratis: muestra la tarjeta de Pro, no el árbol, y conserva lo de «mi directora»', async () => {
+      setPlan({ plan: 'gratis', hasta: null, limiteClientas: 7 });
+      setup({ ...sinEquipo, integrantes: 2, patrocinadoraNombre: 'Ana', comparte: true }, [
+        beti,
+        cami,
+      ]);
+      await render(<TeamScreen />);
+      expect(screen.getByText('Ver tu equipo es parte de Pro')).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Con Pro ves a tu primera y segunda línea; con Pro Líder, todo tu equipo.',
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText('Mi equipo')).toBeNull();
+      expect(screen.queryByText('Beti')).toBeNull();
+      expect(screen.queryByText('Novedades del equipo')).toBeNull();
+      expect(screen.queryByText('Para tu equipo')).toBeNull();
+      // Lo que no depende del plan sigue.
+      expect(screen.getByText('AB12CD34EF')).toBeTruthy();
+      expect(screen.getByText('Salir del equipo')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Ver planes'));
+      expect(mockPush).toHaveBeenCalledWith('/plan');
+    });
+
+    it('Pro: ve el equipo con el aviso de 2 niveles y sin herramientas de directora', async () => {
+      setPlan({ plan: 'pro' });
+      setup({ ...sinEquipo, integrantes: 1 }, [beti]);
+      await render(<TeamScreen />);
+      expect(
+        screen.getByText('Ves 2 niveles de tu equipo. Con Pro Líder ves a todas.'),
+      ).toBeTruthy();
+      expect(screen.getByText('Beti')).toBeTruthy();
+      expect(screen.queryByText('Herramientas de directora')).toBeNull();
+      expect(screen.queryByText('Ver tu equipo es parte de Pro')).toBeNull();
+      await fireEvent.press(screen.getByText('Ver planes'));
+      expect(mockPush).toHaveBeenCalledWith('/plan');
+    });
+
+    it('Pro Líder: sin aviso y con acceso a las herramientas de directora', async () => {
+      setPlan({ plan: 'pro_lider' });
+      setup({ ...sinEquipo, integrantes: 1 }, [beti]);
+      await render(<TeamScreen />);
+      expect(screen.queryByText(/Ves 2 niveles/)).toBeNull();
+      await fireEvent.press(screen.getByText('Herramientas de directora'));
+      expect(mockPush).toHaveBeenCalledWith('/equipo/directora');
+    });
+
+    it('prueba de 14 días: también ve las herramientas', async () => {
+      setPlan({ plan: 'prueba' });
+      setup({ ...sinEquipo, integrantes: 1 }, [beti]);
+      await render(<TeamScreen />);
+      expect(screen.getByText('Herramientas de directora')).toBeTruthy();
+    });
+
+    it('mientras carga el plan no muestra el bloqueo ni el aviso', async () => {
+      setPlan('loading');
+      setup({ ...sinEquipo, integrantes: 1 }, [beti]);
+      await render(<TeamScreen />);
+      expect(screen.queryByText('Ver tu equipo es parte de Pro')).toBeNull();
+      expect(screen.queryByText(/Ves 2 niveles/)).toBeNull();
+      expect(screen.getByText('Beti')).toBeTruthy();
+    });
+
+    it('con 5 niveles muestra «Nivel 5»', async () => {
+      const hondo: TeamMember = {
+        ...beti,
+        id: 'm9',
+        nombre: 'Hondo',
+        nivel: 5,
+        patrocinadoraId: 'm1',
+      };
+      setup({ ...sinEquipo, integrantes: 2 }, [beti, hondo]);
+      await render(<TeamScreen />);
+      expect(screen.getByText('Nivel 5')).toBeTruthy();
     });
   });
 });

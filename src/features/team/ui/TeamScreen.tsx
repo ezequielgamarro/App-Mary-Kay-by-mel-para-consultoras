@@ -12,6 +12,7 @@ import {
   AppKeyboardAvoider,
   AppButton,
   AppCard,
+  AppNotice,
   AppSwitchRow,
   AppText,
   AppTextField,
@@ -21,6 +22,8 @@ import {
   useTheme,
 } from '@/design-system';
 import { useGoBack } from '@/core/navigation/useGoBack';
+import { useMyPlan } from '@/features/plans/application/usePlans';
+import { hasLeaderTools, teamLevelsFor, type TeamLevels } from '@/features/plans/domain/plan';
 
 import { useMyTeam, useTeamActions, useTeamMembers } from '../application/useTeam';
 import { useTeamFollowUp } from '../application/useTeamFollowUp';
@@ -36,12 +39,19 @@ import {
 import { TeamActivitySection } from './TeamActivitySection';
 import { TeamMemberCard } from './TeamMemberCard';
 
-/** Equipo: mi código, mi directora (con el permiso de compartir), mi equipo en 3 niveles y sus novedades. */
+/**
+ * Equipo: mi código, mi directora (con el permiso de compartir), mi equipo (los niveles que da mi
+ * plan: gratis ninguno, Pro 2, Pro Líder todos) y sus novedades.
+ */
 export function TeamScreen() {
   const goBack = useGoBack();
   const { colors } = useTheme();
   const router = useRouter();
   const { state, retry, refresh } = useMyTeam();
+  const plan = useMyPlan();
+  // Mientras el plan carga (o si falla) se muestra lo de siempre: la base ya limita lo que devuelve.
+  const levels = plan.state.status === 'ready' ? teamLevelsFor(plan.state.data) : null;
+  const leaderTools = plan.state.status === 'ready' && hasLeaderTools(plan.state.data);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -68,9 +78,12 @@ export function TeamScreen() {
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <InviteSection team={state.data} />
             <DirectorSection team={state.data} onChanged={refresh} />
-            {state.data.integrantes > 0 ? <LeaderTools /> : null}
-            {state.data.integrantes > 0 ? (
-              <MembersSection key={state.data.integrantes} onChanged={refresh} />
+            {levels === 0 ? <TeamLockedCard /> : null}
+            {levels !== 0 && state.data.integrantes > 0 ? (
+              <TeamShortcuts leaderTools={leaderTools} />
+            ) : null}
+            {levels !== 0 && state.data.integrantes > 0 ? (
+              <MembersSection key={state.data.integrantes} levels={levels} onChanged={refresh} />
             ) : null}
           </ScrollView>
         </AppKeyboardAvoider>
@@ -101,12 +114,32 @@ function InviteSection({ team }: { team: MyTeam }) {
   );
 }
 
-/** Accesos de la directora: reuniones con su equipo y metas para sus consultoras. */
-function LeaderTools() {
+/** Plan gratis: ver al equipo es de Pro. Lo demás de la pantalla (código, directora) sigue igual. */
+function TeamLockedCard() {
+  const router = useRouter();
+  return (
+    <AppCard tone="tonal" style={styles.block}>
+      <AppText variant="title">Ver tu equipo es parte de Pro</AppText>
+      <AppText variant="body">
+        Con Pro ves a tu primera y segunda línea; con Pro Líder, todo tu equipo.
+      </AppText>
+      <AppButton label="Ver planes" onPress={() => router.push('/plan')} />
+    </AppCard>
+  );
+}
+
+/** Accesos de la directora: reuniones, metas para su equipo y, con Pro Líder, sus herramientas. */
+function TeamShortcuts({ leaderTools }: { leaderTools: boolean }) {
   const router = useRouter();
   return (
     <AppCard tone="surface" style={styles.block}>
       <AppText variant="title">Para tu equipo</AppText>
+      {leaderTools ? (
+        <AppButton
+          label="Herramientas de directora"
+          onPress={() => router.push('/equipo/directora')}
+        />
+      ) : null}
       <AppButton
         label="Reuniones del equipo"
         variant="tonal"
@@ -254,8 +287,15 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function MembersSection({ onChanged }: { onChanged: () => void }) {
+function MembersSection({
+  levels,
+  onChanged,
+}: {
+  levels: TeamLevels | null;
+  onChanged: () => void;
+}) {
   const { colors } = useTheme();
+  const router = useRouter();
   const { state, retry, refresh, mes, canGoNext, prevMonth, nextMonth } = useTeamMembers(true);
   const followUp = useTeamFollowUp(true);
   const followUps = followUp.state.status === 'ready' ? followUp.state.data : null;
@@ -295,8 +335,14 @@ function MembersSection({ onChanged }: { onChanged: () => void }) {
           onNext={nextMonth}
         />
         <AppText variant="label" color="onSurfaceVariant">
-          Tus consultoras y, debajo de cada una, las que sumó ella (hasta 3 niveles).
+          Tus consultoras y, debajo de cada una, las que sumó ella.
         </AppText>
+        {levels === 2 ? (
+          <>
+            <AppNotice message="Ves 2 niveles de tu equipo. Con Pro Líder ves a todas." />
+            <AppButton label="Ver planes" variant="text" onPress={() => router.push('/plan')} />
+          </>
+        ) : null}
 
         {state.status === 'loading' ? (
           <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando equipo" />

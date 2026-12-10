@@ -29,11 +29,11 @@ import {
 } from '../domain/plan';
 
 const INCLUDED = [
-  { title: 'Gratis', text: 'Hasta 7 clientas y todo lo demás de la app.' },
-  { title: 'Pro', text: 'Clientas sin límite.' },
+  { title: 'Gratis', text: 'Hasta 7 clientas. No incluye ver a tu equipo.' },
+  { title: 'Pro', text: 'Clientas sin límite y tu equipo hasta 2 niveles.' },
   {
     title: 'Pro Líder',
-    text: `Todo Pro, pensado para directoras. Es gratis cuando tenés ${LEADER_ACTIVE_GOAL} consultoras activas en tu equipo.`,
+    text: `Todo tu equipo, las consultoras a reactivar, el ranking del mes y el informe en PDF del equipo. Es gratis cuando tenés ${LEADER_ACTIVE_GOAL} consultoras activas.`,
   },
 ];
 

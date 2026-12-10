@@ -1,10 +1,12 @@
 import {
   CLIENT_LIMIT_MESSAGE,
   daysLeft,
+  hasLeaderTools,
   hasTransferData,
   isClientLimitError,
   priceFor,
   planSummary,
+  teamLevelsFor,
   type MyPlan,
   type PaySettings,
 } from './plan';
@@ -101,5 +103,19 @@ describe('isClientLimitError', () => {
   it('reconoce el mensaje del tope', () => {
     expect(isClientLimitError(CLIENT_LIMIT_MESSAGE)).toBe(true);
     expect(isClientLimitError('Otro error')).toBe(false);
+  });
+});
+
+describe('teamLevelsFor y hasLeaderTools', () => {
+  it.each([
+    ['gratis', false, 0, false],
+    ['pro', false, 2, false],
+    ['prueba', false, 10, true],
+    ['pro_lider', false, 10, true],
+    ['gratis', true, 10, true],
+  ] as const)('plan %s (líder por equipo: %s) ve %s niveles', (plan, lider, levels, tools) => {
+    const myPlan = { ...base, plan, liderPorEquipo: lider };
+    expect(teamLevelsFor(myPlan)).toBe(levels);
+    expect(hasLeaderTools(myPlan)).toBe(tools);
   });
 });

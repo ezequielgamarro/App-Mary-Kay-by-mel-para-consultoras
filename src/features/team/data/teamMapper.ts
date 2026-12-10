@@ -39,9 +39,9 @@ export type TeamActivityRow = {
   cargado_el: string;
 };
 
-/** La base solo devuelve 1 a 3; cualquier otro valor se trata como el último nivel. */
+/** La base devuelve de 1 a 10 según el plan; un valor raro o menor a 1 se trata como nivel 1. */
 function toLevel(nivel: number): TeamLevel {
-  return nivel <= 1 ? 1 : nivel === 2 ? 2 : 3;
+  return Number.isFinite(nivel) ? Math.max(1, Math.trunc(nivel)) : 1;
 }
 
 const displayName = (nombre: string) => (nombre.trim() === '' ? 'Sin nombre' : nombre);

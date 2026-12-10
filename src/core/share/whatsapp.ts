@@ -68,3 +68,17 @@ export async function openWhatsapp(
     return { ok: false, message: 'No pudimos abrir WhatsApp. Revisá que esté instalado.' };
   }
 }
+
+/**
+ * Abre WhatsApp con el mensaje ya escrito y sin destinataria: WhatsApp pide elegir el contacto.
+ * Sirve cuando no se tiene el teléfono de la persona (por ejemplo, las integrantes del equipo).
+ */
+export async function shareOnWhatsapp(message: string): Promise<OpenWhatsappResult> {
+  try {
+    await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
+    return { ok: true };
+  } catch (error) {
+    console.warn('[whatsapp] no se pudo abrir el enlace', error);
+    return { ok: false, message: 'No pudimos abrir WhatsApp. Revisá que esté instalado.' };
+  }
+}
