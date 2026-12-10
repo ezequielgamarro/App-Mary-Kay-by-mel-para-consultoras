@@ -1,5 +1,5 @@
-# Programa la actualización mensual del catálogo (precios y puntos) en el Programador de tareas de
-# Windows: el día 2 de cada mes a las 10:00, con la sesión de Windows abierta.
+﻿# Programa la actualización mensual del catálogo (precios y puntos) en el Programador de tareas de
+# Windows: dos veces por mes, los días 2 y 16 a las 10:00, con la sesión de Windows abierta.
 #
 # Requisitos:
 #   * ego lite instalado y con la página de pedidos de Mary Kay con la sesión iniciada.
@@ -8,7 +8,8 @@
 # Uso (PowerShell, una sola vez):
 #   & "C:\Users\Ezequiel\Documents\App-Mary-Kay-by-mel-para-consultoras\scripts\programar-actualizar-catalogo.ps1"
 # Para probarla ya:   schtasks /Run /TN "Bella actualizar catalogo"
-# Para sacarla:       schtasks /Delete /TN "Bella actualizar catalogo" /F
+# Para sacarlas:      schtasks /Delete /TN "Bella actualizar catalogo" /F
+#                     schtasks /Delete /TN "Bella actualizar catalogo 16" /F
 
 $ErrorActionPreference = 'Stop'
 
@@ -27,7 +28,14 @@ $ego = (Get-Command ego-browser -ErrorAction Stop).Source
 "$ego" nodejs -e "await import('$url')" >> "$log" 2>&1
 "@ | Set-Content -Path $cmd -Encoding ascii
 
-schtasks /Create /F /TN 'Bella actualizar catalogo' /SC MONTHLY /D 2 /ST 10:00 /TR "`"$cmd`"" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "schtasks no pudo crear la tarea (código $LASTEXITCODE)." }
+# Una tarea por día del mes: así cada una se puede ver, correr o sacar por separado.
+$tareas = @(
+  @{ Nombre = 'Bella actualizar catalogo'; Dia = 2 },
+  @{ Nombre = 'Bella actualizar catalogo 16'; Dia = 16 }
+)
+foreach ($tarea in $tareas) {
+  schtasks /Create /F /TN $tarea.Nombre /SC MONTHLY /D $tarea.Dia /ST 10:00 /TR "`"$cmd`"" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "schtasks no pudo crear la tarea $($tarea.Nombre) (código $LASTEXITCODE)." }
+}
 
-Write-Host "Listo. Se corre el día 2 de cada mes a las 10:00. Registro en $log"
+Write-Host "Listo. Se corre los días 2 y 16 de cada mes a las 10:00. Registro en $log"
