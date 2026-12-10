@@ -225,7 +225,7 @@ function GoalCard({ goal, today, busy, error, onLog, onUndo, onRemove, onEdit }:
         ) : null}
         {missing > 0 ? (
           <AppNotice
-            message={`Te faltan ${goal.tipo === 'monto' ? formatArs(missing) : missing} para ir al día.`}
+            message={`${missing === 1 && goal.tipo !== 'monto' ? 'Te falta' : 'Te faltan'} ${goal.tipo === 'monto' ? formatArs(missing) : missing} para ir al día.`}
           />
         ) : null}
         {goal.creadaPorNombre ? (

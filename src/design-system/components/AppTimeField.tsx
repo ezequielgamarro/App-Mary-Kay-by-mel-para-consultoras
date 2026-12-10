@@ -56,7 +56,7 @@ export function AppTimeField({
         trailing={
           <AppIconButton
             icon="schedule"
-            accessibilityLabel={`Elegir hora de ${name}`}
+            accessibilityLabel={name.startsWith('hora') ? 'Elegir hora' : `Elegir hora de ${name}`}
             disabled={!editable}
             onPress={() => setOpen((current) => !current)}
           />

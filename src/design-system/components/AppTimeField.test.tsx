@@ -21,7 +21,7 @@ describe('AppTimeField', () => {
     );
 
     expect(screen.queryByLabelText('19 horas')).toBeNull();
-    await fireEvent.press(screen.getByLabelText('Elegir hora de hora'));
+    await fireEvent.press(screen.getByLabelText('Elegir hora'));
     await fireEvent.press(screen.getByLabelText('19 horas'));
     expect(onChangeText).toHaveBeenLastCalledWith('19:00');
 
@@ -43,7 +43,7 @@ describe('AppTimeField', () => {
     const onChangeText = jest.fn();
     await render(<AppTimeField label="Hora" value="10:45" onChangeText={onChangeText} />);
 
-    await fireEvent.press(screen.getByLabelText('Elegir hora de hora'));
+    await fireEvent.press(screen.getByLabelText('Elegir hora'));
     await fireEvent.press(screen.getByLabelText('18 horas'));
 
     expect(onChangeText).toHaveBeenCalledWith('18:45');
@@ -52,7 +52,7 @@ describe('AppTimeField', () => {
   it('deshabilitado no abre el selector', async () => {
     await render(<AppTimeField label="Hora" value="" onChangeText={jest.fn()} editable={false} />);
 
-    await fireEvent.press(screen.getByLabelText('Elegir hora de hora'));
+    await fireEvent.press(screen.getByLabelText('Elegir hora'));
 
     expect(screen.queryByLabelText('19 horas')).toBeNull();
   });

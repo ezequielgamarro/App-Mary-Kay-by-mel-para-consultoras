@@ -131,10 +131,16 @@ describe('ActivityGoalsScreen', () => {
     expect(screen.getByText('Te faltan 2 para ir al día.')).toBeTruthy();
   });
 
+  it('dice «Te falta 1» en singular', async () => {
+    setup([goal({ avance: 2, objetivo: 3 })]);
+    await render(<ActivityGoalsScreen />);
+    expect(screen.getByText('Te falta 1 para ir al día.')).toBeTruthy();
+  });
+
   it('no avisa si va al día', async () => {
     setup([goal({ avance: 3, objetivo: 3 })]);
     await render(<ActivityGoalsScreen />);
-    expect(screen.queryByText(/Te faltan/)).toBeNull();
+    expect(screen.queryByText(/Te faltan?/)).toBeNull();
     expect(screen.getByText('¡Cumplida!')).toBeTruthy();
   });
 
