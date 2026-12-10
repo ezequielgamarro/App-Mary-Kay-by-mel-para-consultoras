@@ -1,4 +1,4 @@
-# Deja lista la actualización automática del catálogo en un solo paso:
+﻿# Deja lista la actualización automática del catálogo en un solo paso:
 #   1. Pide la clave service_role (se escribe oculta; no queda en el historial ni pasa por nadie más)
 #      y guarda %USERPROFILE%\.bella\catalogo.json, que solo puede leer tu usuario de Windows.
 #   2. Programa la tarea mensual (programar-actualizar-catalogo.ps1).
